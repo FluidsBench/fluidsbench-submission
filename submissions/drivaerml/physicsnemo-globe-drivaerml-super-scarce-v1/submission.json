@@ -1,0 +1,1000 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-globe-drivaerml-super-scarce-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-globe-drivaerml-super-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "GLOBE",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "PhysicsNeMo GLOBE (Sharpe, NeurIPS 2026, arXiv:2511.15856; physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified), trained from scratch with the PhysicsNeMo unified external-aerodynamics recipe on the DrivAerML super_scarce split's 11 training cases: a 3-model surface ensemble and a 3-model volume ensemble, equal-weight means per native entity. Provenance: the starting configuration is the recipe's GLOBE setting with theta 1.5 and 4 spherical harmonics as in the PhysicsNeMo GLOBE DrivAerML example (examples/cfd/external_aerodynamics/globe/drivaer); every change we made (the wind-tunnel floor as slip and no-slip boundary patches, hidden widths and latent sizes, learning rate 3e-3, bf16 autocast, area-weighted surface loss, volume loss weights of 1.25 for velocity and 0.67 for pressure (each field's FluidsBench score share in percent over its error cap in percent), schedules per split size, ensemble size) was chosen on validation cases. DrivAerML specifics: surface fields are predicted on every native boundary polygon of boundary_N.vtp, volume fields on every native cell of volume_N.vtu (queried at the vertex mean of each cell's connectivity, the same definition as in training), in release units (pMeanTrim, wallShearStressMeanTrim, UMeanTrim); forces are left to the evaluator. The recipe was chosen on the Full split, whose 34 official validation cases this split shares, and reused here.",
+    "architecture": {
+      "description": "6 GLOBE models (Sharpe, NeurIPS 2026, arXiv:2511.15856; physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified): Green's-function-like boundary kernels computed with a Barnes-Hut tree, 2 communication hyperlayers, Pade networks. Surface: three (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors) models (seeds 42, 43, 44); queried at native boundary polygon centres; boundary sources: the vehicle surface triangles and the slip and no-slip wind-tunnel floor patches; outputs Cp and Cf. Volume: three (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors) (nut weight 0.1) models (seeds 42, 43, 44); queried at vertex-mean volume cell centroids, same boundary sources; outputs U/|U_inf|, Cp and nut (nut unscored). Each part's fields are the equal-weight mean of its models' predictions at every native entity.",
+      "total_parameter_count": 73136616,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 73136616,
+      "components": [
+        {
+          "id": "globe-surface-s42",
+          "family": "GLOBE",
+          "role": "surface field model (3-member equal-weight ensemble)",
+          "description": "Predicts pMeanTrim and wallShearStressMeanTrim on every native boundary polygon (queried at polygon centres).",
+          "parameter_count": 12186357
+        },
+        {
+          "id": "globe-surface-s43",
+          "family": "GLOBE",
+          "role": "surface field model (3-member equal-weight ensemble)",
+          "description": "Predicts pMeanTrim and wallShearStressMeanTrim on every native boundary polygon (queried at polygon centres).",
+          "parameter_count": 12186357
+        },
+        {
+          "id": "globe-surface-s44",
+          "family": "GLOBE",
+          "role": "surface field model (3-member equal-weight ensemble)",
+          "description": "Predicts pMeanTrim and wallShearStressMeanTrim on every native boundary polygon (queried at polygon centres).",
+          "parameter_count": 12186357
+        },
+        {
+          "id": "globe-volume-s42",
+          "family": "GLOBE",
+          "role": "volume field model (3-member equal-weight ensemble)",
+          "description": "Predicts UMeanTrim and pMeanTrim on every native volume cell (queried at vertex-mean cell centroids); nut is an unscored auxiliary output.",
+          "parameter_count": 12192515
+        },
+        {
+          "id": "globe-volume-s43",
+          "family": "GLOBE",
+          "role": "volume field model (3-member equal-weight ensemble)",
+          "description": "Predicts UMeanTrim and pMeanTrim on every native volume cell (queried at vertex-mean cell centroids); nut is an unscored auxiliary output.",
+          "parameter_count": 12192515
+        },
+        {
+          "id": "globe-volume-s44",
+          "family": "GLOBE",
+          "role": "volume field model (3-member equal-weight ensemble)",
+          "description": "Predicts UMeanTrim and pMeanTrim on every native volume cell (queried at vertex-mean cell centroids); nut is an unscored auxiliary output.",
+          "parameter_count": 12192515
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "globe-expand-far-targets",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "expand_far_targets",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-hidden-layer-sizes",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "hidden_layer_sizes",
+          "value": "[512, 512, 512]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-latent-compression-scale",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "latent_compression_scale",
+          "value": 100.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-leaf-size",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "leaf_size",
+          "value": 1,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-communication-hyperlayers",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "n_communication_hyperlayers",
+          "value": 2,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-latent-scalars",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "n_latent_scalars",
+          "value": 16,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-latent-vectors",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "n_latent_vectors",
+          "value": 8,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-spatial-dims",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "n_spatial_dims",
+          "value": 3,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-spherical-harmonics",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "n_spherical_harmonics",
+          "value": 4,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-network-type",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "network_type",
+          "value": "pade",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-reference-area",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "reference_area",
+          "value": 0.0868,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-reference-length-names",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "reference_length_names",
+          "value": "[\"L_ref\", \"delta_turb\"]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-self-regularization-beta",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "self_regularization_beta",
+          "value": 0.01,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-theta",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "theta",
+          "value": 1.5,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "ensemble-surface-member-count",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44"
+          ],
+          "name": "ensemble.surface.member_count",
+          "value": 3,
+          "description": "Distinct trained models averaged for the surface fields."
+        },
+        {
+          "id": "ensemble-surface-weights",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44"
+          ],
+          "name": "ensemble.surface.weights",
+          "value": "{\"globe-surface-s42\": 0.333333333333, \"globe-surface-s43\": 0.333333333333, \"globe-surface-s44\": 0.333333333333}",
+          "description": "Weight of each component in the surface ensemble mean, normalized to sum 1."
+        },
+        {
+          "id": "ensemble-surface-combination",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44"
+          ],
+          "name": "ensemble.surface.combination",
+          "value": "weighted_mean",
+          "description": "Each native surface entity's fields are the weighted arithmetic mean of the members' predictions (accumulated in float64, stored as float32), computed by the submitter's averaging tool after each member's complete-split inference."
+        },
+        {
+          "id": "ensemble-volume-member-count",
+          "component_ids": [
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "ensemble.volume.member_count",
+          "value": 3,
+          "description": "Distinct trained models averaged for the volume fields."
+        },
+        {
+          "id": "ensemble-volume-weights",
+          "component_ids": [
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "ensemble.volume.weights",
+          "value": "{\"globe-volume-s42\": 0.333333333333, \"globe-volume-s43\": 0.333333333333, \"globe-volume-s44\": 0.333333333333}",
+          "description": "Weight of each component in the volume ensemble mean, normalized to sum 1."
+        },
+        {
+          "id": "ensemble-volume-combination",
+          "component_ids": [
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "ensemble.volume.combination",
+          "value": "weighted_mean",
+          "description": "Each native volume entity's fields are the weighted arithmetic mean of the members' predictions (accumulated in float64, stored as float32), computed by the submitter's averaging tool after each member's complete-split inference."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "globe-interior-points",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "interior.points",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Query point coordinates (positions / L_ref, L_ref = 5 m), centred on the case: native boundary polygon centres (surface) or vertex-mean cell centroids (volume)."
+        },
+        {
+          "id": "globe-boundaries-slip-floor",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "boundaries.slip_floor",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Slip part of the wind-tunnel floor as a boundary mesh, placed from the published case set-up (floor height and moving-ground patch)."
+        },
+        {
+          "id": "globe-boundaries-no-slip-floor",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "boundaries.no_slip_floor",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "No-slip part of the wind-tunnel floor as a boundary mesh, placed from the published case set-up."
+        },
+        {
+          "id": "globe-boundaries-vehicle",
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44",
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "name": "boundaries.vehicle",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Vehicle surface triangles (a draw of the curated triangulated native polygons), the boundary source of GLOBE's kernels; each triangle enters through its vertex coordinates."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.pMeanTrim",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native surface entity (the submitter's averaging tool; weights in ensemble.surface.weights)."
+        },
+        {
+          "field_id": "surface_native_cells.wallShearStressMeanTrim",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "globe-surface-s42",
+            "globe-surface-s43",
+            "globe-surface-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native surface entity (the submitter's averaging tool; weights in ensemble.surface.weights)."
+        },
+        {
+          "field_id": "volume_native_cells.pMeanTrim",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native volume entity (the submitter's averaging tool; weights in ensemble.volume.weights)."
+        },
+        {
+          "field_id": "volume_native_cells.UMeanTrim",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "globe-volume-s42",
+            "globe-volume-s43",
+            "globe-volume-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native volume entity (the submitter's averaging tool; weights in ensemble.volume.weights)."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Fields nondimensionalized by the freestream (Cp = p / (0.5 rho U^2), Cf = tau / (0.5 rho U^2), U / |U_inf|), then standardized with statistics computed on the split's training cases only.",
+      "preprocessing": "Surface: the curated DrivAerML surfaces (triangulated native boundary polygons, each triangle carrying its polygon's cell fields). Volume: every native volume_N.vtu cell reduced to its vertex-mean centroid with its cell fields, stored as PhysicsNeMo DomainMesh files. Training augmentation: random axis-aligned rotation about z and translation in x-y.",
+      "sampling": "Training: surface and volume cells drawn uniformly (equal inclusion probability, read in contiguous blocks of the stored cell order); the surface loss is weighted by cell area. Inference (the submitter's inference harness): every native entity once, in seeded random chunks of 50,000 query points, the number of query points per training sample."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-globe-surface-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-surface-s42"
+          ],
+          "description": "Supervised training from scratch of surface member s42 (GLOBE (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors), seed 42) on the split's 11 training cases; 50,000 uniformly drawn surface cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized pressure and wall-shear-stress coefficients, area-weighted",
+              "weighting": "Surface cells drawn uniformly, with cell-area loss weights; volume cells drawn uniformly."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.003,
+                "schedule": "cosine annealing (stepped per epoch, no warmup) from 0.003 to 1e-06 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs (50,000 optimizer steps) over the split's 11 training cases; bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 64.56,
+            "aggregate_device_hours": 258.22,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-globe-volume-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-volume-s42"
+          ],
+          "description": "Supervised training from scratch of volume member s42 (GLOBE (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors) (nut weight 0.1), seed 42) on the split's 11 training cases; 50,000 uniformly drawn volume cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized U, p and nut; field weights U 1.25, p 0.67, nut 0.1",
+              "weighting": "Surface cells drawn uniformly, with cell-area loss weights; volume cells drawn uniformly."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.003,
+                "schedule": "cosine annealing (stepped per epoch, no warmup) from 0.003 to 1e-06 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs (50,000 optimizer steps) over the split's 11 training cases; bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 57.08,
+            "aggregate_device_hours": 228.3,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-globe-surface-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-surface-s43"
+          ],
+          "description": "Supervised training from scratch of surface member s43 (GLOBE (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors), seed 43) on the split's 11 training cases; 50,000 uniformly drawn surface cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized pressure and wall-shear-stress coefficients, area-weighted",
+              "weighting": "Surface cells drawn uniformly, with cell-area loss weights; volume cells drawn uniformly."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.003,
+                "schedule": "cosine annealing (stepped per epoch, no warmup) from 0.003 to 1e-06 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs (50,000 optimizer steps) over the split's 11 training cases; bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 63.1,
+            "aggregate_device_hours": 252.38,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-globe-volume-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-volume-s43"
+          ],
+          "description": "Supervised training from scratch of volume member s43 (GLOBE (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors) (nut weight 0.1), seed 43) on the split's 11 training cases; 50,000 uniformly drawn volume cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized U, p and nut; field weights U 1.25, p 0.67, nut 0.1",
+              "weighting": "Surface cells drawn uniformly, with cell-area loss weights; volume cells drawn uniformly."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.003,
+                "schedule": "cosine annealing (stepped per epoch, no warmup) from 0.003 to 1e-06 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs (50,000 optimizer steps) over the split's 11 training cases; bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 65.3,
+            "aggregate_device_hours": 261.19,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-globe-surface-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-surface-s44"
+          ],
+          "description": "Supervised training from scratch of surface member s44 (GLOBE (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors), seed 44) on the split's 11 training cases; 50,000 uniformly drawn surface cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized pressure and wall-shear-stress coefficients, area-weighted",
+              "weighting": "Surface cells drawn uniformly, with cell-area loss weights; volume cells drawn uniformly."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.003,
+                "schedule": "cosine annealing (stepped per epoch, no warmup) from 0.003 to 1e-06 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs (50,000 optimizer steps) over the split's 11 training cases; bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 58.41,
+            "aggregate_device_hours": 233.63,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-globe-volume-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-volume-s44"
+          ],
+          "description": "Supervised training from scratch of volume member s44 (GLOBE (theta 1.5, 4 spherical harmonics, hidden layers [512, 512, 512], 16 latent scalars, 8 latent vectors) (nut weight 0.1), seed 44) on the split's 11 training cases; 50,000 uniformly drawn volume cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized U, p and nut; field weights U 1.25, p 0.67, nut 0.1",
+              "weighting": "Surface cells drawn uniformly, with cell-area loss weights; volume cells drawn uniformly."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.003,
+                "schedule": "cosine annealing (stepped per epoch, no warmup) from 0.003 to 1e-06 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs (50,000 optimizer steps) over the split's 11 training cases; bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 56.69,
+            "aggregate_device_hours": 226.75,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "globe-surface-s42-weights",
+        "component_ids": [
+          "globe-surface-s42"
+        ],
+        "sha256": "99a84d1641da52a64abdfcade113b191b4631e4ee5295f59f00b9c7684985e62",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (saved checkpoint 6751), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (surface pressure relative L2 on the split's 34 validation cases)."
+      },
+      {
+        "id": "globe-surface-norm-stats",
+        "component_ids": [
+          "globe-surface-s42",
+          "globe-surface-s43",
+          "globe-surface-s44"
+        ],
+        "sha256": "52b09eb599ea9bc428452a782dde828a066aa924e1086c13ff77a60dcb1ca3a2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (surface pressure relative L2 on the split's 34 validation cases)."
+      },
+      {
+        "id": "globe-surface-s43-weights",
+        "component_ids": [
+          "globe-surface-s43"
+        ],
+        "sha256": "90d230e3c0d653e6b2aa2d76158641236f1213544aa33b9f4e4461b9585f0ab2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (saved checkpoint 8001), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (surface pressure relative L2 on the split's 34 validation cases)."
+      },
+      {
+        "id": "globe-surface-s44-weights",
+        "component_ids": [
+          "globe-surface-s44"
+        ],
+        "sha256": "10031de5b2fb29eab082062e78003511330ef2658882004197485918479bd52f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (saved checkpoint 5251), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (surface pressure relative L2 on the split's 34 validation cases)."
+      },
+      {
+        "id": "globe-volume-s42-weights",
+        "component_ids": [
+          "globe-volume-s42"
+        ],
+        "sha256": "3c6ce17a4cb91dd68f8b7e320d92d76189d9efc2b47d7f1c698feb1c1b821bea",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (saved checkpoint 6501), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (volume velocity relative L2 on the split's 34 validation cases)."
+      },
+      {
+        "id": "globe-volume-norm-stats",
+        "component_ids": [
+          "globe-volume-s42",
+          "globe-volume-s43",
+          "globe-volume-s44"
+        ],
+        "sha256": "606a9727ea4c33f43e0a53497428cbddfbb3669519f9c2ee1fbe0a03de7d2f93",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (volume velocity relative L2 on the split's 34 validation cases)."
+      },
+      {
+        "id": "globe-volume-s43-weights",
+        "component_ids": [
+          "globe-volume-s43"
+        ],
+        "sha256": "85bb198de2b26972a8bc07ae736d2f0990e58c4519eea1617a8b832ead25d8c5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (saved checkpoint 5501), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (volume velocity relative L2 on the split's 34 validation cases)."
+      },
+      {
+        "id": "globe-volume-s44-weights",
+        "component_ids": [
+          "globe-volume-s44"
+        ],
+        "sha256": "136ace146b193446e7340005af9e520d3657e5427d709451173493150c36c382",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (saved checkpoint 7501), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Saved checkpoint with the best recipe validation metric of each run (volume velocity relative L2 on the split's 34 validation cases)."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "nodes of 4 NVIDIA GB300, one case shard per GPU",
+      "max_concurrent_device_count": 28,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 15166.942058314104,
+      "aggregate_device_time_seconds": 422485.02336539514,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Ensemble of 3 member inference campaigns, each timed so: One process per device, each on its own shard of the cases. Per case the timer starts with the case's model inputs and native query points in host memory and stops when the complete native-order predictions are back in host memory with the device synchronized; file reads and writes are outside. Wall time is the longest shard; device time counts every allocated device for that wall time. The members' campaigns count as run one after another: the campaign wall time is the sum of their wall times plus the wall time of the averaging (the submitter's averaging tool on the host, including its file reads and writes), and the device time sums every member campaign's device time and the devices allocated during averaging.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "submitter_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "query chunk of one case",
+        "warmup_cases": 0,
+        "software": "PhysicsNeMo models trained with PhysicsNeMo's unified external-aerodynamics recipe. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.3.0a0.",
+        "notes": "surface (all 3 members): each forward pass gets a seeded random partition chunk of about 50000 native query points, the training point count; volume (all 3 members): each forward pass gets a seeded random partition chunk of about 50000 native query points, the training point count. Ensemble parts: every member predicts every native entity, then the members' predictions are averaged per entity with the ensemble weights (the submitter's averaging tool)."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 15166.942058314104,
+          "aggregate_device_time_seconds": 422485.02336539514
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    }
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2511.15856",
+  "submitted_at": "2026-11-23",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "drivaerml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 73.136616,
+  "dataset": "DrivAerML",
+  "dataset_version": "drivaerml-native-v3-candidate",
+  "split": "Super scarce",
+  "split_id": "super_scarce",
+  "case_set_id": "standard",
+  "split_sha256": "78085c8647a878fe47b077cabed54d0a931c2ebd9304029a650c594ab94a6016",
+  "evaluation": {
+    "reference_version": "drivaerml-evaluator-v3-candidate",
+    "command": "python scripts/drivaerml.py evaluate-entry <entry> --dataset-root <data> --output <out> --resume (cases scored in parallel by the submitter's driver with the official per-case evaluator, then verified and reduced by evaluate-entry --resume)",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "76451e77b84a4e26b53c9f1a2eed8858106961b32d3b8a7c71f66845fc2310c3"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaerml-native-support-v3",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaerml-native-support-v3/manifest.json",
+    "manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "c2b791207ff4aca7ca19605f1d1aedacc4f77bde2ef6982a9072a74d7035786c"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "50c687025faa0236242ad4b92bb16dd00839cdce940e8495e565af63c3e2c22f",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 39.04743550071686,
+    "field_score": 4.646519372199769,
+    "force_score": 51.616325708514694,
+    "diagnostic_score": 95.28037754995322,
+    "cd_r2": 0.7392832881519344,
+    "cl_r2": -0.25844790895266057,
+    "c_pitch_r2": 0.3629664209699317,
+    "velocity_profile_r2": 0.9389059465873003,
+    "cp_cut_r2": 0.9736505188678798,
+    "surface_pressure_rel_l2": 15.002001847875952,
+    "surface_pressure_equal_entity_rel_l2": 16.82296457767586,
+    "surface_wall_shear_rel_l2": 18.210275186458695,
+    "surface_wall_shear_equal_entity_rel_l2": 25.138417150232595,
+    "volume_velocity_rel_l2": 14.90477012283121,
+    "volume_pressure_rel_l2": 12.857404081006152,
+    "drivaerml_surface_pressure_area_mae": 22.970862622467248,
+    "drivaerml_surface_pressure_area_rmse": 37.23338412806733,
+    "drivaerml_surface_pressure_equal_entity_mae": 36.47733719868707,
+    "drivaerml_surface_pressure_equal_entity_rmse": 59.34797803062469,
+    "drivaerml_surface_wall_shear_area_mae": 0.25766146399852907,
+    "drivaerml_surface_wall_shear_area_rmse": 0.39107605715519306,
+    "drivaerml_surface_wall_shear_equal_entity_mae": 0.4560068936832649,
+    "drivaerml_surface_wall_shear_equal_entity_rmse": 0.742327413157717,
+    "drivaerml_volume_velocity_equal_entity_mae": 2.8670989124744044,
+    "drivaerml_volume_velocity_equal_entity_rmse": 3.834167741016446,
+    "drivaerml_volume_pressure_equal_entity_mae": 26.97201299726003,
+    "drivaerml_volume_pressure_equal_entity_rmse": 42.00077366367088,
+    "field_integrated_cd_rmse": 0.015312208095688477,
+    "field_integrated_cl_rmse": 0.06398308307401802,
+    "field_integrated_cmpitch_rmse": 0.03309712552792248,
+    "field_integrated_clf_rmse": 0.04943175285394737,
+    "field_integrated_clr_rmse": 0.04235869901496463,
+    "field_integrated_lift_closure_max_abs": 2.7755575615628914e-17,
+    "velocity_profile_uinf_rmse": 0.05182922138079616,
+    "velocity_profile_experimental_subset_uinf_rmse": 0.05533830647474581,
+    "cp_cut_rmse": 0.045270265711098316
+  },
+  "profile_data": {
+    "format": "fluidsbench-drivaerml-relative-profile-chunks-v3-official",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "drivaerml-regional-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "703327e8e3bff7db015c6231c401e0e24cecba1f262b4e01826043da6ca84638",
+    "contract_sha256": "2bfd372817989112642056e4c76cfb418dbdcee445c57ee20ca37ee9ca158583",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}
