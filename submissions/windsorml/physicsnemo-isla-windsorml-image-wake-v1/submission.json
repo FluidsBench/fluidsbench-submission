@@ -1,0 +1,811 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-isla-windsorml-image-wake-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-isla-windsorml-image-wake",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "ISLA",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "ISLA surface and volume models trained from scratch on the WindsorML image_wake split's 239 official training cases (WindsorML v2 split lists); configuration and members chosen in this work on the split's validation cases; the model's inputs were chosen on the Full split's official validation cases and reused here.",
+    "architecture": {
+      "description": "ISLA (Invariant Slice Attention, arXiv:2611.17141): an E(3)-equivariant slice-attention operator over boundary quadrature tokens (hidden 512, 12 layers, 128 slices). Surface: the vehicle cells as interacting tokens, with the tunnel's boundaries as further conditions; the vehicle is one small triangle per native boundary point, centred on it, with the published normal and dual area, so the model predicts at the scored points. Volume: query points that read the boundary (vehicle and the box of the native volume mesh (inlet, outlet, floor as no_slip, roof and sides as slip), built from constants) and never each other. Members of a part are averaged with equal weights.",
+      "total_parameter_count": 334980704,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 334980704,
+      "components": [
+        {
+          "id": "isla-surface",
+          "family": "ISLA",
+          "role": "Predicts every surface field at every native surface entity.",
+          "description": "ISLA surface model: tokens are the vehicle's cells and the tunnel's cells; outputs at the vehicle's cells. An ensemble of 2 members of this configuration (seeds 42, 43), predictions averaged with equal weights; every member's parameters are counted.",
+          "parameter_count": 132525248
+        },
+        {
+          "id": "isla-volume",
+          "family": "ISLA",
+          "role": "Predicts every volume field at every native volume cell.",
+          "description": "ISLA volume model: prediction points (native cell centres) read the whole boundary; 200,000 boundary tokens drawn inside the model (fixed draw at inference). An ensemble of 3 members of this configuration (seeds 42, 43, 44), predictions averaged with equal weights; every member's parameters are counted.",
+          "parameter_count": 202455456
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "isla-surface-compile-blocks",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "compile_blocks",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-surface-hidden",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "hidden",
+          "value": 512,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-surface-n-layers",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "n_layers",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-surface-n-slices",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "n_slices",
+          "value": 128,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-volume-compile-blocks",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "compile_blocks",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-volume-hidden",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "hidden",
+          "value": 512,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-volume-interior",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "interior",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-volume-n-boundary-tokens",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "n_boundary_tokens",
+          "value": 200000,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-volume-n-layers",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "n_layers",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-volume-n-slices",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "n_slices",
+          "value": 128,
+          "description": "Model configuration value."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "isla-surface-boundaries-vehicle",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "boundaries.vehicle",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Vehicle surface cells (centroids, normals into the fluid, measures) at full resolution."
+        },
+        {
+          "id": "isla-surface-boundaries-inlet",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "boundaries.inlet",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Tunnel inlet cells (the box of the native volume mesh (inlet, outlet, floor as no_slip, roof and sides as slip), built from constants)."
+        },
+        {
+          "id": "isla-surface-boundaries-no-slip",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "boundaries.no_slip",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "No-slip floor cells."
+        },
+        {
+          "id": "isla-surface-boundaries-outlet",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "boundaries.outlet",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Tunnel outlet cells."
+        },
+        {
+          "id": "isla-surface-boundaries-slip",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "boundaries.slip",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Slip wall cells."
+        },
+        {
+          "id": "isla-surface-vehicle",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "vehicle",
+          "domain": "mesh",
+          "component_count": 1,
+          "description": "The name of the boundary whose cells carry the surface outputs (prediction_boundaries); a selector, not a field."
+        },
+        {
+          "id": "isla-surface-global-data",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "name": "global_data",
+          "domain": "global",
+          "component_count": 3,
+          "description": "Unit freestream direction U_inf / |U_inf|."
+        },
+        {
+          "id": "isla-volume-boundaries-vehicle",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "boundaries.vehicle",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Vehicle surface cells (centroids, normals into the fluid, measures) at full resolution."
+        },
+        {
+          "id": "isla-volume-boundaries-no-slip",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "boundaries.no_slip",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "No-slip floor cells."
+        },
+        {
+          "id": "isla-volume-boundaries-slip",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "boundaries.slip",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Slip wall cells."
+        },
+        {
+          "id": "isla-volume-boundaries-inlet",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "boundaries.inlet",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Tunnel inlet cells (the box of the native volume mesh (inlet, outlet, floor as no_slip, roof and sides as slip), built from constants)."
+        },
+        {
+          "id": "isla-volume-boundaries-outlet",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "boundaries.outlet",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Tunnel outlet cells."
+        },
+        {
+          "id": "isla-volume-interior",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "interior",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Native volume cell centres (vertex means of the VTU connectivity), positions only."
+        },
+        {
+          "id": "isla-volume-global-data",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "name": "global_data",
+          "domain": "global",
+          "component_count": 3,
+          "description": "Unit freestream direction U_inf / |U_inf|."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.cpavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean surface pressure coefficient on every official WindsorML boundary point.",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfxavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean x skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfyavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean y skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfzavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean z skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityxavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean x velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityyavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean y velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityzavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean z velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.pressureavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean pressure on every official WindsorML volume cell.",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "production": "direct_model_output"
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Surface cp and cf as published, cf scaled by one shared std from the split's training cases; volume velocity / |U_inf|, pressure (p - 37,000 Pa) / q_inf with q_inf = 800 Pa; predictions inverted to raw pressureavg.",
+      "preprocessing": "The submitter's preprocessing (native boundary points with published normals and dual areas; a uniform 16 M subset of native cells with CellData; the STL).",
+      "sampling": "Training: 200,000 entities per case and step (per member: see its training stage), uniform, Horvitz-Thompson measures. Inference: every native entity; the surface in requests of about 3,000,000 native boundary points per case (one when the case has fewer), the volume in exact chunks."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-isla-surface-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "description": "Training of surface member 1 from random initialization on the 239 WindsorML official training cases of split image_wake; the last checkpoint (epoch 848) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field (cp, cf) over the sampled entities, summed over fields.",
+              "weighting": "each sampled entity weighted by its area (dual area) times N / n, the area weighting of the benchmark metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.000375,
+                "schedule": "Cosine annealing per epoch over 848 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "optimizer_steps": 50032,
+              "description": "848 epochs of 59 steps; 200,000 entities drawn uniformly per case and step, with Horvitz-Thompson measures; bf16 autocast, per-block torch.compile."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 2.395,
+            "aggregate_device_hours": 9.579,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-surface-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-surface"
+          ],
+          "description": "Training of surface member 2 from random initialization on the 239 WindsorML official training cases of split image_wake; the last checkpoint (epoch 848) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field (cp, cf) over the sampled entities, summed over fields.",
+              "weighting": "each sampled entity weighted by its area (dual area) times N / n, the area weighting of the benchmark metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.000375,
+                "schedule": "Cosine annealing per epoch over 848 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "optimizer_steps": 50032,
+              "description": "848 epochs of 59 steps; 200,000 entities drawn uniformly per case and step, with Horvitz-Thompson measures; bf16 autocast, per-block torch.compile."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 2.415,
+            "aggregate_device_hours": 9.658,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-volume-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "description": "Training of volume member 1 from random initialization on the 239 WindsorML official training cases of split image_wake; the last checkpoint (epoch 848) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field (U / |U_inf|, (p - 37,000 Pa) / q_inf) over the sampled entities, summed over fields.",
+              "weighting": "equal weight per sampled cell, the benchmark's equal-cell metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 848 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "optimizer_steps": 50032,
+              "description": "848 epochs of 59 steps; 200,000 entities drawn uniformly per case and step, with Horvitz-Thompson measures; bf16 autocast, per-block torch.compile."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 6.306,
+            "aggregate_device_hours": 25.221,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-volume-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "description": "Training of volume member 2 from random initialization on the 239 WindsorML official training cases of split image_wake; the last checkpoint (epoch 848) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field (U / |U_inf|, (p - 37,000 Pa) / q_inf) over the sampled entities, summed over fields.",
+              "weighting": "equal weight per sampled cell, the benchmark's equal-cell metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 848 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "optimizer_steps": 50032,
+              "description": "848 epochs of 59 steps; 200,000 entities drawn uniformly per case and step, with Horvitz-Thompson measures; bf16 autocast, per-block torch.compile."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 6.249,
+            "aggregate_device_hours": 24.993,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-volume-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-volume"
+          ],
+          "description": "Training of volume member 3 from random initialization on the 239 WindsorML official training cases of split image_wake; the last checkpoint (epoch 848) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field (U / |U_inf|, (p - 37,000 Pa) / q_inf) over the sampled entities, summed over fields.",
+              "weighting": "equal weight per sampled cell, the benchmark's equal-cell metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 848 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "optimizer_steps": 50032,
+              "description": "848 epochs of 59 steps; 200,000 entities drawn uniformly per case and step, with Horvitz-Thompson measures; bf16 autocast, per-block torch.compile."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 6.613,
+            "aggregate_device_hours": 26.451,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "isla-surface-s42-weights",
+        "component_ids": [
+          "isla-surface"
+        ],
+        "sha256": "b161c678988dca7a17fede334303f191cf0682e080fa17ad9a7af866d74836de",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s42 (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Members are final checkpoints, averaged with equal weights per part. The ensemble was chosen on this split's validation cases. The model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "isla-surface-norm-stats",
+        "component_ids": [
+          "isla-surface"
+        ],
+        "sha256": "f6a5637ca5f6199c11a2020c8072af7c70eeda8309914a9092646ae727fd25d9",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program.",
+        "role": "Normalization statistics of the split's training cases, read by the dataset pipeline's NormalizeMeshFields at inference.",
+        "selection_rule": "Members are final checkpoints, averaged with equal weights per part. The ensemble was chosen on this split's validation cases. The model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "isla-surface-s43-weights",
+        "component_ids": [
+          "isla-surface"
+        ],
+        "sha256": "eece490a361a44ecb25236080ec3246316fe322f8c353350e983367663c1d152",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s43 (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Members are final checkpoints, averaged with equal weights per part. The ensemble was chosen on this split's validation cases. The model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "isla-volume-s42-weights",
+        "component_ids": [
+          "isla-volume"
+        ],
+        "sha256": "a1867070754d92c754c7b1c0e3a3810942720b4ec198ee3010604e18a330158f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s42 (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Members are final checkpoints, averaged with equal weights per part. The ensemble was chosen on this split's validation cases. The model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "isla-volume-s43-weights",
+        "component_ids": [
+          "isla-volume"
+        ],
+        "sha256": "56a1862e1887e3efe864f75fcc68d5ba1e2ef34b26d1a0c16260c5e094faf865",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s43 (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Members are final checkpoints, averaged with equal weights per part. The ensemble was chosen on this split's validation cases. The model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "isla-volume-s44-weights",
+        "component_ids": [
+          "isla-volume"
+        ],
+        "sha256": "ee8f4b44c6efdad6de9e1ce54cf2eb298362ca78dedf7eb9e00ea3eec998c3bd",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s44 (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Members are final checkpoints, averaged with equal weights per part. The ensemble was chosen on this split's validation cases. The model inputs were chosen on the Full split's official validation cases and reused here."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "2 nodes x 4 NVIDIA GB300",
+      "max_concurrent_device_count": 8,
+      "case_count": 71,
+      "campaign_wall_time_seconds": 5098.279961609282,
+      "aggregate_device_time_seconds": 40786.23969287425,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "One process per device, each on its own shard of the cases. Per case the timer starts with the case's model inputs and native query points in host memory and stops when the complete native-order predictions are back in host memory with the device synchronized; file reads and writes are outside. Wall time is the longest shard; device time counts every allocated device for that wall time.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "submitter_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "query chunk of one case",
+        "warmup_cases": 0,
+        "software": "ISLA (physicsnemo.experimental.models.isla), trained with PhysicsNeMo's unified external-aerodynamics recipe. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.13.16, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.4.0a0.",
+        "notes": "surface: every case is predicted in requests of about 3,000,000 native boundary points (one request when the case has fewer), each with its Horvitz-Thompson measures, together with the case's other boundaries; ISLA's reads are measure-weighted, so a full-resolution request and a partition into uniform requests give the same field (checked on validation); the mean of 2 members; volume: native cell centres in native order in chunks of 400,000; the prediction points read the boundary and never each other, so chunking is exact; the mean of 3 members."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 5098.279961609282,
+          "aggregate_device_time_seconds": 40786.23969287425
+        }
+      ],
+      "max_concurrent_jobs": 2,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    }
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2611.17141",
+  "submitted_at": "2026-11-29",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "windsorml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 334.980704,
+  "dataset": "WindsorML",
+  "dataset_version": "windsorml-native-v2",
+  "split": "Image wake",
+  "split_id": "image_wake",
+  "case_set_id": "image_wake-test",
+  "split_sha256": "96bc499973ca0bb4003f3793db7968b32967f6eb527adbbad50b5b569f3718fc",
+  "evaluation": {
+    "reference_version": "windsorml-evaluator-v0.1-candidate",
+    "command": "python scripts/windsorml.py evaluate-entry <entry> --dataset-root <data> --offline --output <out>",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "108da2a3b7fa0f3b0868dd9ce9bf87811b521919d616b54d48181e5f7c337aa4"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "windsorml-native-support-v2",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/windsorml-native-support-v2/manifest.json",
+    "manifest_sha256": "cb864b9eda36697b387cdabadc34202ae9d7f10342de91ffbc0ec615e347df6e"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "66960aec4e2be085f947d079ec3e90b385aac6444a15ff532e1b12dd34e6ff39"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "ed59c12c0311b5992bcbffa53f2b88d059e2fb5933a3c9f1352d99fa7808feba",
+    "case_count": 71
+  },
+  "metric_values": {
+    "overall_score": 60.49812906854387,
+    "field_score": 58.55362588279412,
+    "force_score": 29.622642904742044,
+    "surface_pressure_rel_l2": 8.065542760986089,
+    "surface_pressure_equal_entity_rel_l2": 7.796548947654341,
+    "surface_wall_shear_rel_l2": 7.236405718567723,
+    "surface_wall_shear_equal_entity_rel_l2": 7.569901287987982,
+    "volume_velocity_rel_l2": 7.198269892417845,
+    "volume_pressure_rel_l2": 0.06240610921602147,
+    "diagnostic_score": 95.26262160384519,
+    "cd_r2": -0.04666427620808489,
+    "cl_r2": 0.740566072618551,
+    "velocity_profile_r2": 0.9615087215913718,
+    "cp_cut_r2": 0.9393024577090717,
+    "velocity_profile_relative_r2": 0.9644918960765078,
+    "cp_cut_relative_r2": 0.9364832053118318,
+    "c_drag_mae": 0.011804906137920845,
+    "c_lift_mae": 0.05894745433299423
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 71,
+    "case_set_id": "image_wake-test",
+    "profile_ground_truth_release_id": "fluidsbench-profile-ground-truth-windsorml-v2",
+    "profile_ground_truth_manifest_sha256": "2cd44e175f8bcbc1adc19f967140cf341b30c250a613ac68d0ab33a2eae3b204"
+  }
+}
