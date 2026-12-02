@@ -1,0 +1,261 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "chord-residual-mlp-scarce-v1",
+  "result_revision": {
+    "series_id": "chord-residual-mlp-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial result on the official AirfRANS Scarce split."
+  },
+  "model": "Chord-conditioned residual MLP",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 0.021315,
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "OpenAI Codex implemented the candidate and ran the recorded experiments under the submitter's direction. Duration selection used only a development holdout from the official Scarce training partition. No test target fields were read during fitting, selection or geometry-only prediction. Contains information from the AirfRANS dataset (https://airfrans.readthedocs.io/en/latest/notes/dataset.html), which is made available under the Open Database License (https://opendatacommons.org/licenses/odbl/1-0/).",
+    "architecture": {
+      "description": "Four affine layers with SiLU between the first three, scaled free-stream residual outputs.",
+      "total_parameter_count": 21315,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 21315,
+      "components": [
+        {
+          "id": "pointwise-residual",
+          "family": "MLP",
+          "role": "Coordinate-conditioned prediction of flow and pressure",
+          "description": "Three hidden layers of width 96; smooth SiLU activations; direct 3-channel outputs.",
+          "parameter_count": 21315
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "width",
+          "component_ids": [
+            "pointwise-residual"
+          ],
+          "name": "hidden width",
+          "value": 96,
+          "description": "SiLU hidden layers all use 96 activations."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "geometry-and-condition",
+          "component_ids": [
+            "pointwise-residual"
+          ],
+          "name": "Native coordinates, signed distance, chord envelope and inlet conditions",
+          "domain": "domain",
+          "component_count": 24,
+          "description": "Geometry-only features in native and free-stream frames; the inlet velocity and angle from the case metadata."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "pointwise-residual"
+          ],
+          "production": "direct_model_output",
+          "description": "Dimensional Cartesian velocity at every native volume point."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "pointwise-residual"
+          ],
+          "production": "direct_model_output",
+          "description": "Dimensional kinematic pressure at every native volume point."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "pointwise-residual"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Surface pressure retrieved from the predicted flow field by the official evaluator."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Velocity residual divided by inlet speed; kinematic pressure divided by squared inlet speed; feature and target statistics computed only on the 180 fit cases.",
+      "preprocessing": "Chord-envelope points, geometry fields, inlet angles and speeds are the inputs. Test target point arrays are disabled at the VTK reader.",
+      "sampling": "Each fit case contributes the union of up to 2048 uniform nodes and 2048 uniformly sampled near-wall nodes; IDs held fixed across epochs."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "scarce-regression",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "pointwise-residual"
+          ],
+          "description": "180 official Scarce training cases used for gradient updates, 20 different official training cases for validation and checkpoint selection.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smooth L1 on three normalized residual channels.",
+              "weighting": "Uniform channel and sampled-node weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0017,
+                "schedule": "Constant learning rate."
+              }
+            ],
+            "batch": {
+              "value": 4096,
+              "unit": "sampled native flow points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 24,
+              "optimizer_steps": 4296
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            73411
+          ],
+          "compute": {
+            "hardware": "macOS-27.2.1-arm64-arm-64bit, Apple M5 integrated GPU on Metal, device mps",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "Apple",
+              "model": "Apple M5"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.002415416504437518,
+            "aggregate_device_hours": 0.002415416504437518,
+            "measurement_notes": "Timed wall clock of single-device fit and validation after sample preparation."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "weights",
+        "component_ids": [
+          "pointwise-residual"
+        ],
+        "sha256": "3300fb0f191c2860b3bbb84a75e3ee6cbab3feeeed95bc9c927fe5a01a75909d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "89989 bytes, model weights and train-only scaling tensors",
+        "role": "Loaded for the entire Scarce prediction campaign.",
+        "selection_rule": "Lowest train-only held-out loss, epoch 24."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "macOS-27.2.1-arm64-arm-64bit, Apple M5 integrated GPU on Metal, device mps",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "Apple",
+        "model": "Apple M5"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "timing_protocol": "legacy_reported",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 28.085628832981456,
+      "aggregate_device_time_seconds": 28.085628832981456,
+      "includes_preprocessing": true,
+      "includes_mapping": false,
+      "measurement_notes": "Single-device wall time includes geometry loading, feature construction, prediction and NPZ writing. Official force, shear and profile extraction are outside the measured inference step."
+    }
+  },
+  "submitter_name": "Haoyang Wei",
+  "institution": "Huazhong University of Science and Technology",
+  "paper_url": "",
+  "submitted_at": "2026-12-02",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/chord-residual-mlp-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "f930560fc4bb1b6669d580e3499c45523dbc1a108c803c9b8e9514c48de50ce1"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "31a4b2f01c8ce6a2de3f4fe9e557c499653495b702cc1099a4ee29ef4a0969b0"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "af875133cab20b44e94e3b241429a4cd3e90e0dc2a0b0783012415a6c0659e02",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 10.431513879811456,
+    "flow_domain_velocity_physical_rel_l2": 2.5319880020151304,
+    "flow_domain_velocity_rel_l1": 6.8654985641453115,
+    "flow_domain_pressure_rel_l2": 8.61601661479362,
+    "flow_domain_pressure_physical_rel_l2": 37.172508650792416,
+    "flow_domain_pressure_rel_l1": 9.337453684822291,
+    "surface_pressure_rel_l2": 9.083964178297762,
+    "surface_pressure_equal_entity_rel_l2": 8.04334889725477,
+    "surface_pressure_rel_l1": 8.644601841233351,
+    "surface_wall_shear_rel_l2": 1432.4667433797522,
+    "surface_wall_shear_equal_entity_rel_l2": 1351.2080313750237,
+    "surface_wall_shear_rel_l1": 1473.558262822496,
+    "cd_r2": -432.7200318725589,
+    "cl_r2": 0.9954457402980752,
+    "c_drag_mae": 0.09290681164695594,
+    "c_lift_mae": 0.029573631067263167,
+    "velocity_profile_r2": 0.8390770027294345,
+    "overall_score": 43.064014866625456,
+    "field_score": 24.26526479081767,
+    "force_score": 39.81782961192301,
+    "diagnostic_score": 83.90770027294346
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
