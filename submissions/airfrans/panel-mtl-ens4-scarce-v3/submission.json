@@ -1,0 +1,823 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "panel-mtl-ens4-scarce-v3",
+  "result_revision": {
+    "series_id": "panel-mtl-ens4-scarce",
+    "version": 3,
+    "supersedes": "panel-mtl-ens4-scarce-v2",
+    "change_summary": "Retrained model. (1) Each member now predicts residuals on the panel-method (potential-flow) solution, which is added back at inference, instead of the full velocity and pressure; residual targets on the panel solution are also used in necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54) and are credited to them. (2) The ensemble is four residual-trunk members (Kendall uncertainty and equal task weighting, seeds 0 and 1) instead of two residual-trunk and two plain-trunk members. (3) A post-hoc drag correction adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54) shifts the wall-node pressure so that Cd = 0.75 x (ridge-regression Cd) + 0.25 x (ensemble Cd), with Cl unchanged. All three choices and the blend weight were made on dev splits that contain no official test case. An earlier v3 candidate (the unchanged v2 ensemble plus the drag correction) was evaluated once on the test set and is not submitted; this version replaces it. No prediction artifact is declared."
+  },
+  "model": "Panel-prior FiLM multi-task MLP ensemble (4 members, residual targets) with drag correction",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network",
+    "MLP",
+    "Ensemble",
+    "Physics-guided"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 3.747124,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record for an equal-weight mean of four independently trained FiLM-conditioned pointwise multi-task MLPs (residual-trunk members, two with Kendall uncertainty task weighting and two with equal task weighting, seeds 0 and 1 each) that take a potential-flow (panel-method) prior as input and predict residuals on it. Parameter counts are exact sums of numel() over each member's model.parameters(). Each checkpoint also stores three loss log-variances; they are trained only in the 2 uncertainty-weighted members (zero and unused in the equal-weighted ones), are not part of the network and are not used at inference, so they are excluded from the parameter counts. All model selection used only the 645 AirfRANS cases that are in no official test set (dev_train 545 / dev_val 100; dev_aoa_train 426 / dev_aoa_val 219; dev_scarce_train = 200 cases drawn at random from dev_train, seed 20261202, to mimic the Scarce training size). Before this model was evaluated on the test set we pre-registered pass thresholds on these dev splits, chose each split's backbone, task weightings and drag-correction weight on them, and committed to submitting the resulting test score whatever it was. The four final members were then trained once on the 200 scarce_train cases with the frozen configuration and evaluated once with the official evaluator. This is v3 of our series panel-mtl-ens4-scarce (v1 FluidsBench #19, v2 #38) and keeps the v1 inputs, panel prior, network sizes and training schedule. The drag correction is adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54); residual targets on the panel solution also appear in those entries, and we credit them for both. We read those entries before this revision and decided to test their drag correction after they were published. An earlier v3 candidate (the unchanged v2 ensemble plus that correction) was evaluated once on the test set before this model existed and is not submitted. Its overall change vs v2 was Full +0.000, Scarce +1.485, AoA -0.304. That result prompted this further work, and every configuration choice for this version was then made on the dev splits.",
+    "architecture": {
+      "description": "Equal-weight ensemble of four FiLM-conditioned pointwise multi-task MLPs. Each member is evaluated independently at every native internal node of a case's 2D mesh, in native order; no mesh connectivity, graph, attention, interpolation or remeshing is used. Trunk: Linear(9->256)+ReLU, then 4 blocks; block b computes z = Linear_b2(ReLU((1+gamma_b)*Linear_b1(h) + beta_b)) and then h = LayerNorm(h + z). gamma_b, beta_b for all blocks come from a FiLM MLP on the 8 standardised case inputs: Linear(8->128)-ReLU-Linear(128->128)-ReLU-Linear(128->2*256*4), last layer zero-initialised. Three heads 256->128->64->out with ReLU: the nut head (1 output, auxiliary log1p(nut/nu), never submitted) runs first; the U head (2 outputs) and p head (1 output) read [trunk features, predicted nut] (auxiliary-conditioned heads). The U and p heads predict residuals on the panel-method solution (inputs 7-9), as also done in necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54). Outputs are de-standardised and the panel solution is added back: N = N_r + (u_inv, v_inv)/U_inf and p/U_inf^2 = r_p + (p_inv/U_inf^2). Velocity uses a hard no-slip ansatz U/U_inf = h(d)*N with h(d) = d/(d+delta), delta = 1e-4 chord and d the distance to the aerofoil, so U is exactly 0 at wall nodes; pressure p/U_inf^2 is multiplied by U_inf^2 (kinematic pressure, m^2/s^2). The four members' velocity and pressure are averaged per node with equal weights. Aerofoil-curve pressure is the domain pressure at the wall nodes. Exact parameter count per member: 936,772 (including 2,048 LayerNorm parameters); four members 3,747,088, all trained by the submitter. Drag correction (adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54)): per case, the averaged pressure at the wall nodes only is shifted by U_inf^2 (a n.e_D + b n.e_L), with n the geometric wall normal and e_D, e_L the drag and lift directions; (a, b) solve a 2x2 linear system (the force integral is linear in pressure) so that the airfrans force integration used by the evaluator gives Cd = 0.75 Cd_reg + 0.25 Cd_ens and leaves Cl unchanged. Cd_reg = exp of a closed-form polynomial ridge regression on log Cd over the 7 case inputs (degree 2: 35 coefficients + intercept = 36 parameters), fitted on the 200 scarce_train cases. The correction reads geometry only. Total with the regressor: 3,747,124.",
+      "total_parameter_count": 3747124,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 3747124,
+      "components": [
+        {
+          "id": "member-res-uw-s0",
+          "family": "FiLM-conditioned pointwise MLP, residual trunk, residual targets",
+          "role": "Ensemble member 1 of 4 (weight 1/4): residuals of velocity and pressure on the panel solution at every native internal node; auxiliary nut head.",
+          "description": "Residual trunk (LayerNorm(h + block(h))), width 256, 4 FiLM blocks; FiLM MLP 8->128->128->2048; nut, U and p heads 256(+1)->128->64->out with U and p heads conditioned on predicted nut. Kendall uncertainty task weighting; training seed 0.",
+          "parameter_count": 936772
+        },
+        {
+          "id": "member-res-uw-s1",
+          "family": "FiLM-conditioned pointwise MLP, residual trunk, residual targets",
+          "role": "Ensemble member 2 of 4 (weight 1/4): residuals of velocity and pressure on the panel solution at every native internal node; auxiliary nut head.",
+          "description": "Residual trunk (LayerNorm(h + block(h))), width 256, 4 FiLM blocks; FiLM MLP 8->128->128->2048; nut, U and p heads 256(+1)->128->64->out with U and p heads conditioned on predicted nut. Kendall uncertainty task weighting; training seed 1.",
+          "parameter_count": 936772
+        },
+        {
+          "id": "member-res-equal-s0",
+          "family": "FiLM-conditioned pointwise MLP, residual trunk, residual targets",
+          "role": "Ensemble member 3 of 4 (weight 1/4): residuals of velocity and pressure on the panel solution at every native internal node; auxiliary nut head.",
+          "description": "Residual trunk (LayerNorm(h + block(h))), width 256, 4 FiLM blocks; FiLM MLP 8->128->128->2048; nut, U and p heads 256(+1)->128->64->out with U and p heads conditioned on predicted nut. Equal task weighting; training seed 0.",
+          "parameter_count": 936772
+        },
+        {
+          "id": "member-res-equal-s1",
+          "family": "FiLM-conditioned pointwise MLP, residual trunk, residual targets",
+          "role": "Ensemble member 4 of 4 (weight 1/4): residuals of velocity and pressure on the panel solution at every native internal node; auxiliary nut head.",
+          "description": "Residual trunk (LayerNorm(h + block(h))), width 256, 4 FiLM blocks; FiLM MLP 8->128->128->2048; nut, U and p heads 256(+1)->128->64->out with U and p heads conditioned on predicted nut. Equal task weighting; training seed 1.",
+          "parameter_count": 936772
+        },
+        {
+          "id": "cd-regressor",
+          "family": "closed-form polynomial ridge regression",
+          "role": "Sets each case's drag-correction target Cd from the case inputs.",
+          "description": "Ridge on log Cd over standardised degree-2 polynomial features of (U_inf, AoA, 5-digit flag, NACA parameters), alpha = 10; degree in {1, 2, 3} and alpha in 15 log-spaced values in [1e-4, 1e3] chosen by 5-fold cross-validation on the 200 scarce_train cases. Refitted in closed form inside the correction job (adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54)).",
+          "parameter_count": 36
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "ensemble-aggregation",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Ensemble aggregation",
+          "value": "equal-weight mean of 4 members",
+          "description": "Velocity and pressure averaged per node over the four members."
+        },
+        {
+          "id": "residual-targets",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Residual targets on the panel solution",
+          "value": "N - (u_inv, v_inv)/U_inf and p/U_inf^2 - p_inv/U_inf^2",
+          "description": "The U and p heads learn the viscous correction to the potential-flow solution; the panel field is added back per member before averaging. nut is predicted directly. Residual targets on the panel solution are also used in necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54) and are credited to them."
+        },
+        {
+          "id": "trunk-width",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Trunk width",
+          "value": 256,
+          "description": "Hidden width of every trunk layer."
+        },
+        {
+          "id": "trunk-blocks",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Trunk blocks",
+          "value": 4,
+          "description": "Number of Linear-FiLM-ReLU-Linear blocks."
+        },
+        {
+          "id": "trunk-residual",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Block combination",
+          "value": "LayerNorm(h + block(h))",
+          "description": "Residual connection followed by LayerNorm after every block."
+        },
+        {
+          "id": "film-conditioning",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "FiLM network",
+          "value": "8->128->128->2048, zero-initialised output",
+          "description": "Per-case scale (1+gamma) and shift (beta) for the first linear layer of every block; starts at the identity modulation."
+        },
+        {
+          "id": "heads",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Output heads",
+          "value": "nut first; U and p conditioned on predicted nut",
+          "description": "Three 256->128->64->out ReLU heads; the U and p heads take [trunk features, predicted nut] (257 inputs) without gradient detach."
+        },
+        {
+          "id": "no-slip-delta",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "No-slip length scale delta (chords)",
+          "value": 0.0001,
+          "description": "U/U_inf = d/(d+delta) * N; velocity is exactly zero on the wall."
+        },
+        {
+          "id": "task-weighting",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1"
+          ],
+          "name": "Multi-task loss weighting (two members)",
+          "value": "Kendall uncertainty weighting over (U, p, nut)",
+          "description": "Three learned log-variances; training only."
+        },
+        {
+          "id": "task-weighting-equal",
+          "component_ids": [
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Multi-task loss weighting (two members)",
+          "value": "equal: sum of the three standardised losses",
+          "description": "No learned or hand-set task weights. Chosen with the uncertainty-weighted members on the dev splits."
+        },
+        {
+          "id": "optimizer-steps",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Optimizer steps",
+          "value": 50000,
+          "description": "Fixed schedule; last step kept."
+        },
+        {
+          "id": "batch-nodes",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Batch size (mesh nodes)",
+          "value": 65536,
+          "description": "Nodes per optimizer step, sampled across all training cases."
+        },
+        {
+          "id": "wall-fraction",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Wall-node batch fraction",
+          "value": 0.1,
+          "description": "Fraction of every batch drawn from wall nodes."
+        },
+        {
+          "id": "learning-rate",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Peak learning rate",
+          "value": 0.001,
+          "description": "AdamW with OneCycle schedule."
+        },
+        {
+          "id": "weight-decay",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "AdamW weight decay",
+          "value": 0.01,
+          "description": "On network parameters; 0 on the loss log-variances (uncertainty-weighted members)."
+        },
+        {
+          "id": "drag-correction-blend",
+          "component_ids": [
+            "cd-regressor"
+          ],
+          "name": "Drag-correction blend w",
+          "value": 0.75,
+          "description": "Target Cd = w Cd_reg + (1 - w) Cd_ens. Best of {0, 0.5, 0.75, 1} on this split's dev ensemble (pre-registered argmax rule)."
+        },
+        {
+          "id": "cd-regressor-degree",
+          "component_ids": [
+            "cd-regressor"
+          ],
+          "name": "Cd regressor degree and alpha",
+          "value": "degree 2, alpha 10",
+          "description": "Chosen by 5-fold cross-validation on the training cases."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "node-coordinates",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of the native internal node (m; chord 1 m), standardised."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Distance to the aerofoil d",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "d = -implicit_distance from the native .vtu (0 on wall nodes), standardised."
+        },
+        {
+          "id": "log-wall-distance",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "log10(d + 1e-7)",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Log distance to resolve the near-wall layer (first off-wall node about 1.6e-6 chord), standardised."
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Wall normal nx, ny",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Aerofoil normal from the native .vtp Normals array, matched to wall nodes by exact position; 0 at off-wall nodes; not standardised."
+        },
+        {
+          "id": "panel-velocity",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Inviscid velocity u/U_inf, v/U_inf",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Potential-flow velocity at the node from the Hess-Smith panel method on the native aerofoil boundary (geometry and AoA only; see preprocessing), standardised."
+        },
+        {
+          "id": "panel-pressure",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Inviscid pressure (1 - |V|^2/U_inf^2)/2",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Bernoulli pressure of the same panel solution at the node, standardised."
+        },
+        {
+          "id": "freestream-speed",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "U_inf",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Freestream speed (m/s) parsed from the case name; equivalent to the Reynolds number Re = U_inf c / nu. FiLM input, standardised over training cases."
+        },
+        {
+          "id": "angle-of-attack",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Angle of attack (deg)",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Parsed from the case name. FiLM input, standardised over training cases."
+        },
+        {
+          "id": "naca-series-flag",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "NACA 4-digit flag",
+          "domain": "case",
+          "component_count": 1,
+          "description": "1 for a NACA 4-digit, 0 for a 5-digit aerofoil, from the case name. FiLM input, standardised over training cases."
+        },
+        {
+          "id": "naca-parameters",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "NACA camber, camber position, reflex, thickness",
+          "domain": "case",
+          "component_count": 4,
+          "description": "Shape parameters from the case name (reflex 0 for 4-digit aerofoils). FiLM input, standardised over training cases."
+        },
+        {
+          "id": "panel-lift-coefficient",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "name": "Inviscid lift coefficient",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Lift coefficient of the panel-method solution. FiLM input, standardised over training cases."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point: each member's U head output (a residual), de-standardised, plus the panel velocity, then multiplied by h(d)*U_inf (hard no-slip), averaged over the four members."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point: each member's p head output (a residual on p_inv/U_inf^2), de-standardised, plus the panel pressure, then multiplied by U_inf^2 and averaged over the four members; the wall-node values are then shifted per case by the drag correction."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Targets are first made non-dimensional: N = (U/U_inf)/h(d) with h(d) = d/(d+1e-4), p/U_inf^2 (no mean subtracted) and log1p(nut/nu), nu from the AirfRANS formula at 298.15 K. Point inputs and targets are then standardised with mean and standard deviation over all nodes of the 200 scarce_train cases (wall normals left unscaled; N statistics over off-wall nodes only). Case inputs are standardised over the 200 training cases (a standard deviation below 1e-6 is set to 1). The statistics are computed from training data only and stored in each checkpoint. At inference each member's outputs are de-standardised and averaged per node; U = h(d)*N*U_inf and p = (p/U_inf^2)*U_inf^2 (both linear, so averaging before or after this step is identical). v3: the velocity and pressure targets are residuals on the panel-method solution, N - (u_inv, v_inv)/U_inf (off-wall nodes) and p/U_inf^2 - p_inv/U_inf^2, standardised with their own training-set statistics; at inference the panel solution is added back per member before the no-slip factor, U_inf scaling and averaging (all linear).",
+      "preprocessing": "Two deterministic CPU steps run once per case (training and test alike) and are cached to disk. (1) Mesh features (airfrans_mtl/preprocess.py): reads <case>_internal.vtu and <case>_aerofoil.vtp; node coordinates, d = -implicit_distance, wall mask implicit_distance == 0, wall normals from the .vtp Normals matched by exact position, and the .vtp point order (the evaluator's airfoil_points). The same pass copies U, p and nut, which are read only as targets for training cases; inference reads only the geometric arrays. (2) Potential-flow prior (airfrans_mtl/panel.py): Hess-Smith panel method with a constant source strength per panel, one constant vortex strength and the Kutta condition, solved on the closed polygon formed by the native .vtp line segments (every curve node is a panel vertex), unit freestream at the case angle of attack. It gives inviscid u/U_inf, v/U_inf and (1-|V|^2/U_inf^2)/2 at every internal node (wall nodes take the mean of the two adjacent panels' surface velocity) and the inviscid lift coefficient. It uses geometry and angle of attack only. Case conditions (U_inf, angle of attack, NACA parameters) are parsed from the case name. There is no mapping, interpolation or remeshing: features and predictions are on the native internal nodes in native order. v3: reference Cd of the 200 scarce_train cases from airfrans Simulation.force_coefficient(reference=True) on their CFD fields, the only target data the drag correction uses; the script asserts no test case is included.",
+      "sampling": "Training: every optimizer step draws 65,536 nodes uniformly with replacement, 58,983 from all 35,907,642 nodes of the 200 scarce_train cases and 6,553 (10%) from their 201,818 wall nodes; resampled every step with the member's seed. The velocity loss uses off-wall nodes only (N is undefined on the wall, where U is zero by construction); the pressure and nut losses use all sampled nodes. Inference: no sampling; each member is evaluated on all native internal nodes of a case in one forward pass."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "final-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1"
+          ],
+          "description": "From-scratch training of each ensemble member on all 200 official scarce_train cases (the official Scarce training set, a subset of full_train): one run per member (residual-trunk members, two with Kendall uncertainty task weighting and two with equal task weighting, seeds 0 and 1 each) with the frozen configuration and code snapshot airfrans_mtl/snapshots/mtl_v6.py (--panel --resid, 50,000 steps). No validation set, monitoring or early stopping; each checkpoint is the last step. Slurm jobs 10653481 (uw seed 0), 10653483 (uw seed 1), 10653485 (equal seed 0), 10653487 (equal seed 1).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Three standardised mean-squared-error terms: L_U over both components of the velocity residual N - (u_inv, v_inv)/U_inf, with N = (U/U_inf)/h(d), at off-wall batch nodes; L_p over the pressure residual p/U_inf^2 - p_inv/U_inf^2 at all batch nodes; L_nut over log1p(nut/nu) at all batch nodes (auxiliary task, never submitted).",
+              "weighting": "Two members use Kendall et al. (2018) homoscedastic uncertainty weighting: loss = sum_i [0.5*exp(-s_i)*L_i + 0.5*s_i] over (U, p, nut), with three learned log-variances s_i initialised at 0 and trained without weight decay. The other two use equal weighting: loss = L_U + L_p + L_nut. No hand-set task weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 1e-3 over 50,000 steps with defaults (30% cosine warm-up from 4e-5, cosine annealing to 4e-9, beta1 cycled between 0.95 and 0.85); weight decay 0.01 on network parameters and 0 on the three log-variances."
+              }
+            ],
+            "batch": {
+              "value": 65536,
+              "unit": "mesh nodes per optimizer step (10% wall nodes), across all training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 50000,
+              "description": "Fixed 50,000 steps per member (3.28e9 sampled nodes, about 91.3 passes over the 35.9M training nodes); last step kept."
+            }
+          },
+          "run_count": 4,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "compute": {
+            "hardware": "One full NVIDIA A100-SXM4-40GB (40 GB) per job on the JASMIN ORCHID orchid partition, 4 CPU cores and 32 GB host RAM per job. Each member was also queued as a copy on a 1g.10gb MIG slice (gpumig partition); all four started on full A100s first, so the MIG copies were cancelled before they started.",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 0.5742,
+            "aggregate_device_hours": 1.6247,
+            "measurement_notes": "Device unit: one full NVIDIA A100-SXM4-40GB. aggregate_device_hours is the sum of Slurm sacct ElapsedRaw over jobs 10653481, 10653483, 10653485, 10653487 (allocated time, including data loading and the per-member prediction of the test split written by the training script, which is not used for the submission and was not scored); campaign_wall_time_hours is the union of the jobs' run intervals, excluding queue time. GPU identity from nvidia-smi in each job log and the sacct partition and gres record.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-40GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 65536,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.12.11 (conda-forge, JASMIN jaspy), PyTorch 2.8.0+cu128, NumPy 2.2.6",
+              "notes": "TF32 matmul enabled (torch.backends.cuda.matmul.allow_tf32); float32 tensors. Training nodes are held in host RAM and each batch is gathered on the CPU and copied to the GPU."
+            }
+          }
+        },
+        {
+          "id": "hyperparameter-search",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1",
+            "cd-regressor"
+          ],
+          "description": "Model selection and ablations that fixed the v1/v2 configuration (kept in v3: panel prior, conditioned heads, 50,000 steps, delta 1e-4), using only the 645 AirfRANS cases in no official test set (dev_train 545 / dev_val 100; dev_aoa_train 426 / dev_aoa_val 219), scored locally with the official evaluator code on dev_val or dev_aoa_val. No official test case was used for training, monitoring or selection. 15 single-slice GPU runs (Slurm job IDs): 2245930 (MLP baseline, failed after 63 s with CUDA out-of-memory), 2250887 (MLP baseline); 2306422-2306425 (residual/plain trunk x conditioned/independent heads, 100k steps); 2350854, 2350855 (plain, 50k steps, seeds 0 and 1, no prior); 2355456, 2355457 (panel prior, plain and residual); 2375180 (panel prior, plain, seed 1); 2375181, 2375323 (angle-of-attack extrapolation check on dev_aoa with and without the prior); 2522863 (panel prior, residual, seed 1); 2522864 (delta = 1e-5 ablation). Jobs cancelled before starting (2235612, 2350856, 2350857) used no compute. Ensemble combinations were averaged and scored on CPU only. Scarce-specific: the 645-case dev pool contains no full_test case, and full_test is the Scarce test set. However, 483 of the 645 dev-pool cases lie outside scarce_train (all 645 are full_train cases; 162 are in scarce_train), and their labels were used to train and score the selection runs. The configuration was therefore selected with labelled cases beyond the 200 scarce_train cases. The final members, their normalisation statistics and their checkpoints use only the 200 scarce_train cases.",
+          "procedure": {
+            "kind": "other",
+            "description": "Gradient-based runs of the same recipe family as final-training (AdamW, OneCycle with peak learning rate 1e-3, 65,536 nodes per step, last-step checkpoints) trained on dev_train or dev_aoa_train and scored on dev_val or dev_aoa_val: a 7->256x4->4 ReLU MLP baseline (200,452 parameters, 200,000 steps); then the FiLM multi-task model at 100,000 or 50,000 steps, varying residual vs plain trunk, nut-conditioned vs independent heads, with or without the panel prior, seed 0 or 1, and delta 1e-4 vs 1e-5. The frozen configuration (panel prior, conditioned heads, uncertainty weighting, 50,000 steps, delta 1e-4, equal-weight ensemble of residual and plain trunks with seeds 0 and 1) was chosen from these dev_val scores and CPU-scored ensemble combinations. The configuration was frozen before any official test evaluation: the Full entry (panel-mtl-ens4-full-v1, the same configuration trained on full_train) was evaluated exactly once on full_test, and that evaluation finished before the training jobs for this entry were submitted; nothing was changed after it. The same 15 runs are reported in the Full, Scarce and AoA entries (panel-mtl-ens4-{full,scarce,aoa}-v1). full_test, on which the Full entry was evaluated, is the same 200-case test set as Scarce.",
+            "duration": {
+              "description": "15 runs: 200,000 steps (MLP baseline), 100,000 steps (four FiLM runs), 50,000 steps (nine FiLM runs), and one run that failed at start-up."
+            }
+          },
+          "run_count": 15,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA A100-SXM4-40GB partitioned with MIG; one 1g.10gb slice (1/7 of an A100, 9.75 GB) per job on the JASMIN ORCHID gpumig partition (gpuhost002), with 4 or 8 CPU cores and 64 GB host RAM per job.",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 11.4242,
+            "aggregate_device_hours": 21.2394,
+            "measurement_notes": "Device unit: one MIG 1g.10gb slice (1/7 of an A100-SXM4-40GB). Random seeds are listed in the job order of the stage description. aggregate_device_hours is the sum of Slurm sacct ElapsedRaw over the 15 jobs (76,462 s; allocated time including data loading, the in-job dev-set prediction and CPU scoring); campaign_wall_time_hours is the union of their run intervals (41,127 s, queue gaps excluded; calendar envelope 2026-11-16 15:38 to 2026-11-17 13:50). At most two jobs ran concurrently. Excluded: a 12 s environment check on a full A100 (job 2025705, no model) and CPU-only jobs (preprocessing, panel prior, local truth build, ensemble scoring).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-40GB MIG 1g.10gb"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "hyperparameter_search",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "v3-dev-ablations",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-res-uw-s0",
+            "member-res-uw-s1",
+            "member-res-equal-s0",
+            "member-res-equal-s1",
+            "cd-regressor"
+          ],
+          "description": "Dev-only runs that fixed the v3 changes (the same record for all three splits). No official test case was used for training, monitoring or selection. (a) Ablation grid on dev_train -> dev_val, 24 runs: residual and plain trunks x {reference, separate heads (two variants), equal weighting, dynamic weight averaging, independent heads, no nut task}, seeds 0 and 1 where repeated (jobs 4171848, 4171849, 4171850, 4171851, 4171852, 4171853, 4171854, 4171855, 4171856, 4171857, 4171858, 4171859, 4171860, 4171861, 4271828, 4271829, 4903296, 4903297, 4903298, 4903299, 4903300, 4903301, 5091128, 5091129); it showed equal weighting at least as good as uncertainty weighting. (b) v3 runs with mtl_v6.py, 19 runs (jobs 10482890, 10482894, 10486733, 10486735, 10486736, 10486739, 10486741, 10486743, 10486745, 10509628, 10566272, 10566273, 10566277, 10566279, 10574466, 10574468, 10592377, 10592381, 10601663): residual targets, a pressure-force consistency loss (related to the force terms of #52-#54; not adopted: within seed noise), uncertainty vs equal weighting, residual vs plain trunk, on dev_train -> dev_val (Full), dev_scarce_train -> dev_val (Scarce) and dev_aoa_train -> dev_aoa_val (AoA). Four-member dev ensembles were scored on CPU against pre-registered thresholds: Full 98.26 vs 98.04, Scarce 96.41 vs 86.77, AoA 92.55 vs 79.15. The residual trunk failed on AoA Cd (dev Cd R2 0.19 and ~0), so AoA uses the plain trunk; for Scarce the plain trunk did not beat the residual trunk by the pre-registered 0.5 margin. The drag-correction blend w was then chosen per split on these dev ensembles in CPU jobs 10624959 (Full), 10653490 (Scarce) and 10653489 (AoA).",
+          "procedure": {
+            "kind": "other",
+            "description": "Gradient-based runs of the final-training recipe family (AdamW, OneCycle with peak learning rate 1e-3, 65,536 nodes per step, 50,000 steps, last-step checkpoints), varying one factor at a time, each trained on a dev training split and scored with the official evaluator code on the matching dev validation split. Ensemble combinations and the drag correction were scored on CPU only.",
+            "duration": {
+              "description": "43 runs of 50,000 optimizer steps each."
+            }
+          },
+          "run_count": 43,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA A100-SXM4-40GB GPUs on JASMIN ORCHID, one device per job: full A100s (orchid partition) and 1g.10gb MIG slices (gpumig partition, gpuhost002), 4 CPU cores per job.",
+            "max_concurrent_device_count": 5,
+            "campaign_wall_time_hours": 20.3108,
+            "aggregate_device_hours": 42.9775,
+            "measurement_notes": "Device unit: one allocated GPU device, either one full NVIDIA A100-SXM4-40GB (orchid partition) or one 1g.10gb MIG slice of an A100-SXM4-40GB (1/7 of the GPU, 9.75 GB; gpumig partition, gpuhost002). Breakdown: 16 jobs on full A100s, 7.3797 device-hours; 27 jobs on MIG slices, 35.5978 device-hours. A full A100 runs this recipe about 3.4 times faster than a slice. aggregate_device_hours is the sum of Slurm sacct ElapsedRaw (allocated time, including data loading and the in-job prediction); campaign_wall_time_hours is the union of the jobs' run intervals, excluding queue time. GPU identity from nvidia-smi in each job log and the sacct partition and gres record. Random seeds are listed in job-ID order. Excluded: CPU-only jobs (ensemble scoring, drag-correction selection) and twin copies cancelled before they started.",
+            "accelerator": {
+              "type": "mixed",
+              "vendor": "NVIDIA",
+              "model": null
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "hyperparameter_search",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-res-uw-s0",
+        "component_ids": [
+          "member-res-uw-s0"
+        ],
+        "sha256": "d63c4122e438d45c882d74fe87f147a503a8f51d9997e0c744e22409fa652783",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 10653481 as read by infer.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics (x, y and case-input means and standard deviations), the training arguments (including resid=True), n_params, and the three loss log-variances (trained, not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member res uw seed 0.",
+        "selection_rule": "Last training step (step 50,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "ckpt-res-uw-s1",
+        "component_ids": [
+          "member-res-uw-s1"
+        ],
+        "sha256": "335d019a4b0e1fed186f1468884a1dd2e3d41c299a92655fee11d5b03d10d5f0",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 10653483 as read by infer.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics (x, y and case-input means and standard deviations), the training arguments (including resid=True), n_params, and the three loss log-variances (trained, not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member res uw seed 1.",
+        "selection_rule": "Last training step (step 50,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "ckpt-res-equal-s0",
+        "component_ids": [
+          "member-res-equal-s0"
+        ],
+        "sha256": "e79f8b630f091d39c95fe16d5afbadd9bdf48ef0ec02b3f0eae6c13025638355",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 10653485 as read by infer.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics (x, y and case-input means and standard deviations), the training arguments (including resid=True), n_params, and the three loss log-variances (all zero, not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member res equal seed 0.",
+        "selection_rule": "Last training step (step 50,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "ckpt-res-equal-s1",
+        "component_ids": [
+          "member-res-equal-s1"
+        ],
+        "sha256": "a1381f05487a02d9ace4b81c3689577a7dc6cfa6d6b87bd35cd3b623b437908a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 10653487 as read by infer.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics (x, y and case-input means and standard deviations), the training arguments (including resid=True), n_params, and the three loss log-variances (all zero, not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member res equal seed 1.",
+        "selection_rule": "Last training step (step 50,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "cd-truth-table",
+        "component_ids": [
+          "cd-regressor"
+        ],
+        "sha256": "1c9c90fab2e82458629277980fa7c5718cd2cf5ff55c94dbcf2ab89764776aea",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of cd_truth_scarce_train.json written by airfrans_mtl/cdcorr.py truth: reference Cd, Cl, Cdp and Cdv of each of the 200 scarce_train cases. The correction job reads it and refits the closed-form regressor (deterministic).",
+        "role": "Training data of the Cd regressor.",
+        "selection_rule": "Closed form; degree and ridge alpha by 5-fold cross-validation on the training cases only."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA A100-SXM4-40GB (a full GPU, 40 GB) on the JASMIN ORCHID orchid partition (gpuhost015), with 4 CPU cores and 32 GB host RAM (Slurm job 10672477).",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 431.0,
+      "aggregate_device_time_seconds": 22.9,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "One run of airfrans_mtl/infer.py over all 200 full_test cases on one full A100-SXM4-40GB GPU; aggregate device time = wall time x 1 device. The timer starts after the four checkpoints are loaded onto the GPU (setup excluded, not separately timed) and stops after the last case is written. Per case it includes reading the cached mesh features and panel prior (.npz), host-to-device transfer, standardisation, the four member forward passes, de-standardisation, adding back the panel solution, the no-slip ansatz, averaging, the device-to-host copy and writing the prediction .npz. No warm-up: the first case includes CUDA/cuBLAS initialisation. Excluded (includes_preprocessing=false): the CPU preprocessing run once per case beforehand. Measured: panel prior 3,730 s on one CPU core for the 200 full_test cases (mean 18.7 s, median 18 s, max 59 s per case; per-case timestamps in the logs of LOTUS job 2352191, which took 18,381 s for all 1,000 cases), and mesh-feature extraction 372 s on one core for all 1,000 cases (job 2208417; about 0.37 s per case, about 74 s pro rata for 200 cases, a pass that also extracts training targets). Mapping: outputs are produced directly at the native nodes in native order (identity), so there is no participant mapping cost; curve-pressure selection and force integration are evaluator reference rules outside this timing. Not fluidsbench-complete-case-v1, because preprocessing is excluded and file I/O is included. v3 GPU run: Slurm job 10672477 on gpuhost015, 22.9 s. The drag correction then runs on one CPU core (LOTUS job 10672478): 408 s for all cases, including the regressor fit, reading each case's mesh with airfrans.Simulation and four force integrations per case; it is included in campaign_wall_time_seconds but not in the GPU device time.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "A100-SXM4-40GB"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "setup_wall_time_seconds": null,
+      "execution": {
+        "precision": "tf32",
+        "batch_size": 1,
+        "batch_unit": "case: all native internal nodes of one case in a single forward pass per member (four member passes per case)",
+        "warmup_cases": 0,
+        "software": "Python 3.12.11 (conda-forge, JASMIN jaspy), PyTorch 2.8.0+cu128, NumPy 2.2.6",
+        "notes": "TF32 matmul enabled as in training; float32 forward passes; the four member outputs are cast to float64 and averaged on the GPU, then copied to the host, where the no-slip factor and U_inf scaling are applied in float64."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Sambit",
+  "institution": "University of Reading",
+  "paper_url": "",
+  "submitted_at": "2026-12-02",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/panel-mtl-ens4-scarce-v3",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "91e0cf96066ee5a819e360118bfa9f8ebdbf62fd1839e9feb56c8223a0f6aa11"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "e6a22a71e675a0dffeb7ded4ecbceea4008e353ccb340be30608094f6d8220a3"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "6726ff0f5ebba97eb7053a89982aa0593e1899dd2742dab0ff673629300809ee",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.2815695426214972,
+    "flow_domain_velocity_physical_rel_l2": 0.21241605718979545,
+    "flow_domain_velocity_rel_l1": 0.7652577450450849,
+    "flow_domain_pressure_rel_l2": 1.2806372253937628,
+    "flow_domain_pressure_physical_rel_l2": 1.0724937331823845,
+    "flow_domain_pressure_rel_l1": 1.1926122100657963,
+    "surface_pressure_rel_l2": 1.1106541614012952,
+    "surface_pressure_equal_entity_rel_l2": 1.6314925840727397,
+    "surface_pressure_rel_l1": 1.0913832791861113,
+    "surface_wall_shear_rel_l2": 3.4059932879908867,
+    "surface_wall_shear_equal_entity_rel_l2": 4.482549038664323,
+    "surface_wall_shear_rel_l1": 2.6565502421294314,
+    "cd_r2": 0.9597461246068422,
+    "cl_r2": 0.9994923050997732,
+    "c_drag_mae": 0.00061620399782879,
+    "c_lift_mae": 0.007491300087166175,
+    "velocity_profile_r2": 0.9956844506019119,
+    "overall_score": 94.01385530121205,
+    "field_score": 89.46125823212776,
+    "force_score": 97.56445968040146,
+    "diagnostic_score": 99.5684450601912
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
