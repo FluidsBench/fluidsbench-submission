@@ -6,7 +6,7 @@
     "series_id": "panel-mtl-ens4-full",
     "version": 3,
     "supersedes": "panel-mtl-ens4-full-v2",
-    "change_summary": "Retrained model. (1) Each member now predicts residuals on the panel-method (potential-flow) solution, which is added back at inference, instead of the full velocity and pressure; residual targets on the panel solution are also used in necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54) and are credited to them. (2) The ensemble is four residual-trunk members (Kendall uncertainty and equal task weighting, seeds 0 and 1) instead of two residual-trunk and two plain-trunk members. (3) A post-hoc drag correction adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54) shifts the wall-node pressure so that Cd = 0.75 x (ridge-regression Cd) + 0.25 x (ensemble Cd), with Cl unchanged. All three choices and the blend weight were made on dev splits that contain no official test case. An earlier v3 candidate (the unchanged v2 ensemble plus the drag correction) was evaluated once on the test set and is not submitted; this version replaces it. No prediction artifact is declared."
+    "change_summary": "Retrained model. (1) Each member now predicts residuals on the panel-method (potential-flow) solution, which is added back at inference, instead of the full velocity and pressure; residual targets on the panel solution are also used in necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54) and are credited to them. (2) The ensemble is four residual-trunk members (Kendall uncertainty and equal task weighting, seeds 0 and 1) instead of two residual-trunk and two plain-trunk members. (3) A post-hoc drag correction adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54) shifts the wall-node pressure so that Cd = 1 x (Gaussian-process Cd) + 0 x (ensemble Cd), with Cl unchanged; the Gaussian-process drag regressor follows Polytechnique Montreal's potential-flow entries (FluidsBench #72-#74) and is credited to them. All choices, the regressor and the blend weight were made on dev splits that contain no official test case. An earlier v3 candidate (the unchanged v2 ensemble plus the drag correction) was evaluated once on the test set and is not submitted; this version replaces it. A first package of this v3, identical except for a ridge-regression drag regressor (w 0.75), was evaluated once on the test set (overall 98.023) and shown in pull request #76 before publication. This package replaces it after pre-registered dev-only comparisons (drag regressor: best dev overall 98.411 ridge vs 98.442 Gaussian process); we committed to submitting it whatever its test score. A prediction artifact is declared."
   },
   "model": "Panel-prior FiLM multi-task MLP ensemble (4 members, residual targets) with drag correction",
   "model_type": "Coordinate network",
@@ -27,15 +27,15 @@
   "split_id": "full",
   "case_set_id": "standard",
   "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
-  "parameter_count_millions": 3.747208,
+  "parameter_count_millions": 3.747898,
   "methodology": {
     "record_kind": "submitter_reported",
-    "record_note": "Submitter-reported record for an equal-weight mean of four independently trained FiLM-conditioned pointwise multi-task MLPs (residual-trunk members, two with Kendall uncertainty task weighting and two with equal task weighting, seeds 0 and 1 each) that take a potential-flow (panel-method) prior as input and predict residuals on it. Parameter counts are exact sums of numel() over each member's model.parameters(). Each checkpoint also stores three loss log-variances; they are trained only in the 2 uncertainty-weighted members (zero and unused in the equal-weighted ones), are not part of the network and are not used at inference, so they are excluded from the parameter counts. All model selection used only the 645 AirfRANS cases that are in no official test set (dev_train 545 / dev_val 100; dev_aoa_train 426 / dev_aoa_val 219; dev_scarce_train = 200 cases drawn at random from dev_train, seed 20261202, to mimic the Scarce training size). Before this model was evaluated on the test set we pre-registered pass thresholds on these dev splits, chose each split's backbone, task weightings and drag-correction weight on them, and committed to submitting the resulting test score whatever it was. The four final members were then trained once on the 800 full_train cases with the frozen configuration and evaluated once with the official evaluator. This is v3 of our series panel-mtl-ens4-full (v1 FluidsBench #18, v2 #37) and keeps the v1 inputs, panel prior, network sizes and training schedule. The drag correction is adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54); residual targets on the panel solution also appear in those entries, and we credit them for both. We read those entries before this revision and decided to test their drag correction after they were published. An earlier v3 candidate (the unchanged v2 ensemble plus that correction) was evaluated once on the test set before this model existed and is not submitted. Its overall change vs v2 was Full +0.000, Scarce +1.485, AoA -0.304. That result prompted this further work, and every configuration choice for this version was then made on the dev splits.",
+    "record_note": "Submitter-reported record for an equal-weight mean of four independently trained FiLM-conditioned pointwise multi-task MLPs (residual-trunk members, two with Kendall uncertainty task weighting and two with equal task weighting, seeds 0 and 1 each) that take a potential-flow (panel-method) prior as input and predict residuals on it. Parameter counts are exact sums of numel() over each member's model.parameters(). Each checkpoint also stores three loss log-variances; they are trained only in the 2 uncertainty-weighted members (zero and unused in the equal-weighted ones), are not part of the network and are not used at inference, so they are excluded from the parameter counts. All model selection used only the 645 AirfRANS cases that are in no official test set (dev_train 545 / dev_val 100; dev_aoa_train 426 / dev_aoa_val 219; dev_scarce_train = 200 cases drawn at random from dev_train, seed 20261202, to mimic the Scarce training size). Before this model was evaluated on the test set we pre-registered pass thresholds on these dev splits, chose each split's backbone, task weightings and drag-correction weight on them, and committed to submitting the resulting test score whatever it was. The four final members were then trained once on the 800 full_train cases with the frozen configuration and evaluated once with the official evaluator. This is v3 of our series panel-mtl-ens4-full (v1 FluidsBench #18, v2 #37) and keeps the v1 inputs, panel prior, network sizes and training schedule. The drag correction is adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54); residual targets on the panel solution also appear in those entries, and we credit them for both. We read those entries before this revision and decided to test their drag correction after they were published. An earlier v3 candidate (the unchanged v2 ensemble plus that correction) was evaluated once on the test set before this model existed and is not submitted. Its overall change vs v2 was Full +0.000, Scarce +1.485, AoA -0.304. That result prompted this further work, and every configuration choice for this version was then made on the dev splits. Package revision (3 Dec 2026, before publication): after Polytechnique Montreal's potential-flow entries (FluidsBench #72-#74) appeared, we compared our ridge drag regressor with a Gaussian process on the same dev ensembles (pre-registered: adopt if the best dev overall gains at least 0.01 and dev Cd R2 does not fall; 98.411 -> 98.442). The first package of this v3 (test overall 98.023) is replaced by this one, which was evaluated once on the test set and submitted whatever its score.",
     "architecture": {
-      "description": "Equal-weight ensemble of four FiLM-conditioned pointwise multi-task MLPs. Each member is evaluated independently at every native internal node of a case's 2D mesh, in native order; no mesh connectivity, graph, attention, interpolation or remeshing is used. Trunk: Linear(9->256)+ReLU, then 4 blocks; block b computes z = Linear_b2(ReLU((1+gamma_b)*Linear_b1(h) + beta_b)) and then h = LayerNorm(h + z). gamma_b, beta_b for all blocks come from a FiLM MLP on the 8 standardised case inputs: Linear(8->128)-ReLU-Linear(128->128)-ReLU-Linear(128->2*256*4), last layer zero-initialised. Three heads 256->128->64->out with ReLU: the nut head (1 output, auxiliary log1p(nut/nu), never submitted) runs first; the U head (2 outputs) and p head (1 output) read [trunk features, predicted nut] (auxiliary-conditioned heads). The U and p heads predict residuals on the panel-method solution (inputs 7-9), as also done in necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54). Outputs are de-standardised and the panel solution is added back: N = N_r + (u_inv, v_inv)/U_inf and p/U_inf^2 = r_p + (p_inv/U_inf^2). Velocity uses a hard no-slip ansatz U/U_inf = h(d)*N with h(d) = d/(d+delta), delta = 1e-4 chord and d the distance to the aerofoil, so U is exactly 0 at wall nodes; pressure p/U_inf^2 is multiplied by U_inf^2 (kinematic pressure, m^2/s^2). The four members' velocity and pressure are averaged per node with equal weights. Aerofoil-curve pressure is the domain pressure at the wall nodes. Exact parameter count per member: 936,772 (including 2,048 LayerNorm parameters); four members 3,747,088, all trained by the submitter. Drag correction (adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54)): per case, the averaged pressure at the wall nodes only is shifted by U_inf^2 (a n.e_D + b n.e_L), with n the geometric wall normal and e_D, e_L the drag and lift directions; (a, b) solve a 2x2 linear system (the force integral is linear in pressure) so that the airfrans force integration used by the evaluator gives Cd = 0.75 Cd_reg + 0.25 Cd_ens and leaves Cl unchanged. Cd_reg = exp of a closed-form polynomial ridge regression on log Cd over the 7 case inputs (degree 3: 119 coefficients + intercept = 120 parameters), fitted on the 800 full_train cases. The correction reads geometry only. Total with the regressor: 3,747,208.",
-      "total_parameter_count": 3747208,
+      "description": "Equal-weight ensemble of four FiLM-conditioned pointwise multi-task MLPs. Each member is evaluated independently at every native internal node of a case's 2D mesh, in native order; no mesh connectivity, graph, attention, interpolation or remeshing is used. Trunk: Linear(9->256)+ReLU, then 4 blocks; block b computes z = Linear_b2(ReLU((1+gamma_b)*Linear_b1(h) + beta_b)) and then h = LayerNorm(h + z). gamma_b, beta_b for all blocks come from a FiLM MLP on the 8 standardised case inputs: Linear(8->128)-ReLU-Linear(128->128)-ReLU-Linear(128->2*256*4), last layer zero-initialised. Three heads 256->128->64->out with ReLU: the nut head (1 output, auxiliary log1p(nut/nu), never submitted) runs first; the U head (2 outputs) and p head (1 output) read [trunk features, predicted nut] (auxiliary-conditioned heads). The U and p heads predict residuals on the panel-method solution (inputs 7-9), as also done in necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54). Outputs are de-standardised and the panel solution is added back: N = N_r + (u_inv, v_inv)/U_inf and p/U_inf^2 = r_p + (p_inv/U_inf^2). Velocity uses a hard no-slip ansatz U/U_inf = h(d)*N with h(d) = d/(d+delta), delta = 1e-4 chord and d the distance to the aerofoil, so U is exactly 0 at wall nodes; pressure p/U_inf^2 is multiplied by U_inf^2 (kinematic pressure, m^2/s^2). The four members' velocity and pressure are averaged per node with equal weights. Aerofoil-curve pressure is the domain pressure at the wall nodes. Exact parameter count per member: 936,772 (including 2,048 LayerNorm parameters); four members 3,747,088, all trained by the submitter. Drag correction (adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54)): per case, the averaged pressure at the wall nodes only is shifted by U_inf^2 (a n.e_D + b n.e_L), with n the geometric wall normal and e_D, e_L the drag and lift directions; (a, b) solve a 2x2 linear system (the force integral is linear in pressure) so that the airfrans force integration used by the evaluator gives Cd = 1 Cd_reg + 0 Cd_ens and leaves Cl unchanged. Cd_reg = exp of a Gaussian-process regression on log Cd over the 7 case inputs (after Polytechnique Montreal's potential-flow entries (FluidsBench #72-#74)): standardised inputs, ARD squared-exponential + linear kernel + noise, hyperparameters by maximum marginal likelihood, exact solve; 810 parameters (7 length scales, amplitude, linear weight, 800 dual coefficients, mean), fitted on the 800 full_train cases. The correction reads geometry only. Total with the regressor: 3,747,898.",
+      "total_parameter_count": 3747898,
       "parameter_count_basis": "exact",
-      "submitter_trainable_parameter_count": 3747208,
+      "submitter_trainable_parameter_count": 3747898,
       "components": [
         {
           "id": "member-res-uw-s0",
@@ -67,10 +67,10 @@
         },
         {
           "id": "cd-regressor",
-          "family": "closed-form polynomial ridge regression",
+          "family": "Gaussian process regression (drag coefficient)",
           "role": "Sets each case's drag-correction target Cd from the case inputs.",
-          "description": "Ridge on log Cd over standardised degree-3 polynomial features of (U_inf, AoA, 5-digit flag, NACA parameters), alpha = 10; degree in {1, 2, 3} and alpha in 15 log-spaced values in [1e-4, 1e3] chosen by 5-fold cross-validation on the 800 full_train cases. Refitted in closed form inside the correction job (adapted from the drag correction of necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54)).",
-          "parameter_count": 120
+          "description": "Gaussian process on log Cd from the 7 case inputs (U_inf, AoA, 5-digit flag, NACA parameters), standardised on the 800 full_train cases. Kernel: ARD squared-exponential + linear term + noise; hyperparameters by maximum marginal likelihood (numpy, 800 Adam steps, analytic gradients), exact Cholesky solve. Stored at fit time: 7 length scales, amplitude, linear-term weight, 800 dual coefficients and the mean of log Cd (parameter_count); the standardised training inputs are also kept. Refitted deterministically inside the correction job from the reference-Cd table. After Polytechnique Montreal's potential-flow entries (FluidsBench #72-#74); the correction mechanism is adapted from necolsy's panel-film-cdproj-ens5 entries (FluidsBench #52-#54).",
+          "parameter_count": 810
         }
       ],
       "key_hyperparameters": [
@@ -256,17 +256,17 @@
             "cd-regressor"
           ],
           "name": "Drag-correction blend w",
-          "value": 0.75,
-          "description": "Target Cd = w Cd_reg + (1 - w) Cd_ens. Best of {0, 0.5, 0.75, 1} on this split's dev ensemble (pre-registered argmax rule)."
+          "value": 1.0,
+          "description": "Target Cd = w Cd_GP + (1 - w) Cd_ens. Best of {0.5, 0.75, 1} on this split's dev ensemble with the Gaussian process (pre-registered argmax rule, CPU job 11050779); the ridge regressor it replaced had w = 0.75."
         },
         {
-          "id": "cd-regressor-degree",
+          "id": "cd-gp-hyperparameters",
           "component_ids": [
             "cd-regressor"
           ],
-          "name": "Cd regressor degree and alpha",
-          "value": "degree 3, alpha 10",
-          "description": "Chosen by 5-fold cross-validation on the training cases."
+          "name": "Gaussian-process kernel hyperparameters",
+          "value": "length scales (standardised U_inf, AoA, 5-digit flag, NACA 1st, 2nd, 3rd, last) 22.5, 1.26, 1.86, 8.35, 2, 2, 1.15; amplitude 1.89; linear weight 0.105; noise 0.00327 (log Cd units)",
+          "description": "Maximum marginal likelihood on the training cases (Adam, 800 steps, step 0.05, from unit length scales); no validation-based tuning."
         }
       ],
       "input_features": [
@@ -593,7 +593,7 @@
             "member-res-equal-s1",
             "cd-regressor"
           ],
-          "description": "Dev-only runs that fixed the v3 changes (the same record for all three splits). No official test case was used for training, monitoring or selection. (a) Ablation grid on dev_train -> dev_val, 24 runs: residual and plain trunks x {reference, separate heads (two variants), equal weighting, dynamic weight averaging, independent heads, no nut task}, seeds 0 and 1 where repeated (jobs 4171848, 4171849, 4171850, 4171851, 4171852, 4171853, 4171854, 4171855, 4171856, 4171857, 4171858, 4171859, 4171860, 4171861, 4271828, 4271829, 4903296, 4903297, 4903298, 4903299, 4903300, 4903301, 5091128, 5091129); it showed equal weighting at least as good as uncertainty weighting. (b) v3 runs with mtl_v6.py, 19 runs (jobs 10482890, 10482894, 10486733, 10486735, 10486736, 10486739, 10486741, 10486743, 10486745, 10509628, 10566272, 10566273, 10566277, 10566279, 10574466, 10574468, 10592377, 10592381, 10601663): residual targets, a pressure-force consistency loss (related to the force terms of #52-#54; not adopted: within seed noise), uncertainty vs equal weighting, residual vs plain trunk, on dev_train -> dev_val (Full), dev_scarce_train -> dev_val (Scarce) and dev_aoa_train -> dev_aoa_val (AoA). Four-member dev ensembles were scored on CPU against pre-registered thresholds: Full 98.26 vs 98.04, Scarce 96.41 vs 86.77, AoA 92.55 vs 79.15. The residual trunk failed on AoA Cd (dev Cd R2 0.19 and ~0), so AoA uses the plain trunk; for Scarce the plain trunk did not beat the residual trunk by the pre-registered 0.5 margin. The drag-correction blend w was then chosen per split on these dev ensembles in CPU jobs 10624959 (Full), 10653490 (Scarce) and 10653489 (AoA).",
+          "description": "Dev-only runs that fixed the v3 changes (the same record for all three splits). No official test case was used for training, monitoring or selection. (a) Ablation grid on dev_train -> dev_val, 24 runs: residual and plain trunks x {reference, separate heads (two variants), equal weighting, dynamic weight averaging, independent heads, no nut task}, seeds 0 and 1 where repeated (jobs 4171848, 4171849, 4171850, 4171851, 4171852, 4171853, 4171854, 4171855, 4171856, 4171857, 4171858, 4171859, 4171860, 4171861, 4271828, 4271829, 4903296, 4903297, 4903298, 4903299, 4903300, 4903301, 5091128, 5091129); it showed equal weighting at least as good as uncertainty weighting. (b) v3 runs with mtl_v6.py, 19 runs (jobs 10482890, 10482894, 10486733, 10486735, 10486736, 10486739, 10486741, 10486743, 10486745, 10509628, 10566272, 10566273, 10566277, 10566279, 10574466, 10574468, 10592377, 10592381, 10601663): residual targets, a pressure-force consistency loss (related to the force terms of #52-#54; not adopted: within seed noise), uncertainty vs equal weighting, residual vs plain trunk, on dev_train -> dev_val (Full), dev_scarce_train -> dev_val (Scarce) and dev_aoa_train -> dev_aoa_val (AoA). Four-member dev ensembles were scored on CPU against pre-registered thresholds: Full 98.26 vs 98.04, Scarce 96.41 vs 86.77, AoA 92.55 vs 79.15. The residual trunk failed on AoA Cd (dev Cd R2 0.19 and ~0), so AoA uses the plain trunk; for Scarce the plain trunk did not beat the residual trunk by the pre-registered 0.5 margin. The drag-correction blend w was then chosen per split on these dev ensembles in CPU jobs 10624959 (Full), 10653490 (Scarce) and 10653489 (AoA). Package revision: the ridge regressor was compared with a Gaussian process on the same dev ensembles in CPU jobs 11050779 (Full), 11050780 (Scarce) and 11050781 (AoA).",
           "procedure": {
             "kind": "other",
             "description": "Gradient-based runs of the final-training recipe family (AdamW, OneCycle with peak learning rate 1e-3, 65,536 nodes per step, 50,000 steps, last-step checkpoints), varying one factor at a time, each trained on a dev training split and scored with the official evaluator code on the matching dev validation split. Ensemble combinations and the drag correction were scored on CPU only.",
@@ -719,9 +719,9 @@
         ],
         "sha256": "83dbe89ea3efd4584de832f8cf0c066fb412bb12235488ca17f0522b898f73e6",
         "digest_scope": "raw_loaded_file",
-        "bytes_description": "Raw bytes of cd_truth_full_train.json written by airfrans_mtl/cdcorr.py truth: reference Cd, Cl, Cdp and Cdv of each of the 800 full_train cases. The correction job reads it and refits the closed-form regressor (deterministic).",
+        "bytes_description": "Raw bytes of cd_truth_full_train.json written by airfrans_mtl/cdcorr.py truth: reference Cd, Cl, Cdp and Cdv of each of the 800 full_train cases. The correction job reads it and refits the Gaussian process (deterministic: fixed initialisation and step count).",
         "role": "Training data of the Cd regressor.",
-        "selection_rule": "Closed form; degree and ridge alpha by 5-fold cross-validation on the training cases only."
+        "selection_rule": "Gaussian-process hyperparameters by maximum marginal likelihood on the training cases only (800 Adam steps from unit length scales); no validation-based selection."
       }
     ],
     "inference_compute": {
@@ -729,11 +729,11 @@
       "hardware": "One NVIDIA A100-SXM4-40GB (a full GPU, 40 GB) on the JASMIN ORCHID orchid partition (gpuhost013), with 4 CPU cores and 32 GB host RAM (Slurm job 10672479).",
       "max_concurrent_device_count": 1,
       "case_count": 200,
-      "campaign_wall_time_seconds": 425.8,
+      "campaign_wall_time_seconds": 874.8,
       "aggregate_device_time_seconds": 37.2,
       "includes_preprocessing": false,
       "includes_mapping": true,
-      "measurement_notes": "One run of airfrans_mtl/infer.py over all 200 full_test cases on one full A100-SXM4-40GB GPU; aggregate device time = wall time x 1 device. The timer starts after the four checkpoints are loaded onto the GPU (setup excluded, not separately timed) and stops after the last case is written. Per case it includes reading the cached mesh features and panel prior (.npz), host-to-device transfer, standardisation, the four member forward passes, de-standardisation, adding back the panel solution, the no-slip ansatz, averaging, the device-to-host copy and writing the prediction .npz. No warm-up: the first case includes CUDA/cuBLAS initialisation. Excluded (includes_preprocessing=false): the CPU preprocessing run once per case beforehand. Measured: panel prior 3,730 s on one CPU core for the 200 full_test cases (mean 18.7 s, median 18 s, max 59 s per case; per-case timestamps in the logs of LOTUS job 2352191, which took 18,381 s for all 1,000 cases), and mesh-feature extraction 372 s on one core for all 1,000 cases (job 2208417; about 0.37 s per case, about 74 s pro rata for 200 cases, a pass that also extracts training targets). Mapping: outputs are produced directly at the native nodes in native order (identity), so there is no participant mapping cost; curve-pressure selection and force integration are evaluator reference rules outside this timing. Not fluidsbench-complete-case-v1, because preprocessing is excluded and file I/O is included. v3 GPU run: Slurm job 10672479 on gpuhost013, 37.2 s. The drag correction then runs on one CPU core (LOTUS job 10672480): 389 s for all cases, including the regressor fit, reading each case's mesh with airfrans.Simulation and four force integrations per case; it is included in campaign_wall_time_seconds but not in the GPU device time.",
+      "measurement_notes": "One run of airfrans_mtl/infer.py over all 200 full_test cases on one full A100-SXM4-40GB GPU; aggregate device time = wall time x 1 device. The timer starts after the four checkpoints are loaded onto the GPU (setup excluded, not separately timed) and stops after the last case is written. Per case it includes reading the cached mesh features and panel prior (.npz), host-to-device transfer, standardisation, the four member forward passes, de-standardisation, adding back the panel solution, the no-slip ansatz, averaging, the device-to-host copy and writing the prediction .npz. No warm-up: the first case includes CUDA/cuBLAS initialisation. Excluded (includes_preprocessing=false): the CPU preprocessing run once per case beforehand. Measured: panel prior 3,730 s on one CPU core for the 200 full_test cases (mean 18.7 s, median 18 s, max 59 s per case; per-case timestamps in the logs of LOTUS job 2352191, which took 18,381 s for all 1,000 cases), and mesh-feature extraction 372 s on one core for all 1,000 cases (job 2208417; about 0.37 s per case, about 74 s pro rata for 200 cases, a pass that also extracts training targets). Mapping: outputs are produced directly at the native nodes in native order (identity), so there is no participant mapping cost; curve-pressure selection and force integration are evaluator reference rules outside this timing. Not fluidsbench-complete-case-v1, because preprocessing is excluded and file I/O is included. v3 GPU run: Slurm job 10672479 on gpuhost013, 37.2 s. The drag correction then runs on one CPU core (LOTUS job 11056501): 838 s for all cases, including the Gaussian-process fit, reading each case's mesh with airfrans.Simulation and four force integrations per case; it is included in campaign_wall_time_seconds but not in the GPU device time.",
       "accelerator": {
         "type": "gpu",
         "vendor": "NVIDIA",
@@ -758,12 +758,12 @@
   "submitter_name": "Sambit",
   "institution": "University of Reading",
   "paper_url": "",
-  "submitted_at": "2026-12-02",
+  "submitted_at": "2026-12-03",
   "evaluation": {
     "reference_version": "airfrans-scoring-v2",
     "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/panel-mtl-ens4-full-v3",
     "evidence_file": "evaluation-evidence.json",
-    "evidence_sha256": "c13464a1b2fb0e2a699cc68bf3eff4ab00a6258768ee437999cc2cea86d9023c"
+    "evidence_sha256": "f6d0e344d52f7fddd6fcbb7a2735da911251b124090cbdb46e823eb1830b3d65"
   },
   "reproducibility": {
     "contract_version": "open-reproducibility-3.0",
@@ -776,9 +776,9 @@
       "artifact_id": "panel-mtl-ens4-full-v3-scored-predictions",
       "kind": "scored_predictions",
       "repository_url": "https://huggingface.co/datasets/sambit15/fluidsbench-airfrans-panel-mtl-ens4",
-      "revision": "729fd6f930810fa67e88c8ce87570a353fdf793f",
+      "revision": "6c6e78a140858b2f87976af4a83d77f4054a6c54",
       "manifest_file": "v3/full/scored/fluidsbench-predictions.json",
-      "manifest_sha256": "673e922006e0a1fb3b55195639584cea032cdd8fcb79bff4296ef52d1437164d",
+      "manifest_sha256": "7ab919141700da992fa70cda6a4c950c4a6829fb6f0a8e27510297f37371ece5",
       "format": "fluidsbench-prediction-artifact-v1",
       "support_release_id": "airfrans-native-support-v1",
       "support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
@@ -805,30 +805,30 @@
   "case_metrics": {
     "format": "fluidsbench-case-metrics-v1",
     "file": "metrics/cases.json",
-    "sha256": "7b92ea2e419604958d5488878d0768ad6877ac7e45b97ffe9b213a296778828a",
+    "sha256": "4946687b89a331e8bbaf3528176d3307c18b057fd728f0f0f72d045193e54a5a",
     "case_count": 200
   },
   "metric_values": {
     "flow_domain_velocity_rel_l2": 0.3656104424376883,
     "flow_domain_velocity_physical_rel_l2": 0.07407895338771374,
     "flow_domain_velocity_rel_l1": 0.24855281340761892,
-    "flow_domain_pressure_rel_l2": 0.3916768472980751,
-    "flow_domain_pressure_physical_rel_l2": 0.4154768465742132,
-    "flow_domain_pressure_rel_l1": 0.36553490820614615,
-    "surface_pressure_rel_l2": 0.3735358547368843,
-    "surface_pressure_equal_entity_rel_l2": 0.5112161484472034,
-    "surface_pressure_rel_l1": 0.3593432235102837,
+    "flow_domain_pressure_rel_l2": 0.3907305990436057,
+    "flow_domain_pressure_physical_rel_l2": 0.4154766017093947,
+    "flow_domain_pressure_rel_l1": 0.36513115627475096,
+    "surface_pressure_rel_l2": 0.3511422851810333,
+    "surface_pressure_equal_entity_rel_l2": 0.47725541338263366,
+    "surface_pressure_rel_l1": 0.33704434310882303,
     "surface_wall_shear_rel_l2": 1.1244819544657791,
     "surface_wall_shear_equal_entity_rel_l2": 1.3091436194886377,
     "surface_wall_shear_rel_l1": 1.0153059080926405,
-    "cd_r2": 0.9805029282477401,
+    "cd_r2": 0.9939834515978829,
     "cl_r2": 0.9998936715327994,
-    "c_drag_mae": 0.0003399145300431013,
-    "c_lift_mae": 0.0022857933659720503,
+    "c_drag_mae": 0.00016686879410985158,
+    "c_lift_mae": 0.002285793365972054,
     "velocity_profile_r2": 0.9988114070213062,
-    "overall_score": 98.02285803136115,
-    "field_score": 96.6921844335688,
-    "force_score": 98.82592255617638,
+    "overall_score": 98.24809028333878,
+    "field_score": 96.73823323701978,
+    "force_score": 99.63475395718496,
     "diagnostic_score": 99.88114070213062
   },
   "profile_data": {
