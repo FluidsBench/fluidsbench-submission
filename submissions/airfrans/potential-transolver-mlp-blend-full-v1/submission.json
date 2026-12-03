@@ -1,0 +1,1207 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "potential-transolver-mlp-blend-full-v1",
+  "result_revision": {
+    "series_id": "potential-transolver-mlp-blend-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submission."
+  },
+  "model": "Potential-flow Transolver/MLP blend (21 members)",
+  "model_type": "Transolver + MLP ensemble",
+  "model_types": [
+    "Transolver + MLP ensemble",
+    "Transolver",
+    "MLP",
+    "Ensemble",
+    "Physics-informed inputs"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
+  "parameter_count_millions": 37.806215,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Blend of two ensembles (9 Transolvers, 12 pointwise MLPs) with an inviscid panel-method input, trained from scratch on the official full training cases only. Configuration selected on a validation subset of full_train (100 random cases); the final members were then retrained once on all official training cases (train + validation) and the last weights kept. Test-set evaluations, all with the official evaluator and none used for training, normalisation statistics, model, checkpoint or hyperparameter selection: (1) 2026-11-09, a training-free uniform-flow field on full_test, to check the pipeline and calibrate our local scorer; (2) 2026-11-11, an earlier, different full model (4 pointwise MLPs without the potential-flow input) on full_test (95.54): its drag R2 was lower than on validation, and drag stayed the focus of later development, all of which was decided on validation data of the official training sets; (3) 2026-12-01, the three final entries, frozen before evaluation (the retraining on train + validation had been decided before), then re-evaluated unchanged under these submission ids after the inference was re-run on one A100 for timing (identical predictions, relative L2 difference <= 2e-7). Parameter counts are exact.",
+    "architecture": {
+      "description": "Two ensembles on the same 19 per-node inputs (mesh-node geometry, inflow, NACA parameters and an inviscid Hess-Smith panel-method solution): 9 Transolvers (6 training seeds + 3 variants: EMA weights, Transolver++, wind-frame velocity) and 12 pointwise MLPs (12 seeds). Each ensemble is an equal-weight mean in float64; the two means are blended per node with weights depending on the wall distance d: w(d) = w_far + (w_near - w_far) exp(-d/d0), d0 = 30 um, Transolver weight 0.5 near / 0.2 far for velocity and 0.5 near / 0.3 far for pressure. A no-slip constraint is built in: velocity outputs are multiplied by f(d) = 1 - exp(-d/2e-5) and set to 0 on wall nodes.",
+      "total_parameter_count": 37806215,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 37806215,
+      "components": [
+        {
+          "id": "transolver-s0",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 1 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; training seed 0.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "transolver-s1",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 2 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; training seed 1.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "transolver-s2",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 3 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; training seed 2.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "transolver-s3",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 4 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; training seed 3.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "transolver-s4",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 5 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; training seed 4.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "transolver-s5",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 6 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; training seed 5.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "transolver-ema",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 7 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; weights averaged by an EMA (decay 0.9999), used for the checkpoint.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "transolver-plus",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 8 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; Transolver++ variant (Gumbel-softmax slice assignment, eval mode at inference).",
+          "parameter_count": 3381835
+        },
+        {
+          "id": "transolver-rot",
+          "family": "Transolver (physics-attention neural operator)",
+          "role": "Ensemble member 9 of 9 (weight 1/9 in the Transolver mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Transolver (physics-attention over 32 learned slices of the mesh nodes; thuml/Transolver re-implemented in src/transolver_model.py): width 256, 8 layers, 8 heads, MLP ratio 2, unified position encoding; input 19 per-node features, output [N_x, N_y, Cp]; velocity targets in the wind frame.",
+          "parameter_count": 3899459
+        },
+        {
+          "id": "mlp-s0",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 1 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 0.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s1",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 2 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 1.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s2",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 3 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 2.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s3",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 4 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 3.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s4",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 5 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 4.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s5",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 6 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 5.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s6",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 7 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 6.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s7",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 8 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 7.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s8",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 9 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 8.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s9",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 10 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 9.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s10",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 11 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 10.",
+          "parameter_count": 269059
+        },
+        {
+          "id": "mlp-s11",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 12 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node. The two means are then blended with wall-distance-dependent weights (see key hyperparameters).",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; input 19 per-node features, output [N_x, N_y, Cp]; training seed 11.",
+          "parameter_count": 269059
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "transolver-size",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "Transolver width / layers / heads / slices / MLP ratio",
+          "value": "256 / 8 / 8 / 32 / 2",
+          "description": "Same for every Transolver member."
+        },
+        {
+          "id": "transolver-batch",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "Cases x nodes per optimizer step",
+          "value": "32 x 4000",
+          "description": "Random training cases per step, each subsampled to random nodes (with replacement); inference uses all nodes."
+        },
+        {
+          "id": "transolver-steps",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "Optimizer steps",
+          "value": 250000,
+          "description": "Fixed; last step kept."
+        },
+        {
+          "id": "transolver-lr",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "Peak learning rate (OneCycle)",
+          "value": 0.001,
+          "description": "AdamW, weight decay 0.0, gradient-norm clip 1.0, bf16 autocast."
+        },
+        {
+          "id": "mlp-batch",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "name": "Nodes per optimizer step",
+          "value": 65536,
+          "description": "Uniform random nodes (with replacement) pooled over all training cases."
+        },
+        {
+          "id": "mlp-steps",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "name": "Optimizer steps",
+          "value": 300000,
+          "description": "Fixed; last step kept (cosine learning-rate decay to 0)."
+        },
+        {
+          "id": "mlp-lr",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "name": "Initial learning rate (cosine)",
+          "value": 0.001,
+          "description": "Adam (no weight decay)."
+        },
+        {
+          "id": "wall-weight",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot",
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "name": "Wall-node loss weight",
+          "value": 10,
+          "description": "Squared errors at wall nodes (d = 0, where Cp is the only free target) count 10 times."
+        },
+        {
+          "id": "ensemble-mean",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot",
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "name": "Ensemble aggregation",
+          "value": "equal-weight mean",
+          "description": "Velocity and pressure averaged per node in float64."
+        },
+        {
+          "id": "blend",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot",
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "name": "Transolver/MLP blend: d0, velocity near/far, pressure near/far",
+          "value": "3e-5 m, 0.5/0.2, 0.5/0.3",
+          "description": "Weight of the Transolver mean, chosen on the validation split."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "node-xy",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11",
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of the native internal node (m, chord 1 m)."
+        },
+        {
+          "id": "inflow-direction",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11",
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "cos(alpha), sin(alpha)",
+          "domain": "case",
+          "component_count": 2,
+          "description": "Inflow direction from the official inputs (U_inf vector)."
+        },
+        {
+          "id": "u-inf",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11",
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "U_inf",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Freestream speed (m/s); the Reynolds number follows (chord and viscosity fixed)."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11",
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "d, log10(d + 1e-7)",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "d = -implicit_distance of the native .vtu (0 on wall nodes)."
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11",
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "n_x, n_y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Wall normal of the native .vtp at wall nodes, 0 elsewhere."
+        },
+        {
+          "id": "naca",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11",
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "NACA parameters",
+          "domain": "case",
+          "component_count": 7,
+          "description": "From the case name: thickness, 5-digit flag, camber M, position P (4-digit), L, P, Q (5-digit); other family's slots 0."
+        },
+        {
+          "id": "potential-flow",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11",
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "name": "Panel-method u/U_inf, v/U_inf, Cp",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Inviscid Hess-Smith solution (constant-strength source panels + one uniform vortex, Kutta condition) on the native airfoil polygon at the case angle, evaluated at every node (wall nodes 1e-7 m outside). Geometry and angle only."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot",
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point: ensemble output (blend of the two means)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot",
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point: blend of the Transolver and MLP means."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot",
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Every member z-scores its inputs and targets with the mean and standard deviation over all nodes of its own training cases (stored as buffers in the checkpoint; constant inputs get std 1). Targets are dimensionless: N_x, N_y = (U/U_inf)/f(d) with f(d) = 1 - exp(-d/delta), and Cp = p/(U_inf^2/2); U is set to exactly 0 on wall nodes (d = 0). Members marked 'rot'/'rotw' predict the velocity in the wind frame and rotate it back. Outputs are converted back to m/s and kinematic pressure m2/s2 in native point order; ensemble means are taken in float64.",
+      "preprocessing": "Once per case, inputs only: the native .vtu/.vtp are read into a cache (node positions, U_inf vector from the case name, d = -implicit_distance, wall normals from the .vtp mapped by exact position, wall mask d == 0). The Hess-Smith panel method is solved on the native airfoil polygon (.vtp line order) at the case angle . NACA parameters are parsed from the case name. No flow field (U, p, nut) of any test case is ever read; test cases only receive these geometry/angle inputs.",
+      "sampling": "Training: MLP: 65,536 random nodes/step over all cases; Transolver: 32 cases x 4,000 random nodes/step; wall nodes are not oversampled but weighted 10 in the loss. Inference: all native nodes of every test case, no sampling."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "final-training-transolver",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-s0",
+            "transolver-s1",
+            "transolver-s2",
+            "transolver-s3",
+            "transolver-s4",
+            "transolver-s5",
+            "transolver-ema",
+            "transolver-plus",
+            "transolver-rot"
+          ],
+          "description": "From-scratch training of each Transolver member on all 800 official full training cases (train + validation) with the configuration frozen on validation data; one Slurm job per member on Narval (jobs 11237468, 11237469, 11237471, 11237473, 11237474, 11237475, 11237577, 11237579, 11237580).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the z-scored targets [N_x, N_y, Cp] over the sampled nodes, wall nodes weighted 10 (their velocity error is 0 by construction).",
+              "weighting": "Fixed: wall nodes x10."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "OneCycleLR to max_lr 0.001 over 250,000 steps; weight decay 0.0; gradient-norm clip 1.0."
+              }
+            ],
+            "batch": {
+              "value": 128000,
+              "unit": "nodes per step (32 random cases x 4000 random nodes)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 250000,
+              "description": "Fixed schedule; last step kept."
+            }
+          },
+          "run_count": 9,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            0,
+            0,
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA A100-SXM4-40GB per Slurm job on the Narval cluster (Digital Research Alliance of Canada), 12 CPU cores, 64 GB host RAM.",
+            "max_concurrent_device_count": 9,
+            "campaign_wall_time_hours": 4.8964,
+            "aggregate_device_hours": 43.74,
+            "measurement_notes": "Sum (aggregate) and union (campaign) of the Slurm elapsed times of the listed jobs (sacct), queue time excluded; one job = data loading, training, then predictions of the validation and test inputs. Duplicate jobs queued on two other clusters were cancelled before starting (0 s).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-40GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 128000,
+              "batch_unit": "nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.12.4, PyTorch 2.14.1 (CUDA), NumPy 2.5.3 (Digital Research Alliance of Canada wheels)",
+              "notes": "bf16 autocast with TF32 matmuls; torch.compile for the training steps."
+            }
+          }
+        },
+        {
+          "id": "final-training-mlp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "mlp-s0",
+            "mlp-s1",
+            "mlp-s2",
+            "mlp-s3",
+            "mlp-s4",
+            "mlp-s5",
+            "mlp-s6",
+            "mlp-s7",
+            "mlp-s8",
+            "mlp-s9",
+            "mlp-s10",
+            "mlp-s11"
+          ],
+          "description": "From-scratch training of each MLP member on all 800 official full training cases (train + validation); one Slurm job per member on Narval (jobs 11238872, 11238873, 11238875, 11238878, 11238879, 11238880, 11238881, 11238886, 11238888, 11238889, 11238891, 11238893).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the z-scored targets [N_x, N_y, Cp] over the sampled nodes, wall nodes weighted 10 (their velocity error is 0 by construction).",
+              "weighting": "Fixed: wall nodes x10."
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 300,000 steps."
+              }
+            ],
+            "batch": {
+              "value": 65536,
+              "unit": "random nodes per step, pooled over all training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 300000,
+              "description": "Fixed schedule; last step kept."
+            }
+          },
+          "run_count": 12,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "compute": {
+            "hardware": "One NVIDIA A100-SXM4-40GB per Slurm job on the Narval cluster (Digital Research Alliance of Canada), 12 CPU cores, 120 GB host RAM.",
+            "max_concurrent_device_count": 12,
+            "campaign_wall_time_hours": 0.6211,
+            "aggregate_device_hours": 6.1292,
+            "measurement_notes": "Sum (aggregate) and union (campaign) of the Slurm elapsed times of the listed jobs (sacct), queue time excluded; one job = data loading, training, then predictions of the validation and test inputs. Duplicate jobs queued on two other clusters were cancelled before starting (0 s).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-40GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 65536,
+              "batch_unit": "nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.12.4, PyTorch 2.14.1 (CUDA), NumPy 2.5.3 (Digital Research Alliance of Canada wheels)",
+              "notes": null
+            }
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-transolver-s0",
+        "component_ids": [
+          "transolver-s0"
+        ],
+        "sha256": "3d8e018a8821dab71c37e7ba5a73333cda800f70f1366a3b3d697f30c9a3c93e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot-s0-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-s0.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-s1",
+        "component_ids": [
+          "transolver-s1"
+        ],
+        "sha256": "c3c2baaa30e2bffb18d78b3fa5596b5f76392e6478e767ecab3609c6536dc77b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot-s1-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-s1.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-s2",
+        "component_ids": [
+          "transolver-s2"
+        ],
+        "sha256": "d21a824f1033a613396e4283976140336b439ef0dad835925aa8bbe971f20b0a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot-s2-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-s2.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-s3",
+        "component_ids": [
+          "transolver-s3"
+        ],
+        "sha256": "d3324a01c8e8d0c7f46160b5e16b37d9284dd1cf6b57d1ad4c52be0af4c9241b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot-s3-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-s3.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-s4",
+        "component_ids": [
+          "transolver-s4"
+        ],
+        "sha256": "6d4f77457bad7ea2bfec6be1186b3444ba20978fecf0b6522f6978e790cf5574",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot-s4-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-s4.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-s5",
+        "component_ids": [
+          "transolver-s5"
+        ],
+        "sha256": "3227865cd6d20c6def3f8f92f27a937133e2521ca98ac3ff96c25fbce414ff0f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot-s5-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-s5.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-ema",
+        "component_ids": [
+          "transolver-ema"
+        ],
+        "sha256": "49c2ffe3b3c19d3d0a2d76abd00a1ff5b8f1346b26126804aacc953d36af8768",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot_ema-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-ema.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-plus",
+        "component_ids": [
+          "transolver-plus"
+        ],
+        "sha256": "2bbfe65ec85ed324775ec04aa2416b4aa432477e0afdfd85a8b1dc5750a2ff71",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot_plus-tv-full/final.pt (13587775 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-plus.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-transolver-rot",
+        "component_ids": [
+          "transolver-rot"
+        ],
+        "sha256": "81514ad3f081870ef5500f7f894514c97dc2df9c938f797d477ddf9d88b6d6c0",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/transolver_b32k4_clip_250k_compile_pot_rot-tv-full/final.pt (15651711 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member transolver-rot.",
+        "selection_rule": "Last optimizer step (250,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s0",
+        "component_ids": [
+          "mlp-s0"
+        ],
+        "sha256": "5b9afd352261d9d989c834081f178bcfaaed5fe3d45903f6cc2d72b87250440f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s0-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s0.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s1",
+        "component_ids": [
+          "mlp-s1"
+        ],
+        "sha256": "829e3642be7f54afac4ec1de442fe6edd8b3c7066aad8ac162c37d89a426f64a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s1-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s1.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s2",
+        "component_ids": [
+          "mlp-s2"
+        ],
+        "sha256": "8854dfda284dbcd85dfa9d452f33c2afc65ec1676a60b7c36bc3de4dceefeb05",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s2-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s2.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s3",
+        "component_ids": [
+          "mlp-s3"
+        ],
+        "sha256": "8596dbb61978cbaf23f8be8558ed8a859bab7865ea9a90884326db15d8bb62af",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s3-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s3.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s4",
+        "component_ids": [
+          "mlp-s4"
+        ],
+        "sha256": "6ce8ffbfe46f12038be987363c0a3d9da5170c29bb278ceb2c8dc3b680e61c63",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s4-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s4.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s5",
+        "component_ids": [
+          "mlp-s5"
+        ],
+        "sha256": "2806a157db1498e7bd4b4c325be769599989024700e53746fd1bf88313e450aa",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s5-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s5.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s6",
+        "component_ids": [
+          "mlp-s6"
+        ],
+        "sha256": "8ebbae64d5ba341cd8e80668b2583f0e1fe2a718177c1a6dde4030b1a0f0c9d6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s6-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s6.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s7",
+        "component_ids": [
+          "mlp-s7"
+        ],
+        "sha256": "cd45cb09a576fada07072c79a0758ffa6a9e493ec2abc29f080faf2c192f3deb",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s7-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s7.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s8",
+        "component_ids": [
+          "mlp-s8"
+        ],
+        "sha256": "809d66c370ec5187ca484967876b23fbeffb074fb7a6da2ecf5eeeb86726cadb",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s8-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s8.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s9",
+        "component_ids": [
+          "mlp-s9"
+        ],
+        "sha256": "1745a6aea48d9ff3405328acaec7c43c51237cb55d5278b31844ca088773f6b7",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s9-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s9.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s10",
+        "component_ids": [
+          "mlp-s10"
+        ],
+        "sha256": "bf4ed52f4a36c2d62293a802cb9225cddb759c6584b62bc2b04dc702776ba630",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s10-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s10.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-s11",
+        "component_ids": [
+          "mlp-s11"
+        ],
+        "sha256": "fe79ff7dbb7bcd509e58a86d837777237e07cdaca52adb3b293ec9190e63217b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/mlp_naca_wall20_300k_ww10_pot-s11-tv-full/final.pt (1081543 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-s11.",
+        "selection_rule": "Last optimizer step (300,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA A100-SXM4-40GB on Narval (AMD EPYC 7543, 8 cores allocated) for the network stage.",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 258.03,
+      "aggregate_device_time_seconds": 258.03,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "src/infer.py full in Slurm job 11260812 (one A100): 258.03 s from after the Python/PyTorch imports to the last written case, including CUDA initialisation, reading, sha256-hashing and loading the 21 checkpoints (8.0 s), then per case: reading the cached native inputs and geometry-only features, every member forward pass on all native nodes, the float64 mean, the wall-distance blend and writing the fields (1.25 s per case on average). Excluded: the per-case preprocessing done once before inference (reading the .vtu/.vtp into the input cache, panel-method solution) and the final export of native-order arrays. Mapping to the scoring supports is the identity (native nodes, native order).",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "A100-SXM4-40GB"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "setup_wall_time_seconds": null,
+      "execution": {
+        "precision": "mixed",
+        "batch_size": 1,
+        "batch_unit": "case: all native nodes, one forward pass per member",
+        "warmup_cases": 0,
+        "software": "Python 3.12.4, PyTorch 2.14.1 (CUDA), NumPy 2.5.3 (Digital Research Alliance of Canada wheels)",
+        "notes": "Transolvers: bf16 autocast with TF32 matmuls; MLPs: TF32 matmuls; means in float64."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Baptiste Arnould",
+  "institution": "Polytechnique Montr\u00e9al",
+  "paper_url": "",
+  "submitted_at": "2026-12-02",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/potential-transolver-mlp-blend-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "02a440d15c7e2e348b82c525b01be6a68dfdadb32ebb52976af331d22edc771b"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "e0b9633a942b6db308b11fa831b3eed530f8b292e2121de99d5fc0c0edce5ec7"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "25c7523571a7074714fc42663a2bcaab46ee7024e08b5644b4351726e16add95",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.10667748432163073,
+    "flow_domain_velocity_physical_rel_l2": 0.026476391299981968,
+    "flow_domain_velocity_rel_l1": 0.07420076609310587,
+    "flow_domain_pressure_rel_l2": 0.17132897649322618,
+    "flow_domain_pressure_physical_rel_l2": 0.34689403054088946,
+    "flow_domain_pressure_rel_l1": 0.15333569862203472,
+    "surface_pressure_rel_l2": 0.29686660755691746,
+    "surface_pressure_equal_entity_rel_l2": 0.29629390536619366,
+    "surface_pressure_rel_l1": 0.25838234705048435,
+    "surface_wall_shear_rel_l2": 0.4556984445997337,
+    "surface_wall_shear_equal_entity_rel_l2": 0.5677248416539998,
+    "surface_wall_shear_rel_l1": 0.3810764731522718,
+    "cd_r2": 0.9948550720780412,
+    "cl_r2": 0.9999838850661055,
+    "c_drag_mae": 0.00013310872617443777,
+    "c_lift_mae": 0.0008204484253149513,
+    "velocity_profile_r2": 0.9998994308625085,
+    "overall_score": 99.14786870047341,
+    "field_score": 98.45543599415805,
+    "force_score": 99.6906597273267,
+    "diagnostic_score": 99.98994308625086
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
