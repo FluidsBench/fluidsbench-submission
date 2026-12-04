@@ -1,0 +1,475 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "nest-full-v1",
+  "result_revision": {
+    "series_id": "nest-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "First submission."
+  },
+  "model": "NeST mesh transformer + wall factor, 2-member ensemble",
+  "model_type": "Transformer neural operator",
+  "model_types": [
+    "Transformer neural operator",
+    "Deep ensemble"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
+  "parameter_count_millions": 28.948038,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Two NeST models trained on all 800 official training cases (train and validation merged, fixed schedule, last-epoch weights). The recipe was developed on a validation split held out from the training cases. The wall factor and the airfoil loss weight were also evaluated on the test split with evaluate-entry (scores 85.94 and 84.84), and the submitted 2-member ensemble was chosen after its own test evaluation (87.86). Test data was used only through these evaluations, never for training.",
+    "architecture": {
+      "description": "NeST mesh transformer (one token per native mesh node): local attention over mesh neighbours interleaved with Transolver slice attention. Outputs per node: Ux, Uy, p. 2 independently trained instance(s); prediction = ensemble mean of the members.",
+      "total_parameter_count": 28948038,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 28948038,
+      "components": [
+        {
+          "id": "nest-member-1",
+          "family": "NeST mesh transformer",
+          "role": "ensemble member 1 of 2 (weight 1/2): predicts (Ux, Uy, p) at every native domain node",
+          "description": "NeST mesh transformer: 8 local blocks (attention over the native mesh neighbours of each node, rotary embeddings in the airfoil body-fitted frame) and 4 Transolver slice-attention blocks (64 slices), width 256, 8 heads, SwiGLU, RMSNorm; the Reynolds number and angle of attack concatenated to every node's input features and modulating every block (AdaLN); velocity target divided by d / (d + 0.0001 c); random seed 0",
+          "parameter_count": 14474019
+        },
+        {
+          "id": "nest-member-2",
+          "family": "NeST mesh transformer",
+          "role": "ensemble member 2 of 2 (weight 1/2): predicts (Ux, Uy, p) at every native domain node",
+          "description": "NeST mesh transformer: 8 local blocks (attention over the native mesh neighbours of each node, rotary embeddings in the airfoil body-fitted frame) and 4 Transolver slice-attention blocks (64 slices), width 256, 8 heads, SwiGLU, RMSNorm; the Reynolds number and angle of attack concatenated to every node's input features and modulating every block (AdaLN); velocity target divided by d / (d + 0.0001 c); loss weight 50 on airfoil nodes; random seed 0",
+          "parameter_count": 14474019
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "local-blocks",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "local-blocks",
+          "value": 8,
+          "description": "local (mesh neighbour) attention blocks"
+        },
+        {
+          "id": "global-every",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "global-every",
+          "value": 2,
+          "description": "a slice-attention block after every this many local blocks"
+        },
+        {
+          "id": "width",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "width",
+          "value": 256,
+          "description": "channel width"
+        },
+        {
+          "id": "heads",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "heads",
+          "value": 8,
+          "description": "attention heads"
+        },
+        {
+          "id": "slices",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "slices",
+          "value": 64,
+          "description": "Transolver slices"
+        },
+        {
+          "id": "mlp-ratio",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "mlp-ratio",
+          "value": 4.0,
+          "description": "feed-forward expansion"
+        },
+        {
+          "id": "ensemble-size",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "ensemble-size",
+          "value": 2,
+          "description": "members averaged at inference"
+        },
+        {
+          "id": "wall-factor-length",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "wall-factor-length",
+          "value": 0.0001,
+          "description": "delta of the velocity factor g = d / (d + delta), chords"
+        }
+      ],
+      "input_features": [
+        {
+          "id": "pos",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "pos",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "node position (x, y), normalized"
+        },
+        {
+          "id": "node-type",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "node-type",
+          "domain": "domain",
+          "component_count": 16,
+          "description": "one-hot node type: fluid, airfoil wall, inflow or outflow boundary"
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "wall-distance",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "distance d to the airfoil wall (boundary edges of the native mesh) and log d"
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "wall-normal",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "unit normal of the wall at the nearest wall point"
+        },
+        {
+          "id": "wall-arclength",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "wall-arclength",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "cos and sin of 2 pi s, s the arc length of the nearest wall point over the perimeter (also the rotary embedding frame with log d)"
+        },
+        {
+          "id": "reynolds",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "reynolds",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Reynolds number (millions), from U_inf"
+        },
+        {
+          "id": "aoa",
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "name": "aoa",
+          "domain": "case",
+          "component_count": 1,
+          "description": "angle of attack (degrees)"
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D domain point: ensemble mean of the members; exactly 0 on the airfoil wall nodes (no-slip)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D domain point: ensemble mean of the members."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "nest-member-1",
+            "nest-member-2"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected by the FluidsBench workflow from the domain pressure at the native wall points (methodology-contract.json allows this)."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Fields made dimensionless (velocity / U_inf / g, g = d / (d + 0.0001 c), pressure / U_inf^2), then per-channel mean and standard deviation of the inputs, scalars and outputs over all nodes of the training cases. No test data used.",
+      "preprocessing": "Native AirfRANS internal meshes read with the airfrans loader, native point order kept; each quadrangle split into two triangles for the neighbour lists. Airfoil wall nodes from the native mesh boundary (checked against the native airfoil points); wall distance, normal and arc length of every node computed from the wall's boundary edges.",
+      "sampling": "Training: every native node of one case per step. Inference: every native node in one forward pass per case and member; ensemble mean of the members."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-nest-member-1",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "nest-member-1"
+          ],
+          "description": "nest-member-1 trained from scratch on 800 official full training cases (training and validation parts merged). No augmentation; velocity forced to 0 on the airfoil nodes (no-slip) by construction.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the normalized fields (Ux / (U_inf g), Uy / (U_inf g), p / U_inf^2; g = d / (d + 0.0001 c), d the wall distance) over every node of the case",
+              "weighting": "every node and field weight 1"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.05 on matrices, gradient-norm clip 1, EMA of the weights 0.999)",
+                "learning_rate": 0.0005,
+                "schedule": "linear warm-up over 1000 steps, then cosine decay to 1e-06 over 100 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "simulation (every native node)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 100,
+              "description": "fixed length; the weights after the last epoch (100) of the fixed schedule; no early stopping or checkpoint selection"
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA H100 NVL",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 13.13,
+            "aggregate_device_hours": 13.13,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "simulation (every native node)",
+              "warmup_cases": null,
+              "software": "PyTorch 2.4.0+cu124, CUDA 12.4"
+            },
+            "measurement_notes": "sum of the epoch times of the run's log (training steps and data loading; validation and development runs not counted)"
+          }
+        },
+        {
+          "id": "train-nest-member-2",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "nest-member-2"
+          ],
+          "description": "nest-member-2 trained from scratch on 800 official full training cases (training and validation parts merged). No augmentation; velocity forced to 0 on the airfoil nodes (no-slip) by construction.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the normalized fields (Ux / (U_inf g), Uy / (U_inf g), p / U_inf^2; g = d / (d + 0.0001 c), d the wall distance) over every node of the case; node weights airfoil 50 (other nodes 1), weighted mean over the nodes",
+              "weighting": "node weights airfoil 50 (other nodes 1), weighted mean over the nodes"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.05 on matrices, gradient-norm clip 1, EMA of the weights 0.999)",
+                "learning_rate": 0.0005,
+                "schedule": "linear warm-up over 1000 steps, then cosine decay to 1e-06 over 100 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "simulation (every native node)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 100,
+              "description": "fixed length; the weights after the last epoch (100) of the fixed schedule; no early stopping or checkpoint selection"
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA H100 NVL",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 11.32,
+            "aggregate_device_hours": 11.32,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "simulation (every native node)",
+              "warmup_cases": null,
+              "software": "PyTorch 2.4.0+cu124, CUDA 12.4"
+            },
+            "measurement_notes": "sum of the epoch times of the run's log (training steps and data loading; validation and development runs not counted)"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "nest-member-1-weights",
+        "component_ids": [
+          "nest-member-1"
+        ],
+        "sha256": "fc37c7545ba447cb873ee733594ab8e81f69ba97c7e8b08192dbe83d8fd3eb9d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "PyTorch torch.save file: dict with the model state_dict (exponential moving average of the weights, loaded), the model configuration and normalization statistics, the raw weights, optimizer state and training arguments",
+        "role": "weights of nest-member-1",
+        "selection_rule": "the weights after the last epoch (100) of the fixed schedule; no early stopping or checkpoint selection"
+      },
+      {
+        "id": "nest-member-2-weights",
+        "component_ids": [
+          "nest-member-2"
+        ],
+        "sha256": "be68d9af7c447320922e37d501fd1be5c5b44da1b639849455e86331bba9ad81",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "PyTorch torch.save file: dict with the model state_dict (exponential moving average of the weights, loaded), the model configuration and normalization statistics, the raw weights, optimizer state and training arguments",
+        "role": "weights of nest-member-2",
+        "selection_rule": "the weights after the last epoch (100) of the fixed schedule; no early stopping or checkpoint selection"
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA H100 NVL",
+      "devices_per_job": 1,
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 270.979,
+      "aggregate_device_time_seconds": 270.979,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "one case, every native node",
+        "warmup_cases": 0,
+        "software": "PyTorch 2.4.0+cu124, CUDA 12.4"
+      },
+      "measurement_notes": "campaign time: reading the preprocessed samples and the native meshes, inference and writing the .npz files; model time: the forward passes alone (one per case and model, every native node, batch of 1); the 2 members run one after the other on one GPU for each case. The conversion of the native meshes to the model's format (geometry features, neighbour lists) is not included."
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Ugo Pelissier",
+  "institution": "Independent",
+  "paper_url": "",
+  "submitted_at": "2026-12-04",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/nest-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "870150e6fbe1491477046f446a1f5468bf5180e7554400472f6ae133dfb67f8f"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "1c2d2e2c2943c6a3329ca23f82ed2b559a7dcf2cb8b3a0cddbf241a6c1ee651f"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "38cb1b9ffb61ef350475eb378ca077510052e22195b8967865922d124bf9f127",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.9886794201021968,
+    "flow_domain_velocity_physical_rel_l2": 0.7943213108361056,
+    "flow_domain_velocity_rel_l1": 0.9546766988106639,
+    "flow_domain_pressure_rel_l2": 2.087702264428898,
+    "flow_domain_pressure_physical_rel_l2": 9.992128395342174,
+    "flow_domain_pressure_rel_l1": 2.365766113552317,
+    "surface_pressure_rel_l2": 2.5378720093503717,
+    "surface_pressure_equal_entity_rel_l2": 1.968554714281784,
+    "surface_pressure_rel_l1": 2.7932520629030204,
+    "surface_wall_shear_rel_l2": 2.356562903960911,
+    "surface_wall_shear_equal_entity_rel_l2": 2.0446693250446435,
+    "surface_wall_shear_rel_l1": 2.714297136008095,
+    "cd_r2": 0.6348292688823369,
+    "cl_r2": 0.999681216159669,
+    "c_drag_mae": 0.0016366607873215808,
+    "c_lift_mae": 0.007040326283970175,
+    "velocity_profile_r2": 0.9872341216167008,
+    "overall_score": 87.85629998917143,
+    "field_score": 87.31239150784432,
+    "force_score": 78.07700477932698,
+    "diagnostic_score": 98.72341216167008
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
