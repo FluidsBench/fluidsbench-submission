@@ -1,0 +1,801 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "mario-ens10-scarce-v1",
+  "result_revision": {
+    "series_id": "mario-ens10-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submission."
+  },
+  "model": "MARIO ensemble (10 networks)",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network",
+    "Neural field",
+    "Hypernetwork"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 8.513312,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Equal-weight ensemble of 10 MARIO networks (5 plain, 5 wall-trained) with a shared shape encoder.",
+    "architecture": {
+      "description": "MARIO: a coordinate network evaluated independently at every native node, conditioned on an 8-dimensional shape code and the inflow. Velocity is u = tanh(d/1e-4) u_net in physical units (no slip at the wall). Ten networks are averaged with equal weights; at wall distance d < 1e-4 the velocity is the mean of the five wall-trained networks only.",
+      "total_parameter_count": 8513312,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 8513312,
+      "components": [
+        {
+          "id": "sdf-encoder",
+          "family": "Modulated Fourier-feature INR, meta-learned auto-decoder",
+          "role": "Encodes the aerofoil shape into an 8-dimensional code from its signed distance field.",
+          "description": "SDF network; the code is fitted per case by 3 inner gradient steps (learned step size) on the case SDF (geometry only). Count includes the learned step size.",
+          "parameter_count": 224002
+        },
+        {
+          "id": "plain-s0",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; plain group.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "plain-s1",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; plain group.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "plain-s2",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; plain group.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "plain-s3",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; plain group.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "plain-s4",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; plain group.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "wall-s0",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; also supplies the near-wall velocity.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "wall-s1",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; also supplies the near-wall velocity.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "wall-s2",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; also supplies the near-wall velocity.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "wall-s3",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; also supplies the near-wall velocity.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        },
+        {
+          "id": "wall-s4",
+          "family": "Modulated multiscale Fourier-feature coordinate network with hypernetwork (MARIO)",
+          "role": "Ensemble member; also supplies the near-wall velocity.",
+          "description": "6 layers of width 256, conditioning MLP from (shape code, angle of attack, log speed) to the layer modulations; output u, v, p.",
+          "parameter_count": 828931
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "width",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Hidden width",
+          "value": 256,
+          "description": "Width of every layer."
+        },
+        {
+          "id": "depth",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Depth",
+          "value": 6,
+          "description": "Layers of the field network."
+        },
+        {
+          "id": "frequencies",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Fourier frequencies",
+          "value": 64,
+          "description": "Per scale, scales 0.5 and 1."
+        },
+        {
+          "id": "wall-delta",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Wall form length",
+          "value": 0.0001,
+          "description": "delta of tanh(d/delta) in chords."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Near-wall velocity threshold",
+          "value": 0.0001,
+          "description": "Below it the velocity comes from the wall group only."
+        },
+        {
+          "id": "bl-thickness",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Boundary-layer mask thickness",
+          "value": 0.03,
+          "description": "Relative thickness of the squared-decay mask."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "coordinates",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Node coordinates, min-max normalized."
+        },
+        {
+          "id": "wall-distance-input",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Wall distance d",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Signed distance field of the dataset, min-max normalized."
+        },
+        {
+          "id": "wall-normals",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Nearest-wall normal",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Normal of the nearest wall node times exp(-|d|/0.05)."
+        },
+        {
+          "id": "bl-mask",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Boundary-layer mask",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Squared-decay function of the wall distance, 1 at the wall."
+        },
+        {
+          "id": "log-distance",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "asinh(d/1e-6)",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Log-like wall distance."
+        },
+        {
+          "id": "wall-function",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "tanh(d/1e-4)",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Wall function, also the output factor."
+        },
+        {
+          "id": "inflow",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Angle of attack, log speed",
+          "domain": "global",
+          "component_count": 2,
+          "description": "Case condition, standardized."
+        },
+        {
+          "id": "shape-code",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "name": "Shape code",
+          "domain": "global",
+          "component_count": 8,
+          "description": "Output of the shape encoder, standardized."
+        },
+        {
+          "id": "sdf-field",
+          "component_ids": [
+            "sdf-encoder"
+          ],
+          "name": "Signed distance samples",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Signed distance at all native nodes, used to fit the shape code."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) at every native node."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure at every native node, mean of the ten networks."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4",
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Pressure at the wall nodes, selected from the domain prediction and reorganized to the native curve order by the evaluator."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "u, v divided by the inlet speed U and p by U^2 per case, then standardized; inputs min-max normalized; conditions standardized. All statistics from the training cases only.",
+      "preprocessing": "Native nodes of the AirfRANS dataset, no remeshing. Geometry features as listed; shape codes from the signed distance field.",
+      "sampling": "16,000 random nodes per case and step, uniform with replacement, plus 2,000 wall nodes for the wall group. Inference on all native nodes."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "sdf-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "sdf-encoder"
+          ],
+          "description": "Shape encoder on the 90% training part of the official training cases; the checkpoint with the lowest validation loss (10% part) is kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error on the standardized signed distance after the 3 inner steps",
+              "weighting": "none"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 5e-05,
+                "schedule": "constant"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per step (5,000 points each)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 45000,
+              "description": "Fixed 45000 steps."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA V100: 1.15 device-hours",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 1.15,
+            "aggregate_device_hours": 1.15,
+            "measurement_notes": "Slurm elapsed time of each job (sacct), one device per job. Dedicated job."
+          }
+        },
+        {
+          "id": "plain-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "plain-s0",
+            "plain-s1",
+            "plain-s2",
+            "plain-s3",
+            "plain-s4"
+          ],
+          "description": "Plain group on all 199 official training cases (train and validation parts, 1 outlier removed); last step kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss (delta 1) on standardized u, v, p",
+              "weighting": "none"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "cosine over all steps, weight decay 0"
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "cases per step (16,000 points each)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 22500,
+              "description": "Fixed 22500 steps."
+            }
+          },
+          "run_count": 5,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "compute": {
+            "hardware": "NVIDIA H200 NVL MIG 1g.18gb: 9.15 device-hours",
+            "max_concurrent_device_count": 5,
+            "campaign_wall_time_hours": 1.83,
+            "aggregate_device_hours": 9.15,
+            "measurement_notes": "Slurm elapsed time of each job (sacct), one device per job."
+          }
+        },
+        {
+          "id": "wall-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1",
+            "wall-s2",
+            "wall-s3",
+            "wall-s4"
+          ],
+          "description": "Wall group: same as the plain group plus 2,000 wall points per case and a wall-scaled velocity loss; last step kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss (delta 1) on standardized u, v, p",
+              "weighting": "velocity residual divided by max(tanh(d/1e-4), 0.03)"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "cosine over all steps, weight decay 0"
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "cases per step (16,000 points each plus 2,000 wall points)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 22500,
+              "description": "Fixed 22500 steps."
+            }
+          },
+          "run_count": 5,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "compute": {
+            "hardware": "NVIDIA H200 NVL MIG 1g.18gb: 10.18 device-hours",
+            "max_concurrent_device_count": 3,
+            "campaign_wall_time_hours": 12.19,
+            "aggregate_device_hours": 10.18,
+            "measurement_notes": "Slurm elapsed time of each job (sacct), one device per job."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-plain-s0",
+        "component_ids": [
+          "plain-s0"
+        ],
+        "sha256": "b24afd85875809e6f96a76debfaf5275bf7a8ff896591f8d6fa5824c3304ec9b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member plain-s0.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-plain-s1",
+        "component_ids": [
+          "plain-s1"
+        ],
+        "sha256": "ddad80e0a7199476da3bc321223fe0a51d80f52e3df73d2b945bb187d9dd215e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member plain-s1.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-plain-s2",
+        "component_ids": [
+          "plain-s2"
+        ],
+        "sha256": "74e42aae27e2b03c0216e998e53ec1989ed6b683ee4454c48f0fa5cd1977f88b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member plain-s2.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-plain-s3",
+        "component_ids": [
+          "plain-s3"
+        ],
+        "sha256": "f0830f16f0e73830df50f4f26b05d40f8f2915e1b9f1f1958acbc1ca52a3b42f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member plain-s3.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-plain-s4",
+        "component_ids": [
+          "plain-s4"
+        ],
+        "sha256": "dbb59a5c776daf35804c4b1e29b77f5851a685da6967ddb86570e9635ca01c0a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member plain-s4.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-wall-s0",
+        "component_ids": [
+          "wall-s0"
+        ],
+        "sha256": "1173ffc285987cd95e708d4eba008376ba5501b60b401e65bf6bb451686504be",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member wall-s0.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-wall-s1",
+        "component_ids": [
+          "wall-s1"
+        ],
+        "sha256": "b3495f0ef3fc41d93fda130ac635f9a8b2c357f9f6ea05a303b906ddd6545d44",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member wall-s1.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-wall-s2",
+        "component_ids": [
+          "wall-s2"
+        ],
+        "sha256": "54b19e26acaf609410d31400eb2dc58bf5a3999ba0890c60d861f8e175d0ac06",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member wall-s2.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-wall-s3",
+        "component_ids": [
+          "wall-s3"
+        ],
+        "sha256": "b95d331d9e1c8bbc7ec0309445cee3611bc7dfef15448a093045837d782a8edc",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member wall-s3.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-wall-s4",
+        "component_ids": [
+          "wall-s4"
+        ],
+        "sha256": "1f6b5d26586a959423cba1cc8aaa337ad2e2318ad91c663aaaa6fc3de2c6ff34",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw mario.pt file read by torch.load in predict.py: weights and normalization statistics.",
+        "role": "Weights and normalization statistics of ensemble member wall-s4.",
+        "selection_rule": "Last step of the fixed schedule, no early stopping."
+      },
+      {
+        "id": "ckpt-sdf-encoder",
+        "component_ids": [
+          "sdf-encoder"
+        ],
+        "sha256": "9620f82cc6794025c08ad9879b68d70a6673e72299b25529c74d04e66156c829",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw sdf.pt file read by torch.load in train_sdf.py: weights, learned step size and normalization statistics.",
+        "role": "Shape encoder used to compute the shape codes of all cases.",
+        "selection_rule": "Lowest loss on the 10% validation part of the official training cases."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA H200 NVL MIG 1g.18gb",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 693.1,
+      "aggregate_device_time_seconds": 693.1,
+      "includes_preprocessing": false,
+      "includes_mapping": false,
+      "measurement_notes": "Wall time of the single prediction job, including loading the 10 networks and data and writing the prediction files."
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Giovanni Catalani",
+  "institution": "Airbus",
+  "paper_url": "https://arxiv.org/abs/2505.14704",
+  "submitted_at": "2026-12-04",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/mario-ens10-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "bb42572cd11d2d8665e2b5059811b6361573ccf2e0ad7e9baa96816a6fe910e9"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "result_data_license_spdx": "CC-BY-4.0",
+    "public_test_data_use": "evaluation_only"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "e91e978142d4d3f1d6d6003d58635da6dfab5508591e2fbe0ac054f064aa5f2e"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "b845672603ee49b89f4c165ca79dd3eb218e44d03464cef75cd03002a6476368",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.0187336219498155,
+    "flow_domain_velocity_physical_rel_l2": 0.3925987166472497,
+    "flow_domain_velocity_rel_l1": 0.7208562090449115,
+    "flow_domain_pressure_rel_l2": 2.387075620196128,
+    "flow_domain_pressure_physical_rel_l2": 4.127192598652705,
+    "flow_domain_pressure_rel_l1": 2.2329426582156744,
+    "surface_pressure_rel_l2": 3.2916198061047,
+    "surface_pressure_equal_entity_rel_l2": 2.7719043388166096,
+    "surface_pressure_rel_l1": 3.187431564356211,
+    "surface_wall_shear_rel_l2": 2.6342147290129003,
+    "surface_wall_shear_equal_entity_rel_l2": 2.743615128452752,
+    "surface_wall_shear_rel_l1": 2.3847347949451647,
+    "cd_r2": 0.3316480768859231,
+    "cl_r2": 0.9993270518117249,
+    "c_drag_mae": 0.0020398756249884417,
+    "c_lift_mae": 0.008966791620434945,
+    "velocity_profile_r2": 0.9965929180801288,
+    "overall_score": 82.40928667856348,
+    "field_score": 85.05294411030832,
+    "force_score": 59.871966685624386,
+    "diagnostic_score": 99.65929180801288
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
