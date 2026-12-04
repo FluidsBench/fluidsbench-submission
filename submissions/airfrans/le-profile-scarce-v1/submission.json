@@ -1,0 +1,1293 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "le-profile-scarce-v1",
+  "result_revision": {
+    "series_id": "le-profile-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "First submission of the leading-edge profile reconstruction model."
+  },
+  "model": "Leading-Edge Profile Field Surrogate",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network",
+    "Ensemble",
+    "Kernel method",
+    "Physics-guided"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 68.352778,
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "All final learned components use the same designated 180 training cases. Tenfold model selection used the 200-case development pool. Counts include stored neural parameters, fitted bases, output trends, dual coefficients, calibrated gains and donor target values. They exclude feature banks, normalization and clipping statistics, deterministic grids and training-only teacher parameters. Complete fitted multi-output arrays are counted, including auxiliary columns in those arrays. Historical training costs are estimates; final inference was timed. Earlier models were evaluated on this public test split; see the PR disclosure.",
+    "architecture": {
+      "description": "Native-mesh field surrogate combining coordinate networks, a distilled multiscale residual, two spectral branches, panel-conditioned regression and leading-edge radial profile reconstruction.",
+      "components": [
+        {
+          "id": "direct-a",
+          "family": "FiLM residual MLP with two-surface attention",
+          "role": "Direct field member A",
+          "description": "Width 144. Shared coordinates, four residual blocks, four attention heads and 28 wall-normal modes per channel.",
+          "parameter_count": 373840
+        },
+        {
+          "id": "direct-b",
+          "family": "FiLM residual MLP with two-surface attention",
+          "role": "Direct field member B",
+          "description": "Width 176. Uses the direct chart and a different initialization, training duration and load loss.",
+          "parameter_count": 521040
+        },
+        {
+          "id": "bernoulli",
+          "family": "Bernoulli-residual field network",
+          "role": "Physics-guided pressure and velocity",
+          "description": "Width 176. A learned edge speed supplies a local Bernoulli pressure reference; a second pressure estimate and a learned residual accommodate viscous effects.",
+          "parameter_count": 524064
+        },
+        {
+          "id": "direct-chart",
+          "family": "POD and ridge regression",
+          "role": "Coordinate basis and trend for direct members",
+          "description": "Stored mean, radial modes and regression trend shared by the two independently trained direct networks.",
+          "parameter_count": 1510832
+        },
+        {
+          "id": "bernoulli-chart",
+          "family": "POD and ridge regression",
+          "role": "Coordinate basis and trend for the Bernoulli member",
+          "description": "Separate basis and ridge trend fitted in its canonical geometry coordinates.",
+          "parameter_count": 2388912
+        },
+        {
+          "id": "loads",
+          "family": "Kernel regression",
+          "role": "Low-order pressure-load correction",
+          "description": "Fits pressure moments from geometry using four kernel configurations; adjusts the pressure field along two smooth modes.",
+          "parameter_count": 2864
+        },
+        {
+          "id": "separation",
+          "family": "Geometry-gated separation model",
+          "role": "Separated-flow correction",
+          "description": "Uses a geometry-based activation and an attached/separated calibration. A stored residual field and local redistribution correct strongly separated flow.",
+          "parameter_count": 366916
+        },
+        {
+          "id": "wall",
+          "family": "Near-wall residual network",
+          "role": "Velocity correction near the wall",
+          "description": "Learns tangential velocity with reversal-length and reattachment-location supervision, followed by a calibrated output gain.",
+          "parameter_count": 13166
+        },
+        {
+          "id": "distilled",
+          "family": "Low-rank kernel regression",
+          "role": "Low-rank kernel regression",
+          "description": "Distilled rank-64 wavelet correction trained with fold-local teacher outputs.",
+          "parameter_count": 2049536
+        },
+        {
+          "id": "spectrum",
+          "family": "Two factorized cosine spectral networks",
+          "role": "Two factorized cosine spectral networks",
+          "description": "Two spectral networks in different charts and their modal encodings. Widths 112 and 128.",
+          "parameter_count": 5857312
+        },
+        {
+          "id": "transport",
+          "family": "Pressure and separation closures",
+          "role": "Pressure and separation closures",
+          "description": "Balance-weighted fusion, pressure drag, outer total pressure, and separation interval placement.",
+          "parameter_count": 108191
+        },
+        {
+          "id": "boundary",
+          "family": "Panel-conditioned kernel and donor regression",
+          "role": "Panel-conditioned kernel and donor regression",
+          "description": "Uses analytic Hess-Smith panel features, near-wall profile residuals and geometry-conditioned separated-flow donors.",
+          "parameter_count": 13313095
+        },
+        {
+          "id": "field",
+          "family": "Regional field regression",
+          "role": "Regional field regression",
+          "description": "Radial universal kriging, downstream recovery, a cell-flux stencil, regional velocity regression and velocity-conditioned pressure correction.",
+          "parameter_count": 34405460
+        },
+        {
+          "id": "nose",
+          "family": "Leading-edge registration and radial kernel regression",
+          "role": "Leading-edge registration and radial kernel regression",
+          "description": "Stagnation-aligned pressure and velocity, wall-local phase correction and anchored radial detail recovery.",
+          "parameter_count": 6917550
+        }
+      ],
+      "total_parameter_count": 68352778,
+      "submitter_trainable_parameter_count": 68352778,
+      "parameter_count_basis": "exact",
+      "key_hyperparameters": [
+        {
+          "id": "charts",
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "direct-chart",
+            "bernoulli-chart",
+            "loads",
+            "separation",
+            "wall"
+          ],
+          "name": "Charts and radial modes",
+          "value": "2 x 392 x 156; 28 modes",
+          "description": "Two body-fitted charts; 321 chord stations plus 71 wake stations and 156 logarithmic wall-normal stations."
+        },
+        {
+          "id": "mixture",
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "loads"
+          ],
+          "name": "Frozen field mixtures",
+          "value": "0.5/0.5; 0.69/0.31; 0.55/0.45",
+          "description": "Average the direct members, mix direct and Bernoulli fields for the load-projected branch, then blend the direct and projected native fields."
+        },
+        {
+          "id": "constraints",
+          "component_ids": [
+            "loads",
+            "wall"
+          ],
+          "name": "Load correction and boundary supervision",
+          "value": "0.66; gain cap 0.85; transfer 0.78",
+          "description": "Low-order load update on the base field; wavelet gains are cross-fitted and shrunk. Wall labels use reversal extent and endpoint."
+        },
+        {
+          "id": "radial-anchors",
+          "component_ids": [
+            "nose"
+          ],
+          "name": "Radial interpolation anchors",
+          "value": "Three pressure anchors and five velocity anchors; exponential arclength and wall-normal taper",
+          "description": "Fix the anchor values and correct the profile between them using fold-trained kernel residuals."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "domain",
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "direct-chart",
+            "bernoulli-chart",
+            "loads",
+            "separation",
+            "wall",
+            "distilled",
+            "spectrum",
+            "transport",
+            "boundary",
+            "field",
+            "nose"
+          ],
+          "name": "Native domain x,y and quadrilateral connectivity",
+          "domain": "mesh",
+          "component_count": 2,
+          "description": "All native point coordinates and cell connectivity define the body-fitted rays."
+        },
+        {
+          "id": "curve",
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "direct-chart",
+            "bernoulli-chart",
+            "loads",
+            "separation",
+            "wall",
+            "distilled",
+            "spectrum",
+            "transport",
+            "boundary",
+            "field",
+            "nose"
+          ],
+          "name": "Airfoil x,y and polyline connectivity",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "Ordered airfoil geometry supplies thickness, camber, normals and both surface charts."
+        },
+        {
+          "id": "flow",
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "direct-chart",
+            "bernoulli-chart",
+            "loads",
+            "separation",
+            "wall",
+            "distilled",
+            "spectrum",
+            "transport",
+            "boundary",
+            "field",
+            "nose"
+          ],
+          "name": "Inlet speed and incidence",
+          "domain": "case",
+          "component_count": 2,
+          "description": "AirfRANS case metadata supplies speed in m/s and incidence in degrees; shape comes from the mesh."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "direct-chart",
+            "bernoulli-chart",
+            "loads",
+            "separation",
+            "wall",
+            "distilled",
+            "spectrum",
+            "transport",
+            "boundary",
+            "field",
+            "nose"
+          ],
+          "production": "direct_model_output",
+          "description": "Native Cartesian velocity in m/s, including the wall, spectral and leading-edge corrections."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "direct-chart",
+            "bernoulli-chart",
+            "loads",
+            "separation",
+            "wall",
+            "distilled",
+            "spectrum",
+            "transport",
+            "boundary",
+            "field",
+            "nose"
+          ],
+          "production": "direct_model_output",
+          "description": "Native kinematic pressure in square metres per square second."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "direct-a",
+            "direct-b",
+            "bernoulli",
+            "direct-chart",
+            "bernoulli-chart",
+            "loads",
+            "separation",
+            "wall",
+            "distilled",
+            "spectrum",
+            "transport",
+            "boundary",
+            "field",
+            "nose"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Official surface-node selection and native reordering applied to predicted domain pressure."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Speeds are expressed relative to the case inlet speed; the pressure scale is half the squared inlet speed. Learned feature normalizers and target bases are estimated inside the training fold.",
+      "preprocessing": "Construct two upper/lower body-fitted coordinates from native points and connectivity, rotate velocities into local coordinates, apply near-wall taper and radial/chordwise interpolation, and extract geometry and operating-condition descriptors. Hess-Smith panel features are computed from geometry and freestream. No XFOIL or RANS solver is called.",
+      "sampling": "Case-disjoint 180/20 development folds; inner cross-fitted teachers for learned corrections. Frozen final weights use the original 180-case split. Inference retains every required native node."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "chart-fit",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "direct-chart",
+            "bernoulli-chart"
+          ],
+          "description": "Construct separate training chart bases and geometry-conditioned priors.",
+          "procedure": {
+            "kind": "other",
+            "description": "Fit wall-normal modal means, bases and ridge trends from only the attached training cases.",
+            "duration": {
+              "description": "One fit for each representation."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; one host counted as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.0020717797014448377,
+            "aggregate_device_hours": 0.0020717797014448377,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. Sum of the regime record to direct encoding and the last direct checkpoint to the Bernoulli encoding. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "direct-first",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "direct-a"
+          ],
+          "description": "Fit on the 179 attached-flow cases identified within the original 180. Keep the fixed-schedule exponential moving average.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Relative domain velocity and pressure errors, near-wall velocity and pressure, latent reconstruction and pressure-force consistency.",
+              "weighting": "Base coefficients 0.30/0.23/0.24/0.23; latent terms 0.023 and 0.045. Late force ramp. Force strength 0.06."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.00135,
+                "schedule": "Cosine from 0.00135 to 0.00009, warm-up factor min(1,(step+10)/140); weight decay 0.00004."
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "simulation cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 9200,
+              "description": "9200 updates per fit, hidden width 144."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            6007
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4080 SUPER",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4080 SUPER"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.013353176580535042,
+            "aggregate_device_hours": 0.013353176580535042,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. Direct encoding to first checkpoint. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "direct-second",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "direct-b"
+          ],
+          "description": "Fit on the 179 attached-flow cases identified within the original 180. Keep the fixed-schedule exponential moving average.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Relative domain velocity and pressure errors, near-wall velocity and pressure, latent reconstruction and pressure-force consistency.",
+              "weighting": "Base coefficients 0.30/0.23/0.24/0.23; latent terms 0.023 and 0.045. Late force ramp. Force strength 0.13."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.00135,
+                "schedule": "Cosine from 0.00135 to 0.00009, warm-up factor min(1,(step+10)/140); weight decay 0.00004."
+              }
+            ],
+            "batch": {
+              "value": 10,
+              "unit": "simulation cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 14300,
+              "description": "14300 updates per fit, hidden width 176."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            8387
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4080 SUPER",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4080 SUPER"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.028433749940660266,
+            "aggregate_device_hours": 0.028433749940660266,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. First direct receipt to second checkpoint. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "bernoulli-fit",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "bernoulli"
+          ],
+          "description": "Fit on the 179 attached-flow cases identified within the original 180. Keep the fixed-schedule exponential moving average.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Velocity, Bernoulli and direct pressure estimates, modal targets, residual reconstruction and drag.",
+              "weighting": "Field weights 0.28, 0.23, 0.21, 0.20; auxiliary pressure 0.035; modal 0.023; field reconstruction 0.035; drag 0.010."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001325,
+                "schedule": "Cosine 0.000085 + 0.00124*(1+cos)/2, warm-up min(1,(i+11)/145)."
+              }
+            ],
+            "batch": {
+              "value": 10,
+              "unit": "simulation cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 11700,
+              "description": "11700 updates per fit, hidden width 176."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            17867
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4080 SUPER",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4080 SUPER"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.01838125599755181,
+            "aggregate_device_hours": 0.01838125599755181,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. Bernoulli encoding to final checkpoint. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "loads-and-separation",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "loads",
+            "separation"
+          ],
+          "description": "Calibrate the pressure moments, risk envelope and separated-flow prototype within the 180 training cases.",
+          "procedure": {
+            "kind": "other",
+            "description": "Use training pressure-force moments for kernel regressions and near-wall reversal lengths to separate one long-reversal case from 179 attached cases.",
+            "duration": {
+              "description": "One calibration on the original 180 fit cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; one host counted as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.0004951400227016872,
+            "aggregate_device_hours": 0.0004951400227016872,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. Post-network calibration interval from the Bernoulli checkpoint to the final base receipt. The separately timed chart preprocessing is excluded. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "wall-fit",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall"
+          ],
+          "description": "Train a calibration network on 150 cases with a 30-case holdout to estimate the gain, then refit on all 180.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Near-wall tangential velocity, continuous reversed-flow length and the velocity at the reference reattachment endpoint.",
+              "weighting": "Field + 0.009 length + 0.014 endpoint + 0.025 magnitude penalty."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.00126,
+                "schedule": "Cosine 0.00011 + 0.00115*(1+cos)/2; warm-up min(1,(i+3)/24); weight decay 0.0005."
+              }
+            ],
+            "batch": {
+              "value": 18,
+              "unit": "airfoil sides",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 780,
+              "description": "780 updates per fit, hidden width 28."
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            32317,
+            32317
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4080 SUPER",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4080 SUPER"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.02474366413222419,
+            "aggregate_device_hours": 0.02474366413222419,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. Fold learning-input manifest to near-wall receipt, including calibration, features and final fit. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "cross-fit-teachers",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "distilled"
+          ],
+          "description": "Train three internal teacher systems on 120 cases and predict their 60 held-out simulations. Together they supply 180 out-of-fold residual targets.",
+          "procedure": {
+            "kind": "other",
+            "description": "Each teacher repeats the field, separation and near-wall construction. The first direct member seed is 6007 for each teacher, the second direct member seed is 8387, and the Bernoulli member seed is 17867. The partitions change across teachers.",
+            "duration": {
+              "description": "One full teacher fit and 60 held-out predictions per partition."
+            }
+          },
+          "run_count": 3,
+          "stochastic": true,
+          "random_seeds": [
+            6007,
+            6007,
+            6007
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4080 SUPER",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4080 SUPER"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.17368805885314942,
+            "aggregate_device_hours": 0.17368805885314942,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. Calendar envelope from the first teacher regime record to the last teacher prediction index on the single-GPU workstation, including CPU processing and held-out prediction. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "cross-fit-wavelet",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "distilled"
+          ],
+          "description": "Fit the final four-band correction using the 180 out-of-fold predictions. This regressor served as a training teacher for the distilled correction.",
+          "procedure": {
+            "kind": "other",
+            "description": "Fit four Mat\u00e9rn-3/2 kernel ridge regressions to the spline bands, estimate channel gains by teacher-held-out calibration, and project integrated pressure changes out at prediction time.",
+            "duration": {
+              "description": "Four dense linear systems and gain calibration."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; one host counted as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.01427753037876553,
+            "aggregate_device_hours": 0.01427753037876553,
+            "measurement_notes": "Estimate from preserved local artifact timestamps. Last teacher prediction index to the final wavelet fit receipt. Calendar intervals can include setup, I/O or waiting; allocation telemetry was not recorded."
+          }
+        },
+        {
+          "id": "fit-distilled",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "distilled"
+          ],
+          "description": "Distilled rank-64 wavelet correction trained with fold-local teacher outputs.",
+          "procedure": {
+            "kind": "other",
+            "description": "Distilled rank-64 wavelet correction trained with fold-local teacher outputs.",
+            "duration": {
+              "description": "One original 180-case fitting pipeline."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; count one host as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.005388852689001296,
+            "aggregate_device_hours": 0.005388852689001296,
+            "measurement_notes": "Estimated from the median interval between consecutive completed 180/20 development fold records for each corresponding stage. Includes fold I/O and validation; not direct device allocation telemetry. Excludes separate architecture search."
+          }
+        },
+        {
+          "id": "fit-spectrum",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "spectrum"
+          ],
+          "description": "Two spectral networks in different charts and their modal encodings. Widths 112 and 128.",
+          "procedure": {
+            "kind": "other",
+            "description": "Two spectral networks in different charts and their modal encodings. Widths 112 and 128.",
+            "duration": {
+              "description": "14,000 and 15,000 AdamW updates; eight cases per batch."
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            45289,
+            80761
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4080 SUPER",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4080 SUPER"
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.02789504720105065,
+            "aggregate_device_hours": 0.02789504720105065,
+            "measurement_notes": "Original joint fit and prediction job elapsed time for both spectral members. Includes associated job overhead; no per-device allocation log."
+          }
+        },
+        {
+          "id": "fit-transport",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transport"
+          ],
+          "description": "Balance-weighted fusion, pressure drag, outer total pressure, and separation interval placement.",
+          "procedure": {
+            "kind": "other",
+            "description": "Balance-weighted fusion, pressure drag, outer total pressure, and separation interval placement.",
+            "duration": {
+              "description": "One original 180-case fitting pipeline."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; count one host as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.01985955191983117,
+            "aggregate_device_hours": 0.01985955191983117,
+            "measurement_notes": "Estimated from the median interval between consecutive completed 180/20 development fold records for each corresponding stage. Includes fold I/O and validation; not direct device allocation telemetry. Excludes separate architecture search."
+          }
+        },
+        {
+          "id": "fit-boundary",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "boundary"
+          ],
+          "description": "Uses analytic Hess-Smith panel features, near-wall profile residuals and geometry-conditioned separated-flow donors.",
+          "procedure": {
+            "kind": "other",
+            "description": "Uses analytic Hess-Smith panel features, near-wall profile residuals and geometry-conditioned separated-flow donors.",
+            "duration": {
+              "description": "One original 180-case fitting pipeline."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; count one host as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.014225326577822368,
+            "aggregate_device_hours": 0.014225326577822368,
+            "measurement_notes": "Estimated from the median interval between consecutive completed 180/20 development fold records for each corresponding stage. Includes fold I/O and validation; not direct device allocation telemetry. Excludes separate architecture search."
+          }
+        },
+        {
+          "id": "fit-field",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field"
+          ],
+          "description": "Radial universal kriging, downstream recovery, a cell-flux stencil, regional velocity regression and velocity-conditioned pressure correction.",
+          "procedure": {
+            "kind": "other",
+            "description": "Radial universal kriging, downstream recovery, a cell-flux stencil, regional velocity regression and velocity-conditioned pressure correction.",
+            "duration": {
+              "description": "One original 180-case fitting pipeline."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; count one host as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.027389765514267816,
+            "aggregate_device_hours": 0.027389765514267816,
+            "measurement_notes": "Estimated from the median interval between consecutive completed 180/20 development fold records for each corresponding stage. Includes fold I/O and validation; not direct device allocation telemetry. Excludes separate architecture search."
+          }
+        },
+        {
+          "id": "fit-nose",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "nose"
+          ],
+          "description": "Stagnation-aligned pressure and velocity, wall-local phase correction and anchored radial detail recovery.",
+          "procedure": {
+            "kind": "other",
+            "description": "Stagnation-aligned pressure and velocity, wall-local phase correction and anchored radial detail recovery.",
+            "duration": {
+              "description": "One original 180-case fitting pipeline."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Local workstation CPU; count one host as one device.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.024471481574906244,
+            "aggregate_device_hours": 0.024471481574906244,
+            "measurement_notes": "Estimated from the median interval between consecutive completed 180/20 development fold records for each corresponding stage. Includes fold I/O and validation; not direct device allocation telemetry. Excludes separate architecture search."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "direct-a",
+        "component_ids": [
+          "direct-a"
+        ],
+        "sha256": "b9551b01f4ef1ec3f0cc9e297c90c980c5806387c4f99f326a6f1df1a9bf9846",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/direct/seed_6007.pt (1568060 bytes)",
+        "role": "Inference weights or fitted calibration for direct-a",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "direct-b",
+        "component_ids": [
+          "direct-b"
+        ],
+        "sha256": "827d4d95ab813d5ff5d864212a33fd161bd078c9ff3c9d1ad6ef6267459a8310",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/direct/seed_8387.pt (2156860 bytes)",
+        "role": "Inference weights or fitted calibration for direct-b",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "bernoulli",
+        "component_ids": [
+          "bernoulli"
+        ],
+        "sha256": "b898d14917a583312ae0e2aac02bc04968334ea33f3e77d6217d2908256408c3",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/bernoulli/seed_17867.pt (2168994 bytes)",
+        "role": "Inference weights or fitted calibration for bernoulli",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "direct-chart",
+        "component_ids": [
+          "direct-chart"
+        ],
+        "sha256": "648965b4d8d11d037d70ea415e54761e63fb9c3babf9a63ab4cdb29655c8dbeb",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/direct/encoding.npz (6066450 bytes)",
+        "role": "Inference weights or fitted calibration for direct-chart",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "bernoulli-chart",
+        "component_ids": [
+          "bernoulli-chart"
+        ],
+        "sha256": "f6bd5d32f891c8ba81df7ab5f7aad1beec6d0bb9231fa2ee8584b811b13fe900",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/bernoulli/encoding.npz (9578708 bytes)",
+        "role": "Inference weights or fitted calibration for bernoulli-chart",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "loads",
+        "component_ids": [
+          "loads"
+        ],
+        "sha256": "3d8ed87ac06e88ea09b5a7736afd29a881fcf75391608bcc23a85c03cd2798da",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/pressure_head.npz (590296 bytes)",
+        "role": "Inference weights or fitted calibration for loads",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "gate",
+        "component_ids": [
+          "separation"
+        ],
+        "sha256": "1d946077f3af46133d34ccf6bae31497d24174248b6c047d1d778424e3e943a7",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/gate.json (233 bytes)",
+        "role": "Inference weights or fitted calibration for separation",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "expert",
+        "component_ids": [
+          "separation"
+        ],
+        "sha256": "34220a374d1a9ab8e2bc94c0129af786a653bffa9bc08e84ac38eea9174852ab",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/separation_expert.npz (1468358 bytes)",
+        "role": "Inference weights or fitted calibration for separation",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "wall",
+        "component_ids": [
+          "wall"
+        ],
+        "sha256": "76e40a56f377f1fcf5502037eafaac49e19e1994f6529f0e680e2f320f475ec5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "reattachment_round/submission_model/weights/wall_head.pt (56722 bytes)",
+        "role": "Inference weights or fitted calibration for wall",
+        "selection_rule": "Development-only selection on the scarce_train pool. Frozen original-180 fit and SHA-256 pinned before the selected model's official evaluation."
+      },
+      {
+        "id": "distilled-0",
+        "component_ids": [
+          "distilled"
+        ],
+        "sha256": "8499d8b5aba6969241ecc2b291c596fe873b1be029530712cd171e8968652be3",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "head.npz (8465742 bytes)",
+        "role": "Frozen inference arrays or calibration for distilled",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "spectrum-0",
+        "component_ids": [
+          "spectrum"
+        ],
+        "sha256": "b09a037abbfb127ce79bce8a333357d550cbccb6a92ff1ee99981a55eb681038",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "0.npz (9578954 bytes)",
+        "role": "Frozen inference arrays or calibration for spectrum",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "spectrum-1",
+        "component_ids": [
+          "spectrum"
+        ],
+        "sha256": "a662ecad49ad599835d371826b6fea806783b7082c11bd083ca3db95abd076d3",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "1.npz (9578954 bytes)",
+        "role": "Frozen inference arrays or calibration for spectrum",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "spectrum-2",
+        "component_ids": [
+          "spectrum"
+        ],
+        "sha256": "46508737ce364b74c93d2c4935875efbe2cf1c251bf87f58285d503079875b28",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "0.pt (2123170 bytes)",
+        "role": "Frozen inference arrays or calibration for spectrum",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "spectrum-3",
+        "component_ids": [
+          "spectrum"
+        ],
+        "sha256": "a739b17f95169dd23bebde677bacfe812ffa77182f0529d87a30ed43efb72838",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "1.pt (2548066 bytes)",
+        "role": "Frozen inference arrays or calibration for spectrum",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "transport-0",
+        "component_ids": [
+          "transport"
+        ],
+        "sha256": "31569620ce69d49560e60c50beadf5a94596960c9689a6a8947e48e63d8cd72f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "drag.npz (32270 bytes)",
+        "role": "Frozen inference arrays or calibration for transport",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "transport-1",
+        "component_ids": [
+          "transport"
+        ],
+        "sha256": "910d7b2940b1ffae3139d4710b0c0377965a02ac24e20e7566cbd5d607542295",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "outer_pressure.npz (838540 bytes)",
+        "role": "Frozen inference arrays or calibration for transport",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "transport-2",
+        "component_ids": [
+          "transport"
+        ],
+        "sha256": "e47a16d66251167a5bd16e8e885e5e7b7ae4df2cac514a32896bfea6b615b714",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "interval_model.npz (79092 bytes)",
+        "role": "Frozen inference arrays or calibration for transport",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "boundary-0",
+        "component_ids": [
+          "boundary"
+        ],
+        "sha256": "7ba0288b285b2903436d9852251d6a7b47ad0792663ed2e36a6bbe215ebd81f4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (100018306 bytes)",
+        "role": "Frozen inference arrays or calibration for boundary",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "boundary-1",
+        "component_ids": [
+          "boundary"
+        ],
+        "sha256": "3515f529d7f7f5ab75260064baef21363bff117c83c90d96a51bfc41ae88b763",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (26341056 bytes)",
+        "role": "Frozen inference arrays or calibration for boundary",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "boundary-2",
+        "component_ids": [
+          "boundary"
+        ],
+        "sha256": "a0c55b4cf65726525a5fb643d673b67223b13ef05e487c412393a32f23a044b3",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "donors.npz (319528 bytes)",
+        "role": "Frozen inference arrays or calibration for boundary",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "field-0",
+        "component_ids": [
+          "field"
+        ],
+        "sha256": "1a1bc005b1d16e9461451c6699e63778aa5112b8d72cdca8146f5c56b1b0f6e9",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (101522486 bytes)",
+        "role": "Frozen inference arrays or calibration for field",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "field-1",
+        "component_ids": [
+          "field"
+        ],
+        "sha256": "dbc14d447ac8cfa27824c00e46fbacdc839de3cdde76655a36c5a78ab30b9729",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (101532130 bytes)",
+        "role": "Frozen inference arrays or calibration for field",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "field-2",
+        "component_ids": [
+          "field"
+        ],
+        "sha256": "989f3b86c0bbe2ae04ca6ac7d4534219b11e88dbb6a3268102ac3685bffea55f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (101866964 bytes)",
+        "role": "Frozen inference arrays or calibration for field",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "field-3",
+        "component_ids": [
+          "field"
+        ],
+        "sha256": "23c34028683572682a82c5893bedbd1d74ece09599786eeeb6e9437e946b339b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "parameters.json (447 bytes)",
+        "role": "Frozen inference arrays or calibration for field",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "nose-0",
+        "component_ids": [
+          "nose"
+        ],
+        "sha256": "37dabe7f7699f66f66e0c058d62dc56de205354bd0fb96cdb88f8e7010562133",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (53853184 bytes)",
+        "role": "Frozen inference arrays or calibration for nose",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "nose-1",
+        "component_ids": [
+          "nose"
+        ],
+        "sha256": "98bc3f3581c78fed73718c822f20973db90cadac52f3a5ae616a36e828acfa3d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (6199844 bytes)",
+        "role": "Frozen inference arrays or calibration for nose",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      },
+      {
+        "id": "nose-2",
+        "component_ids": [
+          "nose"
+        ],
+        "sha256": "522be72fda631fbc5e7d8e06be177acddc5083733e6973645135f397b507f864",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "weights.npz (3142 bytes)",
+        "role": "Frozen inference arrays or calibration for nose",
+        "selection_rule": "Selected on two 180/20 partitions of scarce_train, followed by replay of the original 180-case fit. Official evaluation was run after the final selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER plus CPU geometry, panel and residual processing",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 4080 SUPER"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 1,
+      "max_concurrent_jobs": 1,
+      "devices_per_job": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 879.6712091000518,
+      "aggregate_device_time_seconds": 877.5819081991212,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "setup_wall_time_seconds": 4.599188899970613,
+      "timing_protocol": "legacy_reported",
+      "execution": {
+        "precision": "mixed",
+        "batch_size": 1,
+        "batch_unit": "complete simulation per prediction",
+        "warmup_cases": 0,
+        "software": "GPU: Python 3.8, PyTorch 2.4.1+cu121. CPU: Python 3.12.4, NumPy 2.5.2.",
+        "notes": "Batch size one. GPU trunk followed by CPU panel and field corrections. Native pressure and velocity outputs are float32."
+      },
+      "measurement_notes": "Single sequential campaign over 200 cases. Wall time includes GPU worker initialization, mesh reads, panel computation, CPU corrections, writing predictions, and final integrity checks. Allocated GPU-time estimate within this measured run is setup plus the sum of measured case durations; the GPU was retained across CPU corrections. Cached CPU correction weights were loaded before timing. No evaluator runtime or development replay is included."
+    }
+  },
+  "submitter_name": "Senhao Zhang",
+  "institution": "Institute of Mechanics, Chinese Academy of Sciences",
+  "paper_url": "",
+  "submitted_at": "2026-12-04",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/le-profile-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "eff7e9ba7a3a7e3a211ae75600b63644f27a0789088f119b1cc2036088dd7757"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "8d92f5485e672755981accd9ad42beb563c1e51d9829723c306e05d5c204e888"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "cb6139f0cd19a7a3bbb47d172cb67c2e55909c269cc1d730b79874fac0843cc7",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.9247137511867314,
+    "flow_domain_velocity_physical_rel_l2": 0.3032007736612807,
+    "flow_domain_velocity_rel_l1": 0.579785947666595,
+    "flow_domain_pressure_rel_l2": 1.1071617399038225,
+    "flow_domain_pressure_physical_rel_l2": 2.5188468005031144,
+    "flow_domain_pressure_rel_l1": 0.9398777624938117,
+    "surface_pressure_rel_l2": 0.6603837660555021,
+    "surface_pressure_equal_entity_rel_l2": 0.9657871184912016,
+    "surface_pressure_rel_l1": 0.5686871424738342,
+    "surface_wall_shear_rel_l2": 1.4470222280207303,
+    "surface_wall_shear_equal_entity_rel_l2": 2.3215027487454862,
+    "surface_wall_shear_rel_l1": 0.718940645779945,
+    "cd_r2": 0.9406741019395811,
+    "cl_r2": 0.9995602540615697,
+    "c_drag_mae": 0.0003912649018467888,
+    "c_lift_mae": 0.00404678287446968,
+    "velocity_profile_r2": 0.9976612118180965,
+    "overall_score": 95.76934946950999,
+    "field_score": 93.44421020869633,
+    "force_score": 96.42285627883766,
+    "diagnostic_score": 99.76612118180965
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
