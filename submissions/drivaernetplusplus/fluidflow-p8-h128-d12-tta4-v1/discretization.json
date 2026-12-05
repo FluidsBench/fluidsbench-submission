@@ -1,0 +1,242 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "fluidflow-p8-h128-d12-tta4-v1",
+  "dataset_id": "drivaernetplusplus",
+  "split_id": "official_test",
+  "scoring_support_release_id": "drivaernetplusplus-native-pressure-support-v1",
+  "scoring_support_manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native surface points (PointData points of each SurfacePressureVTK file), Morton-sorted, with x, y, z and local geometry",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 359432,
+            "median": 455223.5,
+            "maximum": 553447
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 359432,
+              "median": 455223.5,
+              "maximum": 553447
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "every point of every design; a new random Morton order (patch partition) and a random mirror image per draw",
+        "seed": 6
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Train split without E_S_WWC_WM_078."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native PointData p at every native surface point",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 359432,
+            "median": 455223.5,
+            "maximum": 553447
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 359432,
+              "median": 455223.5,
+              "maximum": 553447
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "volume_supervision": {
+      "used": false
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "Only the point coordinates of the native SurfacePressureVTK surface mesh are used (no connectivity, no other field).",
+    "surface_input": {
+      "used": true,
+      "case_record_id": "surface-native-input",
+      "representation": "native surface points, all of them, Morton-sorted internally",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 362900,
+            "median": 444954.5,
+            "maximum": 547646
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 362900,
+              "median": 444954.5,
+              "maximum": 547646
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-native-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "case_record_id": "surface-native-output",
+          "representation": "p at every native surface point, native order",
+          "entity_counts": [
+            {
+              "entity": "points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 362900,
+                "median": 444954.5,
+                "maximum": 547646
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "points",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 362900,
+                  "median": 444954.5,
+                  "maximum": 547646
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "points",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 362900,
+          "median": 444954.5,
+          "maximum": 547646
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "drivaernetplusplus-surface-native-points-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions are made at the native points; the internal Morton and test-time-augmentation permutations are inverted exactly.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "c88ed7ff84bd7912c245c941fa8150f3b509411239f31ae8d8524eaf962b7ec0",
+    "case_count": 1154
+  },
+  "notes": "Pressure-only benchmark: no volume representation. Every native point is predicted directly."
+}
