@@ -1,0 +1,572 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "world-model-film-scarce-v1",
+  "result_revision": {
+    "series_id": "world-model-film-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submission."
+  },
+  "model": "World model (FiLM auto-decoder + condition MLP) with panel-method prior",
+  "model_type": "Neural field",
+  "model_types": [
+    "Neural field",
+    "Auto-decoder",
+    "MLP",
+    "Physics-guided"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 0.895364,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record. Trained from scratch on Kaggle (one T4) on scarce_train: 180 cases for training and 20 (random 10%, seed 0) for validation, used only for the 2b/2c choice and monitoring. Disclosure of earlier contact with evaluation data: during development, earlier versions of this model family were scored on the public test split with the official evaluator, and the per-case test errors of the first version were inspected to diagnose a force failure on its two most loaded cases (negative predicted Cd). The diagnosis was physical (missing inviscid suction on highly loaded airfoils), led to the panel-method prior input, and is reproducible from the 4 training cases with Cl > 1.8. No test target was used for fitting, early stopping, checkpoint selection, normalisation or hyperparameter search.",
+    "architecture": {
+      "description": "World-model style surrogate (Ha & Schmidhuber's V/M split, without time). V: a FiLM-modulated pointwise MLP decoder, learned as an auto-decoder (DeepSDF-style code table, no encoder). M: an MLP from case conditions to the latent code. A Hess-Smith panel-method solution, computed per case from the geometry and angle only, is given to the decoder at every node and its Cl to M, so the network learns the viscous correction to potential flow. Outputs are produced directly at every native internal node, in native order.",
+      "total_parameter_count": 895364,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 895364,
+      "components": [
+        {
+          "id": "field-decoder",
+          "family": "FiLM-modulated pointwise MLP (neural field, auto-decoder)",
+          "role": "Predicts (u, v, p) at every native internal node from the node's features and the case latent code z.",
+          "description": "6 hidden layers of width 256, GELU; each layer is modulated by FiLM (gamma, beta) computed from z in R^128 by one linear layer 128 -> 2x6x256 (396,288 parameters); linear output 256 -> 3; output de-standardised, then velocity multiplied by tanh(d/delta) with delta learned (no-slip). Learned delta = 0.043 mm.",
+          "parameter_count": 728580
+        },
+        {
+          "id": "condition-network",
+          "family": "MLP",
+          "role": "Maps the 8 case conditions to the latent code z, once per case.",
+          "description": "8 -> 256 -> 256 -> 256 -> 128, GELU; inputs standardised with training-set statistics.",
+          "parameter_count": 166784
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "latent-size",
+          "component_ids": [
+            "field-decoder",
+            "condition-network"
+          ],
+          "name": "latent code size",
+          "value": "128",
+          "description": "Dimension of z (one learned code per training case in stage 1, produced by M afterwards)."
+        },
+        {
+          "id": "code-penalty",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "lambda_z",
+          "value": "1e-4",
+          "description": "L2 penalty on the per-case codes during stage 1."
+        },
+        {
+          "id": "near-wall-draws",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "P_wall",
+          "value": "0.15",
+          "description": "Share of node draws forced within 1 mm of the wall."
+        },
+        {
+          "id": "load-weight",
+          "component_ids": [
+            "field-decoder",
+            "condition-network"
+          ],
+          "name": "case weight",
+          "value": "1 + 2 * clip((Cl - 1.2)/(Cl_max - 1.2), 0, 1)",
+          "description": "Case sampling weight from the training-case lift coefficient (rare, highly loaded cases drawn more often)."
+        },
+        {
+          "id": "output-guard",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "output guard",
+          "value": "1.5x training range",
+          "description": "Speed and pressure clipped to 1.5 times the training range (non-dimensional)."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "node-xy",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of the native internal node (m), standardised."
+        },
+        {
+          "id": "log-wall-distance",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "log10(d + 1e-7)",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Wall distance d from the dataset's implicit_distance field (0 on wall nodes), log-scaled, standardised."
+        },
+        {
+          "id": "boundary-layer-mask",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "1[d < 0.02 m]",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Boundary-layer indicator, standardised."
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "n_x, n_y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Airfoil normal copied from the .vtp at wall nodes, 0 elsewhere; standardised."
+        },
+        {
+          "id": "panel-velocity",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "u_pot/U_inf, v_pot/U_inf",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Inviscid velocity at the node from a Hess-Smith panel method on the native airfoil contour (constant sources + one constant vortex, Kutta condition); geometry and AoA only, no solution data."
+        },
+        {
+          "id": "panel-cp",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "Cp_pot",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "1 - |V_pot/U_inf|^2 from the same panel solution."
+        },
+        {
+          "id": "case-conditions",
+          "component_ids": [
+            "condition-network"
+          ],
+          "name": "U_inf, AoA, NACA family, 4 NACA parameters, Cl_pot",
+          "domain": "case",
+          "component_count": 8,
+          "description": "Parsed from the case name, plus the lift coefficient of the panel solution; standardised with training-set statistics."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "field-decoder",
+            "condition-network"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "field-decoder",
+            "condition-network"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "field-decoder",
+            "condition-network"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure selected by the evaluator from the domain pressure at the native surface points (methodology-contract.json allows this)."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Targets made non-dimensional (u/U_inf, v/U_inf, p/U_inf^2), then standardised per quantity with training-set mean and std; decoder inputs and the 8 conditions standardised with training-set statistics.",
+      "preprocessing": "Per case, from the .vtu/.vtp only: node coordinates, wall distance, wall normals, boundary-layer mask, and the Hess-Smith panel solution (about 1,000 panels from the native contour) evaluated at every node on the GPU. The same code runs for training and test cases; test cases read no target field.",
+      "sampling": "Each training case keeps 32,000 nodes chosen once (all wall and first off-wall nodes, the rest uniform without replacement, seed 0 + case index). Each step draws 32,768 nodes: case with probability proportional to its load weight, then a node within 1 mm of the wall with probability 0.15, else any kept node of that case."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "stage-1-decoder",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "description": "Auto-decoding: decoder and one learned code per training case (180 cases) trained jointly; no encoder.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of standardised (u/U_inf, v/U_inf, p/U_inf^2) on a batch of 32,768 nodes. Plus lambda_z * ||z_i||^2.",
+              "weighting": "fixed weights as stated"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "cosine decay to 0 over the stage's time budget; decoder lr 1e-3 (weight decay 1e-5), codes lr 3e-3 (no weight decay)"
+              }
+            ],
+            "batch": {
+              "value": 32768,
+              "unit": "mesh nodes per optimizer step, across training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 112156,
+              "description": "Fixed time budget of 140 min (112156 steps)."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 (Kaggle notebook)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.3334,
+            "aggregate_device_hours": 2.3334,
+            "measurement_notes": "Python time.time() around the stage's training loop, recorded in run_record.json.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 32768,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Kaggle default GPU notebook image (PyTorch, NumPy, PyVista); exact versions not recorded",
+              "notes": "float32; training nodes held on the GPU."
+            }
+          }
+        },
+        {
+          "id": "stage-2a-condition-warmup",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "condition-network"
+          ],
+          "description": "M regresses the stage-1 codes from the case conditions (decoder frozen).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "MSE between M(conditions) and the stage-1 code table.",
+              "weighting": "fixed weights as stated"
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.001,
+                "schedule": "cosine decay to 0 over the stage's time budget"
+              }
+            ],
+            "batch": {
+              "value": 32768,
+              "unit": "mesh nodes per optimizer step, across training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 5000,
+              "description": "5,000 full-batch steps."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 (Kaggle notebook)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.0022,
+            "aggregate_device_hours": 0.0022,
+            "measurement_notes": "Python time.time() around the stage's training loop, recorded in run_record.json.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 32768,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Kaggle default GPU notebook image (PyTorch, NumPy, PyVista); exact versions not recorded",
+              "notes": "float32; training nodes held on the GPU."
+            }
+          }
+        },
+        {
+          "id": "stage-2b-condition-fields",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "condition-network"
+          ],
+          "description": "M trained through the frozen decoder on the fields.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of standardised (u/U_inf, v/U_inf, p/U_inf^2) on a batch of 32,768 nodes.",
+              "weighting": "fixed weights as stated"
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.0003333333333333333,
+                "schedule": "cosine decay to 0 over the stage's time budget"
+              }
+            ],
+            "batch": {
+              "value": 32768,
+              "unit": "mesh nodes per optimizer step, across training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 26806,
+              "description": "Fixed time budget of 30 min (26806 steps)."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 (Kaggle notebook)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.5,
+            "aggregate_device_hours": 0.5,
+            "measurement_notes": "Python time.time() around the stage's training loop, recorded in run_record.json.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 32768,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Kaggle default GPU notebook image (PyTorch, NumPy, PyVista); exact versions not recorded",
+              "notes": "float32; training nodes held on the GPU."
+            }
+          }
+        },
+        {
+          "id": "stage-2c-joint",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-decoder",
+            "condition-network"
+          ],
+          "description": "M and decoder fine-tuned together.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of standardised (u/U_inf, v/U_inf, p/U_inf^2) on a batch of 32,768 nodes.",
+              "weighting": "fixed weights as stated"
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.0003,
+                "schedule": "cosine decay to 0 over the stage's time budget; M lr 3e-4, decoder lr 1e-4"
+              }
+            ],
+            "batch": {
+              "value": 32768,
+              "unit": "mesh nodes per optimizer step, across training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 32412,
+              "description": "Fixed time budget of 40 min (32412 steps); kept 2c (validation score 2b 28.433, 2c 28.185)."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 (Kaggle notebook)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.6667,
+            "aggregate_device_hours": 0.6667,
+            "measurement_notes": "Python time.time() around the stage's training loop, recorded in run_record.json.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 32768,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Kaggle default GPU notebook image (PyTorch, NumPy, PyVista); exact versions not recorded",
+              "notes": "float32; training nodes held on the GPU."
+            }
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-scarce",
+        "component_ids": [
+          "field-decoder",
+          "condition-network"
+        ],
+        "sha256": "b497fa08fdb1a000f517286dde449803e1e7058becd3459b086d3b7ae7e5af08",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes (3684907 B) of world_model_scarce_v3.pt written by torch.save on Kaggle: decoder and M state_dicts, the training-only code table, input/output/condition standardisation statistics, output-guard bounds and architecture constants.",
+        "role": "All weights and statistics used at inference.",
+        "selection_rule": "Stage 2c weights kept if a validation score beats stage 2b's (score = velocity L2 % + pressure L2 % + 1000 x Cd MAE, on the 20 validation cases held out from scarce_train); 2c was kept. Fixed before the test evaluation of this run."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA Tesla T4 (Kaggle notebook) with the notebook's CPUs for mesh reading.",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 294.9,
+      "aggregate_device_time_seconds": 294.9,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "time.time() around the whole test loop of the training notebook: reading each .vtu/.vtp, panel method on the GPU, M and decoder forward passes, output guard, writing the prediction .npz. Mapping is the identity (native nodes, native order). Model already in memory (no checkpoint loading).",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "Tesla T4"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "setup_wall_time_seconds": null,
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "case: all native internal nodes of one case, in chunks of 200,000 nodes",
+        "warmup_cases": 0,
+        "software": "Kaggle default GPU notebook image (PyTorch, NumPy, PyVista); exact versions not recorded",
+        "notes": "float32 forward passes; outputs cast to float64 on the host before the guard and U_inf scaling."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Ettaghi Chahyn",
+  "institution": "ENSEEIHT",
+  "paper_url": "",
+  "submitted_at": "2026-12-04",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/world-model-film-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "c8ca7821551c91290b74ce111c5745e5874c43edde8d01bdc9d0348825e4558e"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "0339083f8d6bee8af6146e495fa52ceb21f5a071f5c5519e97f3da1cea10619c"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "e8d928b5680421d2c51f28e6fb3b3afe856669b587ba67e124de5023c9339b88",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.8909407672381282,
+    "flow_domain_velocity_physical_rel_l2": 0.24127589728153545,
+    "flow_domain_velocity_rel_l1": 0.6199314287681663,
+    "flow_domain_pressure_rel_l2": 0.9953290565071637,
+    "flow_domain_pressure_physical_rel_l2": 1.8464578489475714,
+    "flow_domain_pressure_rel_l1": 0.9894443651649404,
+    "surface_pressure_rel_l2": 1.021459518366851,
+    "surface_pressure_equal_entity_rel_l2": 1.144356523613895,
+    "surface_pressure_rel_l1": 1.0449640657187647,
+    "surface_wall_shear_rel_l2": 4.275557470365114,
+    "surface_wall_shear_equal_entity_rel_l2": 5.203685124524623,
+    "surface_wall_shear_rel_l1": 3.7890070788673906,
+    "cd_r2": 0.9017654502298822,
+    "cl_r2": 0.9997661485362287,
+    "c_drag_mae": 0.0007574995561485665,
+    "c_lift_mae": 0.0055040550103501226,
+    "velocity_profile_r2": 0.998110259001763,
+    "overall_score": 93.54043279691942,
+    "field_score": 90.12706616612965,
+    "force_score": 94.09657295524207,
+    "diagnostic_score": 99.8110259001763
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
