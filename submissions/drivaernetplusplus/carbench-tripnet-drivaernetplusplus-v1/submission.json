@@ -1,0 +1,272 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "carbench-tripnet-drivaernetplusplus-v1",
+  "result_revision": {
+    "series_id": "carbench-tripnet-drivaernetplusplus",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial FluidsBench result for the published CarBench checkpoint."
+  },
+  "model": "TripNet (CarBench from-scratch)",
+  "model_type": "Neural field",
+  "model_types": [
+    "Neural field",
+    "Convolutional network"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Released CarBench checkpoint (carbench-weights-v1.0, tripnet.pt) run unchanged; every native surface point of all 1,154 official_test designs is predicted directly. Training compute is from the recorded run. The shared decoder dependency (tripnet_decoder.pt) is declared as a checkpoint; its public bytes were verified against the pinned CarBench manifest. These are the predictions first produced for the CarBench paper; inference was rerun twice on 2026-12-03 only to measure inference compute; refitted triplanes changed the overall score by 0.03 points (see inference_compute).",
+    "architecture": {
+      "description": "Triplane neural field: each design's geometry is encoded as a 3 x 32 x 128 x 128 triplane fitted to its surface occupancy with a shared 45,569-parameter occupancy decoder; a 7,919,393-parameter U-Net plus MLP head maps triplane features at any query point to pressure.",
+      "total_parameter_count": 7964962,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 7964962,
+      "components": [
+        {
+          "id": "tripnet",
+          "family": "TripNet",
+          "role": "Surface-pressure predictor.",
+          "description": "Triplane neural field: each design's geometry is encoded as a 3 x 32 x 128 x 128 triplane fitted to its surface occupancy with a shared 45,569-parameter occupancy decoder; a 7,919,393-parameter U-Net plus MLP head maps triplane features at any query point to pressure.",
+          "parameter_count": 7964962
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "channels",
+          "name": "channels",
+          "value": 32,
+          "description": "Triplane channels.",
+          "component_ids": [
+            "tripnet"
+          ]
+        },
+        {
+          "id": "resolution",
+          "name": "res",
+          "value": 128,
+          "description": "Triplane resolution.",
+          "component_ids": [
+            "tripnet"
+          ]
+        },
+        {
+          "id": "fit-steps",
+          "name": "geometry_fit_steps",
+          "value": 70,
+          "description": "Per-design geometry fit steps at inference.",
+          "component_ids": [
+            "tripnet"
+          ]
+        }
+      ],
+      "input_features": [
+        {
+          "id": "surface-geometry-occupancy",
+          "name": "surface_geometry_occupancy",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Occupancy of points sampled around each design's native surface, used only to fit its geometry triplane (no pressure).",
+          "component_ids": [
+            "tripnet"
+          ]
+        },
+        {
+          "id": "query-coordinates",
+          "name": "query_coordinates",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Native surface-point x/y/z, normalized to the design's bounding box.",
+          "component_ids": [
+            "tripnet"
+          ]
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "tripnet"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge pressure (m^2/s^2) at every native surface point, denormalized with training-set mean and standard deviation."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Targets normalized with training-split statistics inside the model pipeline; predictions are returned in m^2/s^2.",
+      "preprocessing": "Native surface read unchanged; no remeshing.",
+      "sampling": "Training: 200,000 query points per design per step. Inference: the design's triplane is fitted from surface occupancy (70 Adam steps), then every native point is queried directly."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "tripnet-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "tripnet"
+          ],
+          "description": "Supervised training on the official DrivAerNet++ training split with model selection on the official validation split.",
+          "procedure": {
+            "kind": "other",
+            "description": "Three stages: (1) joint fit of the occupancy decoder and 500 training-design triplanes, 500 epochs, binary cross-entropy; (2) per-design triplane fits with the frozen decoder, 70 epochs each; (3) U-Net + MLP pressure head trained 200 epochs on 5,819 training designs (Adam, lr 1e-3, batch 8 designs, 200,000 query points per design, MSE). Geometry fitting uses occupancy only, never pressure.",
+            "duration": {
+              "epochs": 200,
+              "description": "Predictor epochs; geometry stages as described."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "NVIDIA A100-SXM4-80GB",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 3,
+            "campaign_wall_time_hours": 40.44,
+            "aggregate_device_hours": 45.54,
+            "measurement_notes": "Run log results_from_scratch/tripnet/run_master.log: 2026-06-11 16:40 to 2026-06-13 09:06 (40.4 h wall). Stage 1: 789 min on one GPU; stage 2: about 156 min on each of three GPUs; predictor: 1,474 min on one GPU. The released file is byte-identical to tripnet_from_scratch.pt.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-80GB"
+            },
+            "devices_per_job": 3
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "carbench-tripnet",
+        "component_ids": [
+          "tripnet"
+        ],
+        "sha256": "1b9183b24f85df927acea97b6e0eea9388c57be27bcdc7981f679ba235015d7c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of tripnet.pt from the CarBench v1.0 weights release, loaded unchanged.",
+        "role": "Exact loaded checkpoint for every prediction.",
+        "selection_rule": "Lowest official-validation loss, selected before any test-case inference."
+      },
+      {
+        "id": "carbench-tripnet-decoder",
+        "component_ids": [
+          "tripnet"
+        ],
+        "sha256": "ee53735ff3b8578e739ec0d6004e53bf5b5100475a88775b7f16d7f6c7c30e02",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw 185,152 bytes of checkpoints/tripnet_decoder.pt from https://github.com/Mohamedelrefaie/CarBench/tree/66202db98e7564fb73367211cf81b278e83e6306 . Maintainer downloaded and hashed the public file on 2026-10-22; digest matches checkpoints/MANIFEST.json.",
+        "role": "Frozen shared occupancy decoder used by the released app/tripnet_infer.py loader to fit each geometry triplane before pressure prediction.",
+        "selection_rule": "Fixed decoder distributed with the released TripNet pressure checkpoint; no selection using test pressure targets."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 x NVIDIA A100-SXM4-80GB shared with other training jobs",
+      "max_concurrent_device_count": 1,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 2920.8,
+      "aggregate_device_time_seconds": 2920.8,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Two complete campaigns (top-level totals use the lower-median run) over all 1,154 official_test designs, run sequentially on one A100 that was simultaneously used by unrelated training jobs and by two other timing processes on sibling GPUs, so throughput is a conservative, contended measurement. Timed: surface extraction, the per-design triplane fit (ray-parity occupancy pool and 70 Adam steps), U-Net refinement, query passes over every native point, inverse normalisation and transfer to host, with a CUDA synchronise per design. Untimed: checkpoint load, reading VTK inputs into host memory, one warm-up validation design, output writing and scoring. Each run fitted every triplane afresh with an empty cache. The triplane fit draws its Adam mini-batches from the unseeded PyTorch RNG, so refitted predictions differ point-wise from the submitted ones, which used triplanes fitted earlier (max abs diff 4488 and 3315 Pa). Scoring the second run's predictions with the same evaluator and support gave overall score 83.93 versus 83.90 submitted (rel L2 16.07% vs 16.10%). Per-design median 2.537 and 2.750 s.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "A100-SXM4-80GB"
+      },
+      "devices_per_job": 1,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "machine_recorded",
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "case",
+        "warmup_cases": 1,
+        "software": "Python 3.10.20, PyTorch 2.4.0+cu121, CUDA 12.1, cuDNN 90100, PyVista 0.48.4, NumPy 1.26.4",
+        "notes": "FP32 weights and activations; PyTorch defaults (TF32 off for matmul, allowed for cuDNN convolutions). Inputs reside in host memory before the timer starts; no model-specific preprocessing is cached between designs. Peak device memory is torch.cuda.max_memory_allocated over the timed campaign. One invocation is one design: one triplane fit, then pressure queries in 200,000-point chunks."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 2920.8,
+          "aggregate_device_time_seconds": 2920.8
+        },
+        {
+          "wall_time_seconds": 3170.5,
+          "aggregate_device_time_seconds": 3170.5
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": 4.4,
+      "peak_device_memory_bytes": 697137664
+    }
+  },
+  "submitter_name": "Mohamed Elrefaie",
+  "institution": "MIT",
+  "paper_url": "https://www.nature.com/articles/s44172-026-00805-2",
+  "submitted_at": "2026-12-03",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "CarBench reference result (Elrefaie, Shu, Klenk and Ahmed, Communications Engineering, 2026), submitted by the DrivAerNet++ dataset authors from genuine inference of the published checkpoint.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 7.964962,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry carbench-tripnet-drivaernetplusplus-v1 --output work/carbench-tripnet-drivaernetplusplus-v1 --support-root support/drivaernetplusplus --resume --workers 48 && python scripts/drivaernetplusplus.py package --evaluation-root work/carbench-tripnet-drivaernetplusplus-v1/evaluation --config carbench-tripnet-drivaernetplusplus-v1/package-config.json --discretization-cases carbench-tripnet-drivaernetplusplus-v1/discretization-cases.jsonl --checkpoint carbench-tripnet=CarBench/checkpoints/tripnet.pt --checkpoint carbench-tripnet-decoder=CarBench/checkpoints/tripnet_decoder.pt --output submissions/drivaernetplusplus/carbench-tripnet-drivaernetplusplus-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "ab4b4802e9d73fad9462295911a5301206b609a87f391c86bde0b1ac5f5dc79c"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "0d280ece1158fc05bb8b5af6c869769682474160c84f613b6c4da3f62bc448ad"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "094d637929dadd256ce92e899598fb46533a9ba3d7b6bb6d4a78ec20e48a44b8",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 83.90233282751733,
+    "surface_pressure_rel_l2": 16.097667172482677,
+    "surface_pressure_equal_entity_rel_l2": 16.492164318024845,
+    "surface_pressure_rel_l1": 11.209575642479455,
+    "surface_pressure_r2": 0.9532681605250267
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
