@@ -1,0 +1,528 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "nvidia-canto-drivaerml-full-v1",
+  "result_revision": {
+    "series_id": "nvidia-canto-drivaerml-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "CANTO",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator",
+    "Transformer",
+    "CAD B-rep encoder"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "CANTO checkpoint trained before the model code was renamed (as BRepSubsurfaceAnchorABUPT); the predictions were produced with the current aie-cfd Canto code, which loads it unchanged.",
+    "architecture": {
+      "description": "CANTO: a B-rep geometry encoder reads the NURBS faces, edges and coedge loops of the car's CAD and one token per trimmed sub-surface; AB-UPT physics blocks and per-domain decoders then predict the fields at any surface or volume point by attention to the geometry tokens and to surface and volume anchor tokens.",
+      "total_parameter_count": 20571464,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 20571464,
+      "components": [
+        {
+          "id": "brep-geometry-encoder",
+          "family": "B-rep transformer encoder",
+          "role": "Encodes the CAD B-rep into one geometry token per face and one surface-anchor token per sub-surface.",
+          "description": "Face and edge latents from their NURBS control points (sin-cos embeddings of position, width 192, and of Greville abscissae, width 64, with the degree / 9); 3 layers, each with edges reading their two faces, message passing between edges and faces along the coedge loops and 2 global self-attention blocks over all latents; a 2-layer sub-surface encoder turning each sub-surface's control net and trim curves into an anchor token at its centroid. Width 192, 3 heads, MLP ratio 4, qk RMS norm.",
+          "parameter_count": 12635520
+        },
+        {
+          "id": "abupt-physics-blocks",
+          "family": "AB-UPT transformer blocks",
+          "role": "Mix the surface and volume anchor and query tokens with the geometry tokens.",
+          "description": "Six blocks in the order p, s, c, s, c, s: in p blocks every point attends to the geometry tokens, in s blocks to its own domain's anchors, in c blocks to the other domain's anchors; positions enter through a 3-D sin-cos embedding with one MLP bias per domain and 3-D RoPE. Width 192, 3 heads.",
+          "parameter_count": 2596032
+        },
+        {
+          "id": "abupt-decoders",
+          "family": "AB-UPT anchor-attention decoders",
+          "role": "Surface and volume field heads.",
+          "description": "Per domain, six blocks in which every point attends to its domain's anchors, then a layer norm and a linear head: surface pMeanTrim and wallShearStressMeanTrim, volume CptMeanTrim and UMeanTrim, in standardized units.",
+          "parameter_count": 5339912
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "width",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "dim",
+          "value": 192,
+          "description": "Token width of every component."
+        },
+        {
+          "id": "heads",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "num_heads",
+          "value": 3,
+          "description": "Attention heads of every component."
+        },
+        {
+          "id": "encoder-layers",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "encoder_layers x global_blocks",
+          "value": "3 x 2",
+          "description": "B-rep layers, each with two global self-attention blocks."
+        },
+        {
+          "id": "subsurface-encoder-layers",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "anchor_layers",
+          "value": 2,
+          "description": "Layers of the sub-surface (anchor) encoder."
+        },
+        {
+          "id": "subsurface-split",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "subsurface_split",
+          "value": 2,
+          "description": "Every face is cut into a 2 x 2 grid of sub-surfaces in (u, v), one surface anchor each."
+        },
+        {
+          "id": "physics-blocks",
+          "component_ids": [
+            "abupt-physics-blocks"
+          ],
+          "name": "physics_block_kinds",
+          "value": "pscscs",
+          "description": "Kinds and order of the physics blocks."
+        },
+        {
+          "id": "decoder-blocks",
+          "component_ids": [
+            "abupt-decoders"
+          ],
+          "name": "decoder_blocks",
+          "value": 6,
+          "description": "Anchor-attention blocks per domain."
+        },
+        {
+          "id": "volume-anchors",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "num_volume_anchors",
+          "value": 16384,
+          "description": "Volume anchors per car, at training and inference."
+        },
+        {
+          "id": "chunk",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "eval_chunk_size",
+          "value": 500000,
+          "description": "Surface and volume queries per forward pass at inference."
+        },
+        {
+          "id": "frame",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "frame_size",
+          "value": 1000.0,
+          "description": "Positions are mapped linearly into (0, 1000] for the positional encodings."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "brep-face-control-points",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "B-rep face control points",
+          "domain": "surface",
+          "component_count": 4,
+          "description": "Homogeneous NURBS control points (x, y, z, w) of the B-rep faces of the car's STEP CAD, with their Greville abscissae and degrees and the face-edge-loop topology. The STEP files were provided by the DrivAerML authors and are not in the public release."
+        },
+        {
+          "id": "brep-edge-control-points",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "B-rep edge control points",
+          "domain": "curve",
+          "component_count": 4,
+          "description": "Homogeneous NURBS control points of the B-rep edges, with their Greville abscissae and degrees."
+        },
+        {
+          "id": "subsurface-nets-and-trims",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "sub-surface nets and trims",
+          "domain": "surface",
+          "component_count": 4,
+          "description": "Control nets of the 2 x 2 (u, v) sub-surfaces of every face and their trim curves; the sub-surface centroid (3) places its anchor."
+        },
+        {
+          "id": "surface-query-positions",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "surface query positions",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "vtkCellCenters of every native boundary polygon of boundary_N.vtp, in metres."
+        },
+        {
+          "id": "volume-query-positions",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "volume query positions",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Mean of the vertices of every native cell of volume_N.vtu, in metres."
+        },
+        {
+          "id": "volume-anchor-positions",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "volume anchor positions",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "16,384 native volume-cell positions per car, drawn without replacement."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.pMeanTrim",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "direct_model_output",
+          "description": "Surface head channel 0, de-standardized; kinematic pressure in m^2/s^2."
+        },
+        {
+          "field_id": "surface_native_cells.wallShearStressMeanTrim",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "direct_model_output",
+          "description": "Surface head channels 1-3, de-standardized; kinematic wall shear stress in m^2/s^2, in the sign convention of boundary_N.vtp."
+        },
+        {
+          "field_id": "volume_native_cells.pMeanTrim",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "derived_from_model_output",
+          "description": "pMeanTrim = 0.5 * 38.889^2 * CptMeanTrim - 0.5 * |UMeanTrim|^2 from the predicted CptMeanTrim (volume head channel 0) and UMeanTrim; the identity by which the DrivAerML fields define CptMeanTrim (verified to float32 precision on the training data)."
+        },
+        {
+          "field_id": "volume_native_cells.UMeanTrim",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "direct_model_output",
+          "description": "Volume head channels 1-3, de-standardized; velocity in m/s."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Surface targets (pMeanTrim, wallShearStressMeanTrim) and volume targets (CptMeanTrim, UMeanTrim) standardized per channel by means and standard deviations computed from the cells of the 400 official training cars (the training split of the time, with no validation or test car). Positions mapped linearly into (0, 1000] by the coordinate bounds of the training cars' volume cells and of the B-rep control points; the B-rep bounds were computed over all geometries but equal those of the 398 training cars.",
+      "preprocessing": "Per car, once, before inference: the STEP CAD (ANSA, AP214, mm, CFD frame) converted to a B-rep file (NURBS faces, edges, loops, in metres) and every face cut into 2 x 2 trimmed sub-surfaces. At inference, from the pinned native files: vtkCellCenters (VTK 9.3.1) of the boundary_N.vtp polygons and the vertex means (float64, then float32) of the volume_N.vtu cells, in raw VTK cell order. No field of an evaluation car is read.",
+      "sampling": "Training: per step and car, 16,384 surface query cells, 16,384 volume anchor cells and 16,384 volume query cells, each a random contiguous window of a once-shuffled table of all the car's cells, and 75% of the sub-surface anchors dropped. Inference: every native cell is a query, in chunks of 500,000; every sub-surface is an anchor; 16,384 volume anchors drawn uniformly without replacement from the native volume cells after torch.manual_seed(0)."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "canto-drivaerml-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "description": "Joint end-to-end training of all components from random initialization on the 398 official training cars of the full split other than runs 97 and 299 (incomplete STEP files); the 34 official validation cars selected the checkpoint. Seeds: the only fixed seed of the run is that of the data-parallel sampler (PyTorch DistributedSampler, default seed 0, reshuffled per epoch), which sets the order of the cars; the weight initialization, the row windows and the anchor dropout drew fresh seeds in each of the 8 processes of each of the 12 chained jobs, which were not recorded, so the run is not bit-for-bit reproducible.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized surface fields plus that of the standardized volume fields, every sampled cell weighted equally.",
+              "weighting": "surface 1.0, volume 0.2"
+            },
+            "optimizers": [
+              {
+                "name": "Lion (betas 0.9, 0.99; weight decay 0.05)",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warm-up over 5,000 steps, then cosine decay to 1e-6 at step 100,000, held at 1e-6 until the run ended at step 104,506. Gradient-norm clipping 1.0, bf16 autocast."
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "cars per optimizer step (one car per GPU, data parallel over 8 GPUs)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2070,
+              "optimizer_steps": 103500,
+              "description": "model_best.pt is the step-103,500 checkpoint; an epoch covers the 398 training cars, padded to 400 by the distributed sampler."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One DGX H100 node of the eos cluster per job: 8 x NVIDIA H100 80GB HBM3.",
+            "hardware_identity_basis": "machine_recorded",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "H100 80GB HBM3"
+            },
+            "devices_per_job": 8,
+            "max_concurrent_device_count": 8,
+            "campaign_wall_time_hours": 48.04,
+            "aggregate_device_hours": 384.3,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "Elapsed times of the 12 chained 4-hour slurm jobs of the run (6402467-6402472, 6416634-6416639; 48.04 h in all, slurm accounting) times 8 GPUs; queue gaps excluded. Includes the validations every 5 epochs and checkpointing. Other hyperparameter runs are not included."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "canto-drivaerml-model-best",
+        "component_ids": [
+          "brep-geometry-encoder",
+          "abupt-physics-blocks",
+          "abupt-decoders"
+        ],
+        "sha256": "e35c426421edf1e3531775e7f85f45502983f3d2767e306902b49856f8171196",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model_best.pt (a PyTorch state dict), read once and passed to Canto.load_state_dict.",
+        "role": "All learned parameters of the encoder, physics blocks and decoders.",
+        "selection_rule": "Lowest validation surface-pressure relative L2 (34 official validation cars, first 1,000,000 cells of each shuffled table) among the validations every 5 epochs of the run; written on 2026-11-01 before any evaluation on the test cars."
+      },
+      {
+        "id": "normalization-surface-flow-stats",
+        "component_ids": [
+          "brep-geometry-encoder",
+          "abupt-physics-blocks",
+          "abupt-decoders"
+        ],
+        "sha256": "51eadb6824c62359b6f12c22843c674a6a86c5608276217ba33cd55991f40666",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of surface_flow_stats.pt (a dict of float tensors), read when the model is set up.",
+        "role": "Per-channel mean and std of the surface targets.",
+        "selection_rule": "Fixed before training; not selected."
+      },
+      {
+        "id": "normalization-volume-flow-stats",
+        "component_ids": [
+          "brep-geometry-encoder",
+          "abupt-physics-blocks",
+          "abupt-decoders"
+        ],
+        "sha256": "57be56ea2890a6f1620b426a62e21760577b8314bfe794c0841419630d6b49d5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of volume_flow_stats.pt (a dict of float tensors), read when the model is set up.",
+        "role": "Per-channel mean and std of the volume targets.",
+        "selection_rule": "Fixed before training; not selected."
+      },
+      {
+        "id": "normalization-volume-coords-stats",
+        "component_ids": [
+          "brep-geometry-encoder",
+          "abupt-physics-blocks",
+          "abupt-decoders"
+        ],
+        "sha256": "f2898d5004864f6daf6e465bd6af7b53901431257d04ceda76d62e431cfeee11",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of volume_coords_stats.pt (a dict of float tensors), read when the model is set up.",
+        "role": "Coordinate bounds of the volume cells.",
+        "selection_rule": "Fixed before training; not selected."
+      },
+      {
+        "id": "normalization-inputs-brep-stats",
+        "component_ids": [
+          "brep-geometry-encoder",
+          "abupt-physics-blocks",
+          "abupt-decoders"
+        ],
+        "sha256": "b52e279df137e3c7e1a1fdaf437720b72e12282ae7a383cca7967b5df3a8da0e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of inputs_brep_stats.pt (a dict of float tensors), read when the model is set up.",
+        "role": "Coordinate bounds of the B-rep control points.",
+        "selection_rule": "Fixed before training; not selected."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "timing_protocol": "legacy_reported",
+      "hardware": "NVIDIA H100 80GB HBM3 (DGX H100 nodes of eos); each car on one GPU of its own.",
+      "hardware_identity_basis": "machine_recorded",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "H100 80GB HBM3"
+      },
+      "devices_per_job": 1,
+      "max_concurrent_device_count": 1,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 8771.1,
+      "aggregate_device_time_seconds": 8771.1,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "execution": {
+        "precision": "mixed",
+        "batch_size": 1,
+        "batch_unit": "car; up to 500,000 surface and 500,000 volume queries per forward pass",
+        "warmup_cases": 0,
+        "software": "PyTorch 2.9.0a0+145a3a7bda.nv25.10 (NGC 25.10, CUDA 13.0), VTK 9.3.1, aie-cfd",
+        "notes": "bf16 autocast for the network; float32 inputs and outputs; float64 for the query-point means and the pressure derivation."
+      },
+      "measurement_notes": "Sum of the 50 per-car intervals, each measured on one dedicated GPU with CUDA synchronization from the native mesh arrays in host memory to the predictions on the native supports in host memory: query points, normalization, every forward pass (the B-rep encoding is redone in each), de-standardization, the pressure derivation and the device-to-host copy (158-199 s per car). The cars ran as independent one-GPU processes, several at a time. Excluded: reading and base64-decoding the native files (79-107 s), writing the NPZ chunks (6-10 s), model loading, and the one-off CAD-to-B-rep conversion of each car on CPU."
+    }
+  },
+  "submitter_name": "Daniel Leibovici, Nikola Kovachki, Dawon Ahn, Ruben Ohana, Ira Shokar, Abouzar Ghasemi, Semih Akkurt, Rishikesh Ranade, Neil Ashton, Jan Kautz, Jean Kossaifi",
+  "institution": "NVIDIA",
+  "paper_url": "https://arxiv.org/abs/2609.36806",
+  "submitted_at": "2026-12-05",
+  "note": "Authors as on arXiv 2609.36806: Daniel Leibovici, Nikola Borislavov Kovachki, Dawon Ahn, Ruben Ohana, Ira J. S. Shokar, Abouzar Ghasemi, Semih Akkurt, Rishikesh Ranade, Neil Ashton, Jan Kautz, Jean Kossaifi. CANTO reads each car's CAD as a STEP B-rep; the STEP files were provided by the DrivAerML authors and are not part of the public release. Trained on 398 of the 400 official training cars (runs 97 and 299 left out for incomplete STEP files); checkpoint selected on the 34 official validation cars. Volume pMeanTrim is derived from the predicted CptMeanTrim and UMeanTrim. The 50 per-car evaluations ran in parallel through the participant workflow's own run_case and case checkpoints; the recorded evaluate-entry --resume command then verified every case checkpoint and reduced the split.",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "drivaerml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 20.571464,
+  "dataset": "DrivAerML",
+  "dataset_version": "drivaerml-native-v3-candidate",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "8023cb3212c19b6039f7fb3fbd67b8c97d3514f9a3dce1cad6f88b2f3990f388",
+  "evaluation": {
+    "reference_version": "drivaerml-evaluator-v3-candidate",
+    "command": "python scripts/drivaerml.py evaluate-entry /lustre/fsw/coreai_climate_earth2/dleibovici/fluidsbench_drivaerml/entry --dataset-root /lustre/fsw/coreai_climate_earth2/dleibovici/fluidsbench_drivaerml/native --support-root /lustre/fsw/coreai_climate_earth2/dleibovici/fluidsbench_drivaerml/support --output /lustre/fsw/coreai_climate_earth2/dleibovici/fluidsbench_drivaerml/work --resume --offline",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "a468f5436322c9b5f59f275d62c31f8a7057e652ba33bbd731a0850658c35b13"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaerml-native-support-v3",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaerml-native-support-v3/manifest.json",
+    "manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "522b67da5bd8dc661b836dda973b7933f3ac65b77959183cfffaddb4d30d83e1"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "256fc62dd34b7cb00a8911306b437c7cb2fbcc7157d5f2c42779be67b41039f0",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 83.02790810756431,
+    "field_score": 66.92937205129344,
+    "force_score": 98.573738181989,
+    "diagnostic_score": 99.67915014568135,
+    "cd_r2": 0.9866940134730343,
+    "cl_r2": 0.9722170930140649,
+    "c_pitch_r2": 0.9963877756662823,
+    "velocity_profile_r2": 0.9959372715602853,
+    "cp_cut_r2": 0.9980728463016054,
+    "surface_pressure_rel_l2": 3.9798476170769566,
+    "surface_pressure_equal_entity_rel_l2": 3.7930877382444597,
+    "surface_wall_shear_rel_l2": 6.254461549147079,
+    "surface_wall_shear_equal_entity_rel_l2": 7.0671688537799495,
+    "volume_velocity_rel_l2": 5.266084604681231,
+    "volume_pressure_rel_l2": 4.26844474027687,
+    "drivaerml_surface_pressure_area_mae": 5.671323813439199,
+    "drivaerml_surface_pressure_area_rmse": 9.866368631440332,
+    "drivaerml_surface_pressure_equal_entity_mae": 8.03452858206261,
+    "drivaerml_surface_pressure_equal_entity_rmse": 13.380799568855261,
+    "drivaerml_surface_wall_shear_area_mae": 0.08409045257413286,
+    "drivaerml_surface_wall_shear_area_rmse": 0.1343446923892419,
+    "drivaerml_surface_wall_shear_equal_entity_mae": 0.12180201289508746,
+    "drivaerml_surface_wall_shear_equal_entity_rmse": 0.20876666775041866,
+    "drivaerml_volume_velocity_equal_entity_mae": 0.9070216910570075,
+    "drivaerml_volume_velocity_equal_entity_rmse": 1.3542481432901934,
+    "drivaerml_volume_pressure_equal_entity_mae": 8.880088935501917,
+    "drivaerml_volume_pressure_equal_entity_rmse": 13.94344330135025,
+    "field_integrated_cd_rmse": 0.0034592099956717924,
+    "field_integrated_cl_rmse": 0.009506844356373289,
+    "field_integrated_cmpitch_rmse": 0.0024922779286525626,
+    "field_integrated_clf_rmse": 0.004363800785482031,
+    "field_integrated_clr_rmse": 0.0062104881130170975,
+    "field_integrated_lift_closure_max_abs": 2.0816681711721685e-17,
+    "velocity_profile_uinf_rmse": 0.013085920734378389,
+    "velocity_profile_experimental_subset_uinf_rmse": 0.013974499365579918,
+    "cp_cut_rmse": 0.011831016835781994
+  },
+  "profile_data": {
+    "format": "fluidsbench-drivaerml-relative-profile-chunks-v3-official",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "drivaerml-regional-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "7d04fd264ffd784ccede46752448bdb8a5852cea880186af68222a6ba52d15d8",
+    "contract_sha256": "2bfd372817989112642056e4c76cfb418dbdcee445c57ee20ca37ee9ca158583",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}
