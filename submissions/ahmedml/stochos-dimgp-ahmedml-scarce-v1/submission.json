@@ -1,0 +1,468 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "stochos-dimgp-ahmedml-scarce-v1",
+  "result_revision": {
+    "series_id": "stochos-dimgp-ahmedml-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "First submission of this result series."
+  },
+  "model": "Stochos DIM-GP",
+  "model_type": "neural_field",
+  "model_types": [
+    "neural_field",
+    "gaussian_process"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "One neural decoder and one DIM-GP regression (Deep Infinite Mixture of Gaussian Processes: neural networks combined with Gaussian processes with non-stationary length scales and kernel mixture selection; Stochos package, PI Probaligence), single model (no ensemble), trained from scratch on the official training cases of this split only.",
+    "architecture": {
+      "description": "Neural decoder conditioned on a per-case latent vector; the latent of a new case comes from a DIM-GP (Deep Infinite Mixture of Gaussian Processes, Stochos package): a combination of neural networks and Gaussian processes with non-stationary length scales and kernel mixture selection, on its case-level inputs.",
+      "total_parameter_count": 3185936,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 3185936,
+      "components": [
+        {
+          "id": "field-decoder",
+          "family": "neural decoder (Stochos package)",
+          "role": "Predicts all required fields at every native node from the node inputs and a per-case latent vector.",
+          "description": "Neural decoder working directly on the native mesh points (no voxelisation, remeshing or interpolation), conditioned on a per-case latent vector; one decoder for surface and volume points together.",
+          "parameter_count": 3182088
+        },
+        {
+          "id": "case-latents",
+          "family": "per-case latent table",
+          "role": "One latent vector per training case, learned in the same optimization run as the decoder weights; in a second step it serves as the target of the DIM-GP fit.",
+          "description": "One latent vector for each of the 67 training cases; the case parameters are appended as fixed, non-trained columns.",
+          "parameter_count": 536
+        },
+        {
+          "id": "latent-dimgp",
+          "family": "DIM-GP regression (Stochos package)",
+          "role": "Predicts the latent vector of a new case from its case-level inputs.",
+          "description": "DIM-GP (Deep Infinite Mixture of Gaussian Processes, Stochos package): a combination of neural networks and Gaussian processes with non-stationary length scales and kernel mixture selection; fitted on the latent vectors of the training cases.",
+          "parameter_count": 3312
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "settings",
+          "component_ids": [
+            "field-decoder",
+            "latent-dimgp"
+          ],
+          "name": "settings",
+          "value": "Stochos product defaults",
+          "description": "Stochos product defaults; training length, learning-rate schedule and input frame chosen per dataset (see training)."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "coordinates",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "coordinates",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Native surface-point / cell-centre coordinates, normalised with the training cases' centre and scale."
+        },
+        {
+          "id": "body-frame-coordinates",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "body-frame-coordinates",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Coordinates relative to the body's bounding box."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "wall-distance",
+          "domain": "mesh",
+          "component_count": 2,
+          "description": "Distance to the nearest surface element, linear and log-scaled (zero on the surface)."
+        },
+        {
+          "id": "surface-normal",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "surface-normal",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Outward normal of the nearest surface element."
+        },
+        {
+          "id": "height",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "height",
+          "domain": "mesh",
+          "component_count": 1,
+          "description": "Height coordinate (vertical axis)."
+        },
+        {
+          "id": "vector-to-surface",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "vector-to-surface",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Vector from the node to the nearest surface element."
+        },
+        {
+          "id": "body-frame-of-nearest",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "body-frame-of-nearest",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Body-frame coordinates (repeated block of the geometry features)."
+        },
+        {
+          "id": "is-surface",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "is-surface",
+          "domain": "mesh",
+          "component_count": 1,
+          "description": "Flag: surface node or volume node (one decoder for both)."
+        },
+        {
+          "id": "case-parameters",
+          "component_ids": [
+            "field-decoder"
+          ],
+          "name": "case-parameters",
+          "domain": "case",
+          "component_count": 8,
+          "description": "The 8 standardised case parameters, appended to the latent vector as fixed columns."
+        },
+        {
+          "id": "latent-vector",
+          "component_ids": [
+            "field-decoder",
+            "latent-dimgp"
+          ],
+          "name": "latent vector",
+          "domain": "case",
+          "component_count": 8,
+          "description": "Latent vector of the case: learned for training cases, predicted by the DIM-GP for new cases."
+        },
+        {
+          "id": "dimgp-inputs",
+          "component_ids": [
+            "latent-dimgp"
+          ],
+          "name": "DIM-GP case inputs",
+          "domain": "case",
+          "component_count": 8,
+          "description": "8 standardised case parameters."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.pMean",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "field-decoder",
+            "latent-dimgp"
+          ],
+          "production": "direct_model_output",
+          "description": "Dataset-native mean surface pressure used by the AhmedML surface-pressure metrics."
+        },
+        {
+          "field_id": "surface-native.wallShearStressMean",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "field-decoder",
+            "latent-dimgp"
+          ],
+          "production": "direct_model_output",
+          "description": "Dataset-native mean wall-shear-stress vector used by the AhmedML surface wall-shear metrics."
+        },
+        {
+          "field_id": "flow-domain-native.UMean",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "field-decoder",
+            "latent-dimgp"
+          ],
+          "production": "direct_model_output",
+          "description": "Dataset-native mean velocity vector used by the AhmedML flow-domain metrics."
+        },
+        {
+          "field_id": "flow-domain-native.pMean",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "field-decoder",
+            "latent-dimgp"
+          ],
+          "production": "direct_model_output",
+          "description": "Dataset-native mean pressure used by the AhmedML flow-domain metrics."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Coordinates normalised with the training meshes' centre and scale; targets standardised per field with training statistics.",
+      "preprocessing": "Per node: distance, normal and vector to the nearest native surface element and body-frame coordinates (exact nearest-neighbour search on the native surface). No remeshing, no interpolation.",
+      "sampling": "Training: 16 cases per optimizer step, 8,192 random native nodes per case and step (4,096 surface + 4,096 volume), drawn anew every step from a random per-case pool capped by the GPU memory. Prediction: every native node of every test case."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-decoder-and-latents",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-decoder",
+            "case-latents"
+          ],
+          "description": "Supervised training from scratch of the decoder and the training-case latents on 67 official training cases of this split. No validation inside the run: a fixed schedule, the last step is kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Relative L2 error per case and output field on standardised targets, plus a neighbour-difference term and a worst-point term; small L2 penalty on the latent vectors.",
+              "weighting": "Fields equally weighted; surface and volume nodes weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden weight matrices) + AdamW (other decoder parameters and latents)",
+                "learning_rate": 0.001,
+                "schedule": "AdamW 1e-3, Muon 2e-2; 200-step warm-up, then cosine decay of all learning rates to 1 % over 25000 steps."
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "cases per step, 8,192 random nodes per case",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 25000,
+              "description": "25000 optimizer steps (fixed step budget completed)."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4090 (24 GB) in a workstation with an Intel Core i9-13900KS",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.1894,
+            "aggregate_device_hours": 0.1894,
+            "measurement_notes": "Wall time of the training run.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "fit-latent-dimgp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "latent-dimgp"
+          ],
+          "description": "Second step after the decoder training: DIM-GP regression (Stochos package, default settings) fitted on the learned latent vectors of the training cases; refitted in the prediction run from the latents stored in the decoder file.",
+          "procedure": {
+            "kind": "other",
+            "description": "Stochos DIM-GP fit on the training cases (inputs: case-level inputs; outputs: the learned latent vectors), product default settings.",
+            "duration": {
+              "description": "One fit, 7 s."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4090 (24 GB) in a workstation with an Intel Core i9-13900KS",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.002,
+            "aggregate_device_hours": 0.002,
+            "measurement_notes": "Wall time of the fit.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "decoder-and-latents",
+        "component_ids": [
+          "field-decoder",
+          "case-latents",
+          "latent-dimgp"
+        ],
+        "sha256": "3cd3b28b6f3202ddda5cad434c8281baf53f43e4852a702dc7994adcf8cdf3ec",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the decoder file (weights, training-case latents, settings); loaded by the prediction run, which refits the DIM-GP in-process from these latents (its state is not saved separately).",
+        "role": "Decoder weights and training latents.",
+        "selection_rule": "last step; no selection"
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA GeForce RTX 4090 (24 GB) in a workstation with an Intel Core i9-13900KS",
+      "max_concurrent_device_count": 1,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 1552.1,
+      "aggregate_device_time_seconds": 1552.1,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Test cases one after another; preprocessing = everything computed from the native raw files of a case before the model call. Timed from the case inputs in host memory: reading the raw volume files and writing the prediction files are outside the timed boundary (official complete-case protocol); the surface stage is counted including reading the surface file. Preprocessing 1412 s: surface stage and the volume distance features with the exact nearest-surface search, measured on 4 AhmedML test cases (run_4, run_12, run_19, run_20; surface stage 5.7 s, volume distance features 106.9 s), applied to the native entity counts of all 50 test cases. Model 140 s for the complete split: DIM-GP fit and latent prediction 7 s + decoding (without writing the output files) all native nodes 133 s.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 4090"
+      },
+      "devices_per_job": 1,
+      "hardware_identity_basis": "machine_recorded",
+      "timing_protocol": "legacy_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "one test case per model call",
+        "warmup_cases": 0,
+        "software": "Python 3.12, PyTorch 2.x (CUDA), Stochos package (PI Probaligence), NumPy/SciPy/pykdtree"
+      }
+    }
+  },
+  "submitter_name": "Kevin Cremanns",
+  "institution": "PI Probaligence",
+  "paper_url": "",
+  "submitted_at": "2026-12-04",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "ahmedml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 3.185936,
+  "dataset": "AhmedML",
+  "dataset_version": "ahmedml-native-v1-candidate",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "full-test",
+  "split_sha256": "c5d44e9589f820315faf5e8134065ff53a11d21d8c8ad8ec82929e04145cb324",
+  "evaluation": {
+    "reference_version": "ahmedml-evaluator-v0.1-candidate",
+    "command": "python scripts/ahmedml.py evaluate-entry <entry> --dataset-root <AhmedML raw> --support-root <support> --offline --output <out> --resume (Linux, Python 3.12.13, NumPy 2.2.6, VTK 9.5.2)",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "47bd5bc33996e02a934f655fae46cb18cac434fbea3745712bb3dc81356fcdc6"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "ahmedml-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/ahmedml-native-support-v1/manifest.json",
+    "manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "a7876c5f221e831cdfe8b0d48faffa0914f527bb95dfbb695b1fe35ad6818bcf"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "37b2b54906cdc6c712eb99059c32fcec61d3445d625135c269a9fa451ea053c1",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 82.58927984650684,
+    "field_score": 70.49670619114112,
+    "force_score": 92.1358362999745,
+    "diagnostic_score": 97.22787070377066,
+    "surface_pressure_rel_l2": 4.653048900291729,
+    "surface_pressure_equal_entity_rel_l2": 4.460508104264178,
+    "surface_wall_shear_rel_l2": 5.977460799036503,
+    "surface_wall_shear_equal_entity_rel_l2": 5.9817307657791,
+    "volume_velocity_rel_l2": 3.0188492592383023,
+    "volume_velocity_physical_rel_l2": 0.8168845014374042,
+    "volume_pressure_rel_l2": 5.004459045857379,
+    "volume_pressure_physical_rel_l2": 6.831065923769305,
+    "surface_pressure_rel_l1": 2.7877477562805426,
+    "surface_wall_shear_rel_l1": 3.17082357658529,
+    "volume_velocity_rel_l1": 1.2722946586634145,
+    "volume_pressure_rel_l1": 3.572912487228852,
+    "velocity_profile_r2": 0.9661461432286482,
+    "cp_cut_r2": 0.981477552751294,
+    "surface_pressure_mae": 0.004356282993951517,
+    "surface_wall_shear_mae": 5.8565198856996095e-05,
+    "volume_velocity_mae": 0.011478339769864008,
+    "volume_pressure_mae": 0.0028853366588127184,
+    "surface_pressure_rmse": 0.009816729779468729,
+    "surface_wall_shear_rmse": 0.00013163657381957806,
+    "volume_velocity_rmse": 0.028390182278372023,
+    "volume_pressure_rmse": 0.00646135603213907,
+    "cd_r2": 0.9600672786837936,
+    "cl_r2": 0.8632949894736721,
+    "c_drag_mae": 0.007459992481949802,
+    "c_lift_mae": 0.04763509175733944
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "full-test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "ahmedml-regional-diagnostics-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "8909c66c7de99513f8be57ead5165c2b793729abc642a2e5fa577f3dfffa62cb",
+    "contract_sha256": "467cf92356aa7bca0f6b1745f0ae756b1e3dacdb02d29ce61bc25da653e5b4b6",
+    "definition_id": "ahmedml-native-regions-v2-candidate",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  },
+  "approval": {
+    "status": "approved",
+    "approved_by": "Neil Ashton",
+    "approved_at": "2026-12-05",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/319",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "f2e8cba816ab7a5bae08ae29d7169936f38e20a3fe595a3d79e58fc520927aa6"
+    }
+  }
+}
