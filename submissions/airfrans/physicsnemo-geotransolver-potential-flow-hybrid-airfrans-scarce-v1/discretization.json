@@ -1,0 +1,231 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native airfoil points (the model's geometry input)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 862,
+            "median": 1015.0,
+            "maximum": 1151
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "surface_supervision": {
+      "used": false
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native internal nodes, every node",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158276,
+            "median": 180296.0,
+            "maximum": 200695
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native internal nodes, every node",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158276,
+            "median": 180296.0,
+            "maximum": 200695
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "used": true,
+      "representation": "native airfoil polyline (its points and segments)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 858,
+            "median": 1015.0,
+            "maximum": 1165
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "case_record_id": "native-airfoil-points"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native internal nodes, every node",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158012,
+            "median": 180346.5,
+            "maximum": 202823
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "case_record_id": "native-domain-points"
+    },
+    "direct_outputs": [
+      {
+        "id": "domain-ensemble-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "combination of 9 members' predictions at every native internal node",
+          "entity_counts": [
+            {
+              "entity": "domain_points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 158012,
+                "median": 180346.5,
+                "maximum": 202823
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none",
+          "case_record_id": "native-domain-points",
+          "notes": "9 GeoTransolver members: every native node of a case in one forward pass, the point set the model trained on, so there is no chunking. Every member predicts every native node; the ensemble entry combines them per node afterwards (ensemble.combination)."
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 158012,
+          "median": 180346.5,
+          "maximum": 202823
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "two-dimensional-domain-native",
+        "source_output_id": "domain-ensemble-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "the submitter's inference program (each member's native-order predictions), then the submitter's averaging step",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-curve-native",
+        "source_output_id": "domain-ensemble-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-surface-subset-reorganize-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py (the official evaluator derives it from the predicted native fields)",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-force-coefficients-native",
+        "source_output_id": "domain-ensemble-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-force-integration-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py (the official evaluator derives it from the predicted native fields)",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "physicsnemo-geotransolver-potential-flow-hybrid-airfrans-scarce-v1",
+  "dataset_id": "airfrans",
+  "split_id": "scarce",
+  "scoring_support_release_id": "airfrans-native-support-v1",
+  "scoring_support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "case_count": 200,
+    "sha256": "3ba64a18775ef96e16a3a759bb51a2d660680256b72ace5179ac5ac602964d6f"
+  }
+}
