@@ -1,0 +1,2294 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-ensemble-potential-flow-hybrid-airfrans-aoa-extrapolation-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-ensemble-potential-flow-hybrid-airfrans-aoa-extrapolation",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "PhysicsNeMo ensemble (GLOBE + Potential-Flow Hybrid, ISLA + Potential-Flow Hybrid)",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "AoA extrapolation",
+  "split_id": "aoa_extrapolation",
+  "case_set_id": "aoa_extrapolation",
+  "split_sha256": "58621bbd012d3d14f45f49783696ddb4f03766bd2db144624c2d77711b17961b",
+  "parameter_count_millions": 881.756302,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "PhysicsNeMo ensemble for AirfRANS aoa_extrapolation: a weighted mean, with convex weights fitted on the training cases, of two PhysicsNeMo model families: GLOBE + Potential-Flow Hybrid (GLOBE, Sharpe, NeurIPS 2026, arXiv:2511.15856, with a panel-method input; an ensemble of 4 members) and ISLA + Potential-Flow Hybrid (ISLA, Invariant Slice Attention, arXiv:2611.17141, with a potential-flow input; an ensemble of 13 members), each trained from scratch. The GLOBE members take each case's inviscid panel-method solution (velocity and pressure coefficient on the airfoil segments, lift coefficient as a global input) as an input, computed by our own solver from the airfoil shape and angle of attack alone, in training and at inference. For GLOBE it is an input only; GLOBE's outputs are not corrections to it. The family weights (GLOBE + Potential-Flow Hybrid 0.388, ISLA + Potential-Flow Hybrid 0.612) were fitted on per-case scores on the 724 training cases the members trained on (the official aoa_extrapolation train list minus the 80 held-out validation cases), with GLOBE + Potential-Flow Hybrid scored as its family entry and ISLA + Potential-Flow Hybrid as its 7 members trained on those cases. The entry uses all 13 ISLA members, 6 of them refit on the training and the validation cases together, as the ISLA + Potential-Flow Hybrid entry does, so validation was not held out from those 6 (mix weight 0.2825). The use of this mix and the families' member sets and checkpoints were chosen on the 80 validation cases (their selection rules are stated per checkpoint), with ISLA + Potential-Flow Hybrid scored as its 7 members that did not train on the validation cases.",
+    "architecture": {
+      "description": "Two-level ensemble of 17 models from two PhysicsNeMo model families: GLOBE + Potential-Flow Hybrid (GLOBE, Sharpe, NeurIPS 2026, arXiv:2511.15856, with a panel-method input; physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe; 4 members, each with the case's inviscid panel-method solution as an input: velocity and pressure coefficient on the airfoil segments, lift coefficient as a global input; family entry = mean of the members) and ISLA + Potential-Flow Hybrid (ISLA, Invariant Slice Attention, arXiv:2611.17141, with a potential-flow input; physicsnemo.experimental.models.isla; 13 members; family entry = mean of the members). The mixed prediction at every native internal node is 0.388 x (GLOBE + Potential-Flow Hybrid) + 0.612 x (ISLA + Potential-Flow Hybrid), for velocity and pressure alike, with convex family weights fitted on the training cases (ensemble.family_weights, ensemble.combination). Each component below keeps its family record's description. The potential-flow input is the incompressible potential flow around the case's geometry, computed per case by our own solver from the geometry and freestream alone. Each ISLA member takes it as an input and predicts a correction to it for the wall-scaled velocity and for pressure. Its pressure output adds the potential-flow pressure coefficient with a per-case gain and offset that the model computes.",
+      "total_parameter_count": 881756302,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 881756302,
+      "components": [
+        {
+          "id": "globe-domain-s0",
+          "family": "GLOBE + Potential-Flow Hybrid",
+          "role": "GLOBE member of the mixed ensemble, pressure weight 0.097 (family weight 0.388 x weight 0.25 within the 4-member GLOBE ensemble). Within its family: Member s0 of the 4-model ensemble, weight 0.25: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 0. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 7402 of a run of 8650 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "globe-domain-s1",
+          "family": "GLOBE + Potential-Flow Hybrid",
+          "role": "GLOBE member of the mixed ensemble, pressure weight 0.097 (family weight 0.388 x weight 0.25 within the 4-member GLOBE ensemble). Within its family: Member s1 of the 4-model ensemble, weight 0.25: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 1. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 7563 of a run of 8650 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "globe-domain-s2",
+          "family": "GLOBE + Potential-Flow Hybrid",
+          "role": "GLOBE member of the mixed ensemble, pressure weight 0.097 (family weight 0.388 x weight 0.25 within the 4-member GLOBE ensemble). Within its family: Member s2 of the 4-model ensemble, weight 0.25: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 2. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 3778 of a run of 4497 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "globe-domain-s3",
+          "family": "GLOBE + Potential-Flow Hybrid",
+          "role": "GLOBE member of the mixed ensemble, pressure weight 0.097 (family weight 0.388 x weight 0.25 within the 4-member GLOBE ensemble). Within its family: Member s3 of the 4-model ensemble, weight 0.25: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 3. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 4012 of a run of 4586 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "isla-domain-refit-s42",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 1 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 42, epoch 500, learning rate 0.00075, trained on the whole official train list (train + validation).",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-refit-e1000-s42",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 2 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 42, epoch 1000, learning rate 0.00075, trained on the whole official train list (train + validation).",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-refit-s43",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 3 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 43, epoch 500, learning rate 0.00075, trained on the whole official train list (train + validation).",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-refit-e1000-s43",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 4 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 43, epoch 1000, learning rate 0.00075, trained on the whole official train list (train + validation).",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-refit-s44",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 5 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 44, epoch 500, learning rate 0.00075, trained on the whole official train list (train + validation).",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-refit-s45",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 6 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 45, epoch 500, learning rate 0.00075, trained on the whole official train list (train + validation).",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-s42",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 7 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 42, epoch 500, learning rate 0.00075, trained on the train list without the validation cases.",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-lr0.000375-s43",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 8 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 43, epoch 500, learning rate 0.000375, trained on the train list without the validation cases.",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-s43",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 9 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 43, epoch 500, learning rate 0.00075, trained on the train list without the validation cases.",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-e1000-s42",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 10 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 42, epoch 1000, learning rate 0.00075, trained on the train list without the validation cases.",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-s44",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 11 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 44, epoch 500, learning rate 0.00075, trained on the train list without the validation cases.",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-e1000-s43",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 12 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 43, epoch 1000, learning rate 0.00075, trained on the train list without the validation cases.",
+          "parameter_count": 67488734
+        },
+        {
+          "id": "isla-domain-lr0.000375-s42",
+          "family": "ISLA + Potential-Flow Hybrid",
+          "role": "ISLA member of the mixed ensemble, pressure weight 0.0470769 (family weight 0.612 x weight 0.0769231 within that family's 13-member ensemble). Within its family: Ensemble member 13 of 13: predicts the wall-scaled velocity, Cp and nut at every native node.",
+          "description": "Seed 42, epoch 500, learning rate 0.000375, trained on the train list without the validation cases.",
+          "parameter_count": 67488734
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "globe-expand-far-targets",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "expand_far_targets",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-hidden-layer-sizes",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "hidden_layer_sizes",
+          "value": "[256, 256, 256]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-inference-inputs",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "inference_inputs",
+          "value": "name",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-leaf-size",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "leaf_size",
+          "value": 512,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-communication-hyperlayers",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "n_communication_hyperlayers",
+          "value": 2,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-latent-scalars",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "n_latent_scalars",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-latent-vectors",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "n_latent_vectors",
+          "value": 6,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-prediction-points",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "n_prediction_points",
+          "value": 2048,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-spatial-dims",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "n_spatial_dims",
+          "value": 2,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-spherical-harmonics",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "n_spherical_harmonics",
+          "value": 1,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-network-type",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "network_type",
+          "value": "pade",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-reference-area",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "reference_area",
+          "value": 1.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-reference-length-names",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "reference_length_names",
+          "value": "[\"chord\", \"delta_FS\"]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-smoothing-radius",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "smoothing_radius",
+          "value": 1e-08,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-theta",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "theta",
+          "value": 0.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-u-inf-source",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "u_inf_source",
+          "value": "name",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-use-gradient-checkpointing",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "use_gradient_checkpointing",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-velocity-target",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "velocity_target",
+          "value": "\u0394V/|U_inf|",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-ensemble-member-count",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "globe.ensemble.member_count",
+          "value": 4,
+          "description": "Within the GLOBE family entry: Distinct trained models whose predictions are combined."
+        },
+        {
+          "id": "globe-ensemble-pressure-weights",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "globe.ensemble.weights",
+          "value": "{\"globe-domain-s0\": 0.25, \"globe-domain-s1\": 0.25, \"globe-domain-s2\": 0.25, \"globe-domain-s3\": 0.25}",
+          "description": "Within the GLOBE family entry: Weight of each member in the pressure mean (and, within its velocity group, in the velocity mean), normalized to sum 1."
+        },
+        {
+          "id": "globe-ensemble-combination",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "globe.ensemble.combination",
+          "value": "weighted_mean",
+          "description": "Within the GLOBE family entry: Weighted mean of the members' velocity and pressure at every native node, in float64, after each member's complete-split inference."
+        },
+        {
+          "id": "isla-hidden",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "hidden",
+          "value": "512",
+          "description": "Token width of the slice blocks."
+        },
+        {
+          "id": "isla-n-layers",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "n_layers",
+          "value": "12",
+          "description": "Number of slice-attention blocks."
+        },
+        {
+          "id": "isla-n-slices",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "n_slices",
+          "value": "128",
+          "description": "Soft slices per block."
+        },
+        {
+          "id": "isla-n-boundary-tokens",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "n_boundary_tokens",
+          "value": "200000",
+          "description": "Boundary-token budget per case (the airfoil's 843-1,217 segments are all kept)."
+        },
+        {
+          "id": "isla-ensemble",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "isla.ensemble size",
+          "value": "13",
+          "description": "Within the ISLA + Potential-Flow Hybrid family entry: Unweighted mean of the members' physical velocity and pressure."
+        },
+        {
+          "id": "isla-wall-delta",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "near-wall length delta",
+          "value": "1e-4 m",
+          "description": "U = |U_inf| s(d) V with s(d) = d / (d + delta)."
+        },
+        {
+          "id": "isla-model",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "ISLA model class",
+          "value": "ISLA (Invariant Slice Attention)",
+          "description": "The model class, as described in arXiv:2611.17141."
+        },
+        {
+          "id": "ensemble-member-count",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "ensemble.member_count",
+          "value": 17,
+          "description": "Distinct trained models whose predictions are combined, over 2 model families."
+        },
+        {
+          "id": "ensemble-family-weights",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "ensemble.family_weights",
+          "value": "{\"GLOBE + Potential-Flow Hybrid\": 0.388, \"ISLA + Potential-Flow Hybrid\": 0.612}",
+          "description": "Weight of each family's final entry in the mixed mean of velocity and pressure: convex weights (non-negative, summing to 1)."
+        },
+        {
+          "id": "ensemble-weights",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "ensemble.weights",
+          "value": "{\"globe-domain-s0\": 0.097, \"globe-domain-s1\": 0.097, \"globe-domain-s2\": 0.097, \"globe-domain-s3\": 0.097, \"isla-domain-refit-s42\": 0.047076923077, \"isla-domain-refit-e1000-s42\": 0.047076923077, \"isla-domain-refit-s43\": 0.047076923077, \"isla-domain-refit-e1000-s43\": 0.047076923077, \"isla-domain-refit-s44\": 0.047076923077, \"isla-domain-refit-s45\": 0.047076923077, \"isla-domain-s42\": 0.047076923077, \"isla-domain-lr0.000375-s43\": 0.047076923077, \"isla-domain-s43\": 0.047076923077, \"isla-domain-e1000-s42\": 0.047076923077, \"isla-domain-s44\": 0.047076923077, \"isla-domain-e1000-s43\": 0.047076923077, \"isla-domain-lr0.000375-s42\": 0.047076923077}",
+          "description": "Effective weight of each member in the pressure mean (family weight x weight within its family), summing to 1."
+        },
+        {
+          "id": "ensemble-combination",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "ensemble.combination",
+          "value": "family_weighted_mean",
+          "description": "Two levels, after each member's complete-split inference: each family's entry combines its own members as that family's ensemble.combination states; the mixed entry is then the family-weighted mean of the family entries' velocity and pressure at every native node, in float64."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "globe-airfoil-boundary",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "airfoil boundary",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "The native airfoil polyline as the no-slip boundary: GLOBE computes each segment's centre (in training a random point inside it), normal and length; chord 1 m and delta_FS = sqrt(nu c / |U_inf|) as reference lengths (nu = 1.56e-5 m^2/s)."
+        },
+        {
+          "id": "globe-query-points",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "query points",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of every native internal node, predicted in exact chunks."
+        },
+        {
+          "id": "globe-u-inf-u-inf",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "U_inf / |U_inf|",
+          "domain": "global",
+          "component_count": 2,
+          "description": "Freestream direction from the case name (angle of attack)."
+        },
+        {
+          "id": "globe-u-inf",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "|U_inf|",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Freestream speed from the case name; it scales the outputs to U and p and sets delta_FS (not a network input)."
+        },
+        {
+          "id": "globe-panel-method-velocity",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "panel-method velocity",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "Inviscid panel-method surface velocity on every airfoil segment, relative to |U_inf|, computed by our own solver from the case's airfoil shape and angle of attack alone, in training and at inference. The panel-method solution is computed for each case inside the measured inference time."
+        },
+        {
+          "id": "globe-panel-method-pressure-coefficient",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "panel-method pressure coefficient",
+          "domain": "curve",
+          "component_count": 1,
+          "description": "Inviscid panel-method pressure coefficient on every airfoil segment, clipped at -8."
+        },
+        {
+          "id": "globe-panel-method-lift-coefficient",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3"
+          ],
+          "name": "panel-method lift coefficient",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Inviscid panel-method lift coefficient of the case's airfoil at its angle of attack."
+        },
+        {
+          "id": "isla-airfoil",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "airfoil",
+          "domain": "surface",
+          "component_count": 2,
+          "description": "The airfoil polyline (native segments, the case file's), as ISLA's only boundary condition (a no-slip wall); ISLA computes its geometry (segment lengths, normals, exact distances and its own length scale) from it."
+        },
+        {
+          "id": "isla-prediction-points",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "prediction-points",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of every native internal node (the prediction points)."
+        },
+        {
+          "id": "isla-u-inf",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "U_inf",
+          "domain": "global",
+          "component_count": 2,
+          "description": "Freestream velocity vector (speed and angle of attack from the case name); ISLA's velocity scale and global direction."
+        },
+        {
+          "id": "isla-re-z",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "re_z",
+          "domain": "global",
+          "component_count": 1,
+          "description": "log10(|U_inf| L / nu), nu = 1.56e-5 m^2/s and L the RMS pairwise distance of the airfoil, standardized by the mean and std of each member's own training cases."
+        },
+        {
+          "id": "isla-wall-distance",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "wall-distance",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Wall distance d of every node (the release's -implicit_distance, geometric), used only in the output map U = |U_inf| s(d) V and to set no-slip (d = 0)."
+        },
+        {
+          "id": "isla-potential-flow",
+          "component_ids": [
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "name": "potential_flow",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "The case's potential-flow input (velocity u / |U_inf|, 2 components, and pressure coefficient; see architecture.description), at every prediction point (native internal node) and at every airfoil segment."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Family-weighted mean of the 2 family entries at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Family-weighted mean of the 2 family entries at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "isla-domain-refit-s42",
+            "isla-domain-refit-e1000-s42",
+            "isla-domain-refit-s43",
+            "isla-domain-refit-e1000-s43",
+            "isla-domain-refit-s44",
+            "isla-domain-refit-s45",
+            "isla-domain-s42",
+            "isla-domain-lr0.000375-s43",
+            "isla-domain-s43",
+            "isla-domain-e1000-s42",
+            "isla-domain-s44",
+            "isla-domain-e1000-s43",
+            "isla-domain-lr0.000375-s42"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "GLOBE: nondimensional fields: velocity by |U_inf| (wall-scaled by s(d)), pressure as Cp = p/(0.5 |U_inf|^2); no fitted statistics. ISLA: velocity made dimensionless by |U_inf| and wall-scaled by s(d); pressure as Cp; nut standardized by statistics of each member's own training cases; ISLA's Reynolds standardization and nut output scale fitted on each member's own training cases.",
+      "preprocessing": "GLOBE: 2-D restriction of the release's meshes; training targets computed from the training cases' fields (dV, Cp, Cpt, ln(1+nut/nu), C_F,shear), nodes with non-physical total pressure (Cpt > 1.02) or |grad Cp| x chord > 20 masked out. The inviscid panel-method solution is computed from each case's airfoil polyline and angle of attack, at inference inside the measured time. ISLA: restriction to the plane; the wall-scaled target computed on the whole interior (wall nodes take their nearest off-wall node's V).",
+      "sampling": "GLOBE: training: 2048 internal nodes per case and step, uniform with replacement; airfoil segments at random interior points. Inference: every native internal node in exact chunks of 32768. ISLA: every native internal node of every case, every epoch (no subsampling); the airfoil read whole."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-globe-domain-s0",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s0"
+          ],
+          "description": "From scratch (random initialization, seed 0) on the split's 724 training cases (official aoa_extrapolation train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 8650 epochs, ran 8650.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 8650.0,
+              "description": "Run for 8650 epochs; the selected snapshot is from epoch 7402."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB200 GPUs, then one node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 81.323,
+            "aggregate_device_hours": 325.291,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200 and GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-globe-domain-s1",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s1"
+          ],
+          "description": "From scratch (random initialization, seed 1) on the split's 724 training cases (official aoa_extrapolation train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 8650 epochs, ran 8650.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 8650.0,
+              "description": "Run for 8650 epochs; the selected snapshot is from epoch 7563."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            1
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB200 GPUs, then one node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 82.037,
+            "aggregate_device_hours": 328.144,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200 and GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-globe-domain-s2",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s2"
+          ],
+          "description": "From scratch (random initialization, seed 2) on the split's 724 training cases (official aoa_extrapolation train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 4497 epochs, ran 4497.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 4497.0,
+              "description": "Run for 4497 epochs; the selected snapshot is from epoch 3778."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            2
+          ],
+          "compute": {
+            "hardware": "One node at a time, of 4 NVIDIA GB300 GPUs or of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 44.224,
+            "aggregate_device_hours": 176.894,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-globe-domain-s3",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s3"
+          ],
+          "description": "From scratch (random initialization, seed 3) on the split's 724 training cases (official aoa_extrapolation train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 4586 epochs, ran 4586.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 4586.0,
+              "description": "Run for 4586 epochs; the selected snapshot is from epoch 4012."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            3
+          ],
+          "compute": {
+            "hardware": "One node at a time, of 4 NVIDIA GB300 GPUs or of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 45.764,
+            "aggregate_device_hours": 183.052,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-domain-refit-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-refit-s42"
+          ],
+          "description": "From scratch on the whole official train list (train + validation) of the split (804 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 9.849,
+            "aggregate_device_hours": 39.393,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-refit-e1000-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-refit-e1000-s42"
+          ],
+          "description": "From scratch on the whole official train list (train + validation) of the split (804 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 1000, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1000.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 20.633,
+            "aggregate_device_hours": 82.528,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-refit-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-refit-s43"
+          ],
+          "description": "From scratch on the whole official train list (train + validation) of the split (804 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 10.636,
+            "aggregate_device_hours": 42.542,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-refit-e1000-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-refit-e1000-s43"
+          ],
+          "description": "From scratch on the whole official train list (train + validation) of the split (804 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 1000, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1000.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 20.1,
+            "aggregate_device_hours": 80.397,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-refit-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-refit-s44"
+          ],
+          "description": "From scratch on the whole official train list (train + validation) of the split (804 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 11.092,
+            "aggregate_device_hours": 44.365,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-refit-s45",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-refit-s45"
+          ],
+          "description": "From scratch on the whole official train list (train + validation) of the split (804 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            45
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 11.14,
+            "aggregate_device_hours": 44.558,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-s42"
+          ],
+          "description": "From scratch on the train list without the validation cases of the split (724 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 9.549,
+            "aggregate_device_hours": 38.192,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-lr0.000375-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-lr0.000375-s43"
+          ],
+          "description": "From scratch on the train list without the validation cases of the split (724 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.000375,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 9.257,
+            "aggregate_device_hours": 37.024,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-s43"
+          ],
+          "description": "From scratch on the train list without the validation cases of the split (724 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 9.379,
+            "aggregate_device_hours": 37.515,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-e1000-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-e1000-s42"
+          ],
+          "description": "From scratch on the train list without the validation cases of the split (724 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 1000, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1000.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 18.705,
+            "aggregate_device_hours": 74.818,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-s44"
+          ],
+          "description": "From scratch on the train list without the validation cases of the split (724 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 9.262,
+            "aggregate_device_hours": 37.044,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-e1000-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-e1000-s43"
+          ],
+          "description": "From scratch on the train list without the validation cases of the split (724 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "CosineAnnealingLR T_max 1000, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1000.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 18.688,
+            "aggregate_device_hours": 74.751,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        },
+        {
+          "id": "train-isla-domain-lr0.000375-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-domain-lr0.000375-s42"
+          ],
+          "description": "From scratch on the train list without the validation cases of the split (724 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber (delta 1) per field, summed over velocity (wall-scaled V, 2 components), pressure (Cp) and nut (standardized by statistics of each member's own training cases).",
+              "weighting": "Equal field weights; every interior node of the case weighted equally."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.000375,
+                "schedule": "CosineAnnealingLR T_max 500, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one per GPU, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500.0
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 9.598,
+            "aggregate_device_hours": 38.391,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded",
+            "peak_device_memory_bytes": null,
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "case per GPU",
+              "warmup_cases": 0,
+              "software": "PyTorch 2.13.0+cu130, PhysicsNeMo (unified external-aero recipe), with per-block torch.compile"
+            }
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "globe-domain-s0-weights",
+        "component_ids": [
+          "globe-domain-s0"
+        ],
+        "sha256": "1a85eccafb5d7fd760faf3c4f0651c1dc58b79028e61613c58494c6d1ed8afe5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 7402), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7402); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s0-config",
+        "component_ids": [
+          "globe-domain-s0"
+        ],
+        "sha256": "203929e814d5babe2874f5febd9991ac61f0074b78ca515ff17b21ba4516985b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7402); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s1-weights",
+        "component_ids": [
+          "globe-domain-s1"
+        ],
+        "sha256": "4b9a0808f805ac434e8395a54f02920806a860d8b5cac6d1fa5cc76aa93915a3",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 7563), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7563); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s1-config",
+        "component_ids": [
+          "globe-domain-s1"
+        ],
+        "sha256": "8f4c9b546c4d2d041c735cd98ad5f4181b1f25ac17f7b3c6671eb7025ed295b0",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7563); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s2-weights",
+        "component_ids": [
+          "globe-domain-s2"
+        ],
+        "sha256": "95bfb21c9d3c488c0d9d6b0a946d590c1817c26412cf327ee1150638e5a367a4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 3778), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 3778); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s2-config",
+        "component_ids": [
+          "globe-domain-s2"
+        ],
+        "sha256": "b481e33207d86f059f755a8f902903416323322f45cc1ea86d90098e773d8f43",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 3778); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s3-weights",
+        "component_ids": [
+          "globe-domain-s3"
+        ],
+        "sha256": "d39e669cfc2fa30168f810e0f3ccde1dfebc4ee74b3a43abe57f4275ad0a7831",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 4012), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 4012); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s3-config",
+        "component_ids": [
+          "globe-domain-s3"
+        ],
+        "sha256": "ac4a19b4e4952d9217c54e92d08e84e6e0cf1d6331d7e3719690c1f2c0340021",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 4012); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "isla-domain-refit-s42-weights",
+        "component_ids": [
+          "isla-domain-refit-s42"
+        ],
+        "sha256": "a587592c8d5426e6cb16091805161f71dee39c6269acfb30bce4518ec82ecbe6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of a fixed schedule (refit on train + validation); the recipe was chosen as for the validated members."
+      },
+      {
+        "id": "isla-domain-refit-e1000-s42-weights",
+        "component_ids": [
+          "isla-domain-refit-e1000-s42"
+        ],
+        "sha256": "f221ba3a23d6737239d228daf84efe03a665ff59a0153842798e9c04c7a32523",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 1000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of a fixed schedule (refit on train + validation); the recipe was chosen as for the validated members."
+      },
+      {
+        "id": "isla-domain-refit-s43-weights",
+        "component_ids": [
+          "isla-domain-refit-s43"
+        ],
+        "sha256": "3cc78719c89e1f390236c4ad8bd827bf2d8b71233b02b1e6c4dc7831643f5535",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of a fixed schedule (refit on train + validation); the recipe was chosen as for the validated members."
+      },
+      {
+        "id": "isla-domain-refit-e1000-s43-weights",
+        "component_ids": [
+          "isla-domain-refit-e1000-s43"
+        ],
+        "sha256": "35460a129714179dfb180f62d3ba11e756d5ad64763c99b53320b3a1a84c5b38",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 1000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of a fixed schedule (refit on train + validation); the recipe was chosen as for the validated members."
+      },
+      {
+        "id": "isla-domain-refit-s44-weights",
+        "component_ids": [
+          "isla-domain-refit-s44"
+        ],
+        "sha256": "f329db8aef44a4aff37ffcea0ccf0ac64bfe95e7d12e03c67e1293ca7c2996c0",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of a fixed schedule (refit on train + validation); the recipe was chosen as for the validated members."
+      },
+      {
+        "id": "isla-domain-refit-s45-weights",
+        "component_ids": [
+          "isla-domain-refit-s45"
+        ],
+        "sha256": "9cc1b5919dce305c263f5cc2a546b822f731b27d60aea9792df4b474d40cdb4a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of a fixed schedule (refit on train + validation); the recipe was chosen as for the validated members."
+      },
+      {
+        "id": "isla-domain-s42-weights",
+        "component_ids": [
+          "isla-domain-s42"
+        ],
+        "sha256": "43ef20b98f8acfc10c1e73154731f5e24b6eccaca175e7a6be8133adc4e7a007",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint (epoch 500); which members join and the checkpoint were decided on this leaderboard's 80 validation cases, and parts of the recipe chosen in this work on the Full split's 80 held-out cases (see the record note of the ISLA + Potential-Flow Hybrid entry), all scored with the official evaluation code."
+      },
+      {
+        "id": "isla-domain-lr0.000375-s43-weights",
+        "component_ids": [
+          "isla-domain-lr0.000375-s43"
+        ],
+        "sha256": "2a27677d10b8358fdb4415f54bcc76bc6b878f071c034ad8a720c5590d84164a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint (epoch 500); which members join and the checkpoint were decided on this leaderboard's 80 validation cases, and parts of the recipe chosen in this work on the Full split's 80 held-out cases (see the record note of the ISLA + Potential-Flow Hybrid entry), all scored with the official evaluation code."
+      },
+      {
+        "id": "isla-domain-s43-weights",
+        "component_ids": [
+          "isla-domain-s43"
+        ],
+        "sha256": "c2dae4cbf336fd42d26ffea33dca74a4a41ef1cd1cfa912dd6bed253f65f70ea",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint (epoch 500); which members join and the checkpoint were decided on this leaderboard's 80 validation cases, and parts of the recipe chosen in this work on the Full split's 80 held-out cases (see the record note of the ISLA + Potential-Flow Hybrid entry), all scored with the official evaluation code."
+      },
+      {
+        "id": "isla-domain-e1000-s42-weights",
+        "component_ids": [
+          "isla-domain-e1000-s42"
+        ],
+        "sha256": "c0bfd092402293c5bd8dddfed86c996b7d019526dab91314e8b1927a1a9c12f6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 1000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint (epoch 1000); which members join and the checkpoint were decided on this leaderboard's 80 validation cases, and parts of the recipe chosen in this work on the Full split's 80 held-out cases (see the record note of the ISLA + Potential-Flow Hybrid entry), all scored with the official evaluation code."
+      },
+      {
+        "id": "isla-domain-s44-weights",
+        "component_ids": [
+          "isla-domain-s44"
+        ],
+        "sha256": "1705915d29dc603962a7906b71867a6c436cb625d0cb613d726d9d0c19663d11",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint (epoch 500); which members join and the checkpoint were decided on this leaderboard's 80 validation cases, and parts of the recipe chosen in this work on the Full split's 80 held-out cases (see the record note of the ISLA + Potential-Flow Hybrid entry), all scored with the official evaluation code."
+      },
+      {
+        "id": "isla-domain-e1000-s43-weights",
+        "component_ids": [
+          "isla-domain-e1000-s43"
+        ],
+        "sha256": "5c6ca0477ac98eab25e0377e48e1ff61856d27aaf2442b4b3ecf4f1d63597bb3",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 1000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint (epoch 1000); which members join and the checkpoint were decided on this leaderboard's 80 validation cases, and parts of the recipe chosen in this work on the Full split's 80 held-out cases (see the record note of the ISLA + Potential-Flow Hybrid entry), all scored with the official evaluation code."
+      },
+      {
+        "id": "isla-domain-lr0.000375-s42-weights",
+        "component_ids": [
+          "isla-domain-lr0.000375-s42"
+        ],
+        "sha256": "44cdaaff14211c1ccc10e32d58a9b58cfc40360d826b8e7bd2a11d4bf532dc75",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (weights and constructor arguments; epoch 500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint (epoch 500); which members join and the checkpoint were decided on this leaderboard's 80 validation cases, and parts of the recipe chosen in this work on the Full split's 80 held-out cases (see the record note of the ISLA + Potential-Flow Hybrid entry), all scored with the official evaluation code."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "Nodes of 4 NVIDIA GB300 GPUs. GLOBE: each member's inference on one GPU of a node, the 3 idle GPUs counted in the device time. ISLA: one prediction job on a 4-GPU node, one process per GPU, device time = per-case busy device time only (idle devices not counted). Averaging of the family entries on a CPU node.",
+      "max_concurrent_device_count": 4,
+      "case_count": 196,
+      "campaign_wall_time_seconds": 3969.212761001145,
+      "aggregate_device_time_seconds": 14841.881363687833,
+      "includes_preprocessing": true,
+      "includes_mapping": false,
+      "measurement_notes": "The mixed campaign: the two family campaigns one after another, then the averaging of the two family entries on a CPU node (host wall time, file reads and writes included). The GLOBE members' panel-method solution is computed for each case inside the measured inference time. The ISLA + Potential-Flow Hybrid family was not timed in the complete-case protocol, so the mix reports its timing as legacy_reported. Per family: GLOBE: 4 members, each on one GPU of a 4-GPU node (the 3 idle GPUs counted), in the complete-case protocol: per case from the meshes in host memory to native-order velocity and pressure back in host memory (the panel-method solution's computation included), device synchronized, after one untimed warm-up case; file reads and writes outside; member campaigns summed, plus the family averaging. ISLA: 13 members in one prediction job on a 4-GPU node; device time per case: the input pipeline (read, transforms, the potential-flow input) and each checkpoint's forward pass, CUDA-synchronized, file writing excluded; wall time from the prediction job's accounting; the family averaging excluded.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "legacy_reported",
+      "hardware_identity_basis": "machine_recorded",
+      "execution": {
+        "precision": "tf32",
+        "batch_size": 1,
+        "batch_unit": "query chunk of one case",
+        "warmup_cases": 1,
+        "software": "A weighted mean of the PhysicsNeMo GLOBE + Potential-Flow Hybrid and ISLA + Potential-Flow Hybrid entries for this leaderboard (physicsnemo-globe-potential-flow-hybrid-airfrans-aoa-extrapolation-v1, physicsnemo-isla-potential-flow-hybrid-airfrans-aoa-extrapolation-v1); each family's training and inference software is as its own entry states. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: PyTorch 2.13.0+cu130, NumPy; family averaging: Python 3.12, NumPy.",
+        "notes": "GLOBE: native nodes in native order in chunks of 32768 (a prediction depends only on the boundary and its own node, so chunking is exact). ISLA: every native node of a case in one forward pass. Every member predicts every native node; each family entry combines its members per node, then the mix combines the family entries per node (ensemble.combination)."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 3969.212761001145,
+          "aggregate_device_time_seconds": 14841.881363687833
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "",
+  "submitted_at": "2026-12-02",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/physicsnemo-ensemble-potential-flow-hybrid-airfrans-aoa-extrapolation-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "0083f83a74814525dcb71caad34e7846865153fb23c8d42b2e61792a266ad6e5"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "51c44f87ee868311048ea0946b7551175975f52a0a2723ef58ec25951c7559f1"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "b7683a1ffcee516ec746f8e950da38c30a5bbd826dd3bc553cd461644099db60",
+    "case_count": 196
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.034275081873878,
+    "flow_domain_velocity_physical_rel_l2": 0.14405449195190598,
+    "flow_domain_velocity_rel_l1": 0.704710464330052,
+    "flow_domain_pressure_rel_l2": 4.245444511439514,
+    "flow_domain_pressure_physical_rel_l2": 1.3107376408722504,
+    "flow_domain_pressure_rel_l1": 2.763769160033307,
+    "surface_pressure_rel_l2": 2.0166190409826075,
+    "surface_pressure_equal_entity_rel_l2": 5.417345264907409,
+    "surface_pressure_rel_l1": 1.2737863812202617,
+    "surface_wall_shear_rel_l2": 2.2024672065592603,
+    "surface_wall_shear_equal_entity_rel_l2": 3.2053333906702397,
+    "surface_wall_shear_rel_l1": 1.5527380630083578,
+    "cd_r2": 0.8322222656347957,
+    "cl_r2": 0.9998372855885418,
+    "c_drag_mae": 0.0007318753441427076,
+    "c_lift_mae": 0.005369872875000337,
+    "velocity_profile_r2": 0.9975702830126061,
+    "overall_score": 90.17997107815825,
+    "field_score": 85.51801432487149,
+    "force_score": 89.92682736162942,
+    "diagnostic_score": 99.7570283012606
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 196,
+    "case_set_id": "aoa_extrapolation",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields.",
+  "approval": {
+    "status": "approved",
+    "approved_by": "Emanuele Tamburini",
+    "approved_at": "2026-12-05",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/311",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "f235ab5782560412def0d59628dd138a3df93b9d53ee2a6cf8403e04e1bb9253"
+    }
+  }
+}
