@@ -1,0 +1,197 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "carbench-pointnet-large-drivaernetplusplus-v1",
+  "dataset_id": "drivaernetplusplus",
+  "split_id": "official_test",
+  "scoring_support_release_id": "drivaernetplusplus-native-pressure-support-v1",
+  "scoring_support_manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "fixed 10,000-point subsample of native surface points",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 10000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Per-design native point counts of the 5,819 training designs were not tabulated. Each training sample is 10,000 of a design's roughly 360,000-550,000 native points (about 2-3%)."
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random native surface points (seed value not recorded)",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "reference pressure p at the sampled native points",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 10000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Per-design native point counts of the 5,819 training designs were not tabulated. Each training sample is 10,000 of a design's roughly 360,000-550,000 native points (about 2-3%)."
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random native surface points (seed value not recorded)",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "volume_supervision": {
+      "used": false
+    }
+  },
+  "inference": {
+    "geometry_dependency": "surface_geometry",
+    "surface_input": {
+      "used": true,
+      "case_record_id": "surface-native-input",
+      "representation": "every native surface point in disjoint 10,000-point passes",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 362900,
+            "median": 444954.5,
+            "maximum": 547646
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 362900,
+              "median": 444954.5,
+              "maximum": 547646
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-native-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "pressure at every native surface point",
+          "entity_counts": [
+            {
+              "entity": "points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 362900,
+                "median": 444954.5,
+                "maximum": 547646
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "points",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 362900,
+                  "median": 444954.5,
+                  "maximum": 547646
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "points",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 10000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "drivaernetplusplus-surface-native-points-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions are written in native PointData order; no interpolation.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "215fdeffd26f13756c277d8bf7ee154f286764fdfac433b937d2b5bdc6d421ec",
+    "case_count": 1154
+  },
+  "notes": "Every native point is a direct model query exactly once; predictions are written in native PointData order with no interpolation."
+}
