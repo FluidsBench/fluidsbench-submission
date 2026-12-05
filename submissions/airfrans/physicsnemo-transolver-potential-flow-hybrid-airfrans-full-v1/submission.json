@@ -1,0 +1,750 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-transolver-potential-flow-hybrid-airfrans-full-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-transolver-potential-flow-hybrid-airfrans-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "Transolver + Potential-Flow Hybrid",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
+  "parameter_count_millions": 26.897193,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Transolver ensemble of 3 members for AirfRANS full, trained from scratch on the official full train list (720 cases after holding out 80 validation cases). The model inputs are the base inputs (node coordinates, wall distance and direction, case-name freestream) and each case's inviscid (potential-flow) panel-method solution (velocity, pressure coefficient, lift coefficient), computed by our own solver from the airfoil shape and angle of attack alone, in training and at inference. Validation cases: fixed lists (full and scarce share 80 cases drawn from full_train minus scarce_train; aoa_extrapolation holds out 80 of aoa_train), used for every choice made in this work (recipe, checkpoint, member set and combination). Provenance: the released PhysicsNeMo Transolver model, trained by a training script for AirfRANS that trains and predicts on every native node; every setting (width, depth, inputs, near-wall target, loss weights, schedule shape, ensemble) was selected on 80 validation cases held out of the official train list; every member then trained for this leaderboard's common step count (144,000 optimizer steps). Inference draws no random numbers; each member's prediction ran with the Python, NumPy and torch global seeds set to its training seed. The recipe and member set are those of the Transolver entry on this leaderboard, with the panel-method inputs added.",
+    "architecture": {
+      "description": "Ensemble of 3 Transolver models (the released physicsnemo Transolver, unmodified: physics-attention transformer over soft slices of the node set; sizes 12 layers x 256). Every member predicts velocity and pressure at every native node in one forward pass, from base inputs (geometry and the case-name freestream) and the case's inviscid panel-method solution at every node. It is an input only; the outputs are not corrections to it. 2 members predict the wall-scaled velocity (exactly zero at the wall) and 1 predicts U directly; the ensemble's velocity is the near-wall group's mean at the wall, moving to the direct group's mean away from it (w = d/(d + 1e-3 m)); its pressure is the mean of all members.",
+      "total_parameter_count": 26897193,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 26897193,
+      "components": [
+        {
+          "id": "transolver-domain-s30",
+          "family": "Transolver",
+          "role": "Member s30 of the 3-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.333333.",
+          "description": "Transolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 30. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 800 epochs on the split's 720 training cases; last checkpoint (epoch 800).",
+          "parameter_count": 8965731
+        },
+        {
+          "id": "transolver-domain-s31",
+          "family": "Transolver",
+          "role": "Member s31 of the 3-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.333333.",
+          "description": "Transolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 31. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 800 epochs on the split's 720 training cases; last checkpoint (epoch 800).",
+          "parameter_count": 8965731
+        },
+        {
+          "id": "transolver-domain-direct-s30",
+          "family": "Transolver",
+          "role": "Member direct-s30 of the 3-model ensemble, in the far-field velocity group of the wall-distance blend; pressure weight 0.333333.",
+          "description": "Transolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 30. Inputs: base inputs and the panel-method solution. Predicts U/|U_inf| directly (no near-wall factor), and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 800 epochs on the split's 720 training cases; last checkpoint (epoch 800).",
+          "parameter_count": 8965731
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "transolver-amp",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "amp",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-ansatz",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31"
+          ],
+          "name": "ansatz",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-delta",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "delta",
+          "value": 0.0001,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-features",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "features",
+          "value": "base inputs and the panel-method solution",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-mlp-ratio",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "mlp_ratio",
+          "value": 4,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-model",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "model",
+          "value": "transolver",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-n-head",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "n_head",
+          "value": 8,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-n-hidden",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "n_hidden",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-n-layers",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "n_layers",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-slice-num",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "slice_num",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-domain-direct-s30-ansatz",
+          "component_ids": [
+            "transolver-domain-direct-s30"
+          ],
+          "name": "ansatz",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "ensemble-member-count",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "ensemble.member_count",
+          "value": 3,
+          "description": "Distinct trained models whose predictions are combined."
+        },
+        {
+          "id": "ensemble-pressure-weights",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "ensemble.weights",
+          "value": "{\"transolver-domain-s30\": 0.333333333333, \"transolver-domain-s31\": 0.333333333333, \"transolver-domain-direct-s30\": 0.333333333333}",
+          "description": "Weight of each member in the pressure mean (and, within its velocity group, in the velocity mean), normalized to sum 1."
+        },
+        {
+          "id": "ensemble-combination",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "ensemble.combination",
+          "value": "wall_distance_blend",
+          "description": "Velocity (1 - w) U_near + w U_far with w = d / (d + far_delta), d the release's wall distance of the node, U_near and U_far the weighted means of the near-wall and far-field groups; pressure the weighted mean of every member. Float64, after each member's complete-split inference."
+        },
+        {
+          "id": "ensemble-far-delta",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "ensemble.far_delta",
+          "value": "0.001 m",
+          "description": "Blend length of the wall-distance blend."
+        },
+        {
+          "id": "ensemble-far-members",
+          "component_ids": [
+            "transolver-domain-direct-s30"
+          ],
+          "name": "ensemble.far_members",
+          "value": "[\"transolver-domain-direct-s30\"]",
+          "description": "Members of the far-field velocity group; the others form the near-wall group."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "transolver-x-y",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of every native internal node (the query points)."
+        },
+        {
+          "id": "transolver-wall-distance-d",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "wall distance d",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "The release's geometric wall distance of the node (-implicit_distance, clipped at 0); also used in the output map U = |U_inf| s(d) V."
+        },
+        {
+          "id": "transolver-log-wall-distance",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "log wall distance",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "(log10(d + 1e-6) + 3) / 3."
+        },
+        {
+          "id": "transolver-nearest-wall-direction",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "nearest-wall direction",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Unit vector from the nearest airfoil point to the node (the published airfoil normal on the wall)."
+        },
+        {
+          "id": "transolver-cos-aoa-sin-aoa",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "cos aoa, sin aoa",
+          "domain": "global",
+          "component_count": 2,
+          "description": "Angle of attack from the case name."
+        },
+        {
+          "id": "transolver-u-inf",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "|U_inf|",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Inlet speed from the case name, standardized with the training cases' mean and std."
+        },
+        {
+          "id": "transolver-panel-method-velocity",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "panel-method velocity",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Inviscid panel-method velocity at the node, relative to |U_inf| (within one panel length of the wall the surface tangential velocity, blended into the field value over the next two), computed by our own solver (a 2-D source-and-vortex panel method with the Kutta condition at the trailing edge) from the case's airfoil shape and angle of attack alone, in training and at inference. The panel-method solution is computed for each case inside the measured inference time."
+        },
+        {
+          "id": "transolver-panel-method-pressure-coefficient",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "panel-method pressure coefficient",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Inviscid panel-method pressure coefficient at the node, clipped at -8."
+        },
+        {
+          "id": "transolver-panel-method-lift-coefficient",
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "name": "panel-method lift coefficient",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Inviscid panel-method lift coefficient of the case's airfoil at its angle of attack."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Combined from the 3 members' predictions at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Combined from the 3 members' predictions at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-domain-s30",
+            "transolver-domain-s31",
+            "transolver-domain-direct-s30"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Inlet speed and the targets (V or U/|U_inf|, and Cp) standardized with means and standard deviations fitted on the split's training cases only.",
+      "preprocessing": "2-D restriction of the release's meshes; per-node geometric features (wall distance, nearest-wall direction) and the inviscid panel-method solution from the meshes and the case name. The panel-method solution is computed for each case inside the measured inference time.",
+      "sampling": "Every native node of every training case each step; inference on every native node."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-transolver-domain-s30",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-domain-s30"
+          ],
+          "description": "From scratch (random initialization, seed 30) on the split's 720 training cases (official full train list minus the 80 held-out validation cases), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.0003, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 800.0,
+              "optimizer_steps": 144000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            30
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB200",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 15.253,
+            "aggregate_device_hours": 61.011,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-transolver-domain-s31",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-domain-s31"
+          ],
+          "description": "From scratch (random initialization, seed 31) on the split's 720 training cases (official full train list minus the 80 held-out validation cases), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.0003, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 800.0,
+              "optimizer_steps": 144000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            31
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB200",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 15.264,
+            "aggregate_device_hours": 61.052,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-transolver-domain-direct-s30",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-domain-direct-s30"
+          ],
+          "description": "From scratch (random initialization, seed 30) on the split's 720 training cases (official full train list minus the 80 held-out validation cases), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, velocity predicted directly, airfoil-node pressure weight 1.0, learning rate 0.0003, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 800.0,
+              "optimizer_steps": 144000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            30
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs, then one node of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 15.195,
+            "aggregate_device_hours": 60.777,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "transolver-domain-s30-weights",
+        "component_ids": [
+          "transolver-domain-s30"
+        ],
+        "sha256": "505a9b04c6c68cf83ccc62e6992fece9aea3897f9b660468f66c3bc859bff59e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 800), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      },
+      {
+        "id": "transolver-domain-s30-config",
+        "component_ids": [
+          "transolver-domain-s30"
+        ],
+        "sha256": "3224e246613b986ee264eb9cc8783f18b86a972eb74edbdcade6fd8b0278b096",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      },
+      {
+        "id": "transolver-domain-norm-stats",
+        "component_ids": [
+          "transolver-domain-s30",
+          "transolver-domain-s31"
+        ],
+        "sha256": "39d6bbe2060bb0f2bf3dbba5e3abf0bc6586974ebc97cd618052e6a40c45600f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics, read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      },
+      {
+        "id": "transolver-domain-s31-weights",
+        "component_ids": [
+          "transolver-domain-s31"
+        ],
+        "sha256": "08a6a3b98cd7f1546db1f1ae9513f99d30533b94a357ef72ea86760db7b75799",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 800), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      },
+      {
+        "id": "transolver-domain-s31-config",
+        "component_ids": [
+          "transolver-domain-s31"
+        ],
+        "sha256": "68e4a6ffbc84fb609e75ce50a6df5a34c56020070f37b570165b97a6c8eb5ae2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      },
+      {
+        "id": "transolver-domain-direct-s30-weights",
+        "component_ids": [
+          "transolver-domain-direct-s30"
+        ],
+        "sha256": "178a14f6b1ecd115d3395784a2c5af2f81417a1b6ab5b568eb4b655fe17039df",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 800), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      },
+      {
+        "id": "transolver-domain-direct-s30-config",
+        "component_ids": [
+          "transolver-domain-direct-s30"
+        ],
+        "sha256": "9e11dc515b0be8ee96188f3c2e1dcf0bbe092204582121f2db2ababd6e15e0da",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      },
+      {
+        "id": "transolver-domain-direct-norm-stats",
+        "component_ids": [
+          "transolver-domain-direct-s30"
+        ],
+        "sha256": "61e5ea2d760d9b390ec24d465620607bfe354967c9bbafca3c66495044fcd89b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program.",
+        "role": "Training-set normalization statistics, read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 800). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (held out of the official train list); the training length is this leaderboard's common step count (144,000 optimizer steps)."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 node x 4 NVIDIA GB300; each member's inference used one GPU, the other three idle (counted); averaging on a CPU node",
+      "max_concurrent_device_count": 4,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 515.7639619450638,
+      "aggregate_device_time_seconds": 2038.296880360227,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Each member's inference program ran the split's cases one after another in one process on one device, after one untimed warm-up case. Per case the timer starts with the case's meshes in host memory and stops when the complete native-order velocity and pressure are back in host memory with the device synchronized: input building (the panel-method solution included), transfers, every forward pass and decoding are inside, file reads and writes outside. A member's wall time is the sum of its cases' intervals; its device time counts every device its job held, idle ones included. The 3 member campaigns count as run one after another; the campaign adds the averaging's wall time (on the host, file reads and writes included) and the devices it held.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "machine_recorded",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "case (every native node in one forward pass)",
+        "warmup_cases": 1,
+        "software": "PhysicsNeMo models trained with a training script for AirfRANS. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.13.16, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.3.0a0, NumPy 2.4.6, PyVista 0.49.2; member averaging: Python 3.12.13, NumPy 2.5.2.",
+        "notes": "3 Transolver members: every native node of a case in one forward pass, the point set the model trained on, so there is no chunking. Every member predicts every native node; the ensemble entry combines them per node afterwards (ensemble.combination)."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 515.7639619450638,
+          "aggregate_device_time_seconds": 2038.296880360227
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2402.02366",
+  "submitted_at": "2026-11-30",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/physicsnemo-transolver-potential-flow-hybrid-airfrans-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "1af500754f3f2e5c313e2b12fad342e278b30a60fb128a90171b2471c64867a2"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "3a5516274fad2725ab2415d736d507b57dcd28c8abf89c5b113c75f2aad0d4bc"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "767ab1af2d1ffd143d7f1b106947176a7c0941006dcb0d41aeec4c929a7e7412",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.4078265510087561,
+    "flow_domain_velocity_physical_rel_l2": 0.2270810228321705,
+    "flow_domain_velocity_rel_l1": 0.3737193560229893,
+    "flow_domain_pressure_rel_l2": 0.7739032462052505,
+    "flow_domain_pressure_physical_rel_l2": 4.077212037912987,
+    "flow_domain_pressure_rel_l1": 0.8572379602876532,
+    "surface_pressure_rel_l2": 0.6827901292916557,
+    "surface_pressure_equal_entity_rel_l2": 0.5935360532726817,
+    "surface_pressure_rel_l1": 0.7362705852126668,
+    "surface_wall_shear_rel_l2": 1.3888050463487316,
+    "surface_wall_shear_equal_entity_rel_l2": 1.4754941177918193,
+    "surface_wall_shear_rel_l1": 1.484162316920819,
+    "cd_r2": 0.9868814922350194,
+    "cl_r2": 0.9998944220442307,
+    "c_drag_mae": 0.00031769345210029375,
+    "c_lift_mae": 0.0026937760489114298,
+    "velocity_profile_r2": 0.9990382166405591,
+    "overall_score": 97.37521068128444,
+    "field_score": 95.19417732260573,
+    "force_score": 99.2086664158704,
+    "diagnostic_score": 99.90382166405591
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields.",
+  "approval": {
+    "status": "approved",
+    "approved_by": "Emanuele Tamburini",
+    "approved_at": "2026-12-05",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/316",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "24246d9f93b6424185795cf7a79675b06fbce3a37bd28feeed334a896bc7a9ca"
+    }
+  }
+}
