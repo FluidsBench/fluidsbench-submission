@@ -1,0 +1,752 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "ahmedml-transolver-mtl-ens4-full-v1",
+  "result_revision": {
+    "series_id": "ahmedml-transolver-mtl-ens4-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "Panel-prior FiLM multi-task Transolver ensemble (4 members) + force correction",
+  "model_type": "Transformer",
+  "model_types": [
+    "Transformer",
+    "Neural operator",
+    "Ensemble",
+    "Physics-guided",
+    "Ridge regression"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record for an equal-weight mean of four independently trained FiLM-conditioned Transolver-style multi-task networks (seeds 0-3) with a 3D potential-flow (source-panel) prior as input, followed by a per-case force correction of the surface pressure. Parameter counts are exact sums of numel() over each member's model.parameters(). Each checkpoint also stores five Kendall uncertainty log-variances (20 scalars over the four files); they weight the training loss only, are not part of the network and are not used at inference, so they are excluded from the parameter counts. All model selection and ablations used only AhmedML cases that are in no official test set of any split (184-case dev pool: dev_train 150 / dev_val 34); no official test case influenced the configuration. The four final members were trained once each on the 400 full_train cases with the frozen configuration, and the entry was evaluated once. The backbone replaces the trunk of the series ahmedml-panel-mtl-ens4 (same inputs, heads, prior, loss and no-slip ansatz); it and the correction weights were selected on dev-pool cases only (dev gate: ensemble dev score 81.98 vs 75.92 for the MLP ensemble), and the same configuration is used unchanged on every split. The entry includes the force correction described under architecture; its blend weights were fixed by a rule written before any corrected result, using dev-pool cases only.",
+    "architecture": {
+      "description": "Equal-weight ensemble of four FiLM-conditioned Transolver-style multi-task networks (Physics-Attention after Wu et al., ICML 2024). Each member predicts at every native volume and surface cell centre of a case, in native order; mesh connectivity is not used. Trunk: Linear(12->256), then 4 pre-norm blocks h = h + PA(LN(h)); h = h + Linear_b2(GELU((1+gamma_b)*Linear_b1(LN(h)) + beta_b)); final LayerNorm. gamma_b, beta_b come from a FiLM MLP on the 8 standardised geometry parameters (8->128->128->2*256*4, last layer zero-initialised). Physics-Attention PA (8 heads x 32 dims, 64 slices per head): each point gets a soft slice assignment softmax(Linear(x_proj(h))/temperature); the slice tokens of a case are the assignment-weighted means of f_proj(h) over a context set of that case's points; the 64 tokens of each head attend to each other (single-head scaled dot-product, q/k/v 32->32); every point reads the tokens back with its own assignment, then Linear(256->256). Tokens depend only on the case, so all native cells of a case are predicted with the same tokens. Context: in training the case's sampled uniform volume rows and its sampled surface rows of the batch; at inference a fixed-seed (20261203) sample of 6,554 native volume cells and 2,048 native surface cells of the case. Heads as in the series' MLP: nut head first (auxiliary log1p(nut/1e-6), never submitted); U (3), p (1) and wall-shear (3) heads 256(+1)->128->64->out read [trunk, predicted nut]; surface pressure is the same p head at the surface cell (d = 0). Hard no-slip ansatz U = h(d)*N, h(d) = d/(d+1e-4 m). Outputs are de-standardised and averaged per cell with equal weights. Exact parameter count per member 1,791,912; total with the force ridges 7,167,738, all trained by the submitter. Force correction: log Cd ridge: polynomial degree 2 in the 8 standardised geometry parameters (45 coefficients), alpha 0.001; Cl ridge: polynomial degree 2 in the 8 standardised geometry parameters (45 coefficients), alpha 0.0316; ridges fitted on the 400 full_train cases' published force coefficients. Per case, Cd target = 0.5*Cd_ridge + 0.5*Cd_ens, Cl target = 0.5*Cl_ridge + 0.5*Cl_ens; the surface pressure is changed by dp = a*nx + b*nz (unit normal components; the area-weighted minimum-norm change), with (a, b) solved exactly so the integrated Cd and Cl equal the targets. Area vectors come from the public cell areas and the input normals. Wall shear and volume fields are unchanged.",
+      "total_parameter_count": 7167738,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 7167738,
+      "components": [
+        {
+          "id": "member-tr-s0",
+          "family": "FiLM-conditioned Transolver (Physics-Attention) multi-task network",
+          "role": "Ensemble member 1 of 4 (weight 1/4): surface pressure and wall shear at every native surface cell, velocity and pressure at every native volume cell; auxiliary nut head.",
+          "description": "Width 256, 4 pre-norm blocks (Physics-Attention with 8 heads x 32 dims and 64 slices per head, then a FiLM-modulated GELU MLP); FiLM MLP 8->128->128->2048; heads 256(+1)->128->64->out for nut, U, p and wall shear, with the U, p and wall-shear heads reading [trunk, predicted nut]. Training seed 0.",
+          "parameter_count": 1791912
+        },
+        {
+          "id": "member-tr-s1",
+          "family": "FiLM-conditioned Transolver (Physics-Attention) multi-task network",
+          "role": "Ensemble member 2 of 4 (weight 1/4): surface pressure and wall shear at every native surface cell, velocity and pressure at every native volume cell; auxiliary nut head.",
+          "description": "Same architecture and configuration as member-tr-s0; training seed 1.",
+          "parameter_count": 1791912
+        },
+        {
+          "id": "member-tr-s2",
+          "family": "FiLM-conditioned Transolver (Physics-Attention) multi-task network",
+          "role": "Ensemble member 3 of 4 (weight 1/4): surface pressure and wall shear at every native surface cell, velocity and pressure at every native volume cell; auxiliary nut head.",
+          "description": "Same architecture and configuration as member-tr-s0; training seed 2.",
+          "parameter_count": 1791912
+        },
+        {
+          "id": "member-tr-s3",
+          "family": "FiLM-conditioned Transolver (Physics-Attention) multi-task network",
+          "role": "Ensemble member 4 of 4 (weight 1/4): surface pressure and wall shear at every native surface cell, velocity and pressure at every native volume cell; auxiliary nut head.",
+          "description": "Same architecture and configuration as member-tr-s0; training seed 3.",
+          "parameter_count": 1791912
+        },
+        {
+          "id": "force-ridge",
+          "family": "Polynomial ridge regression",
+          "role": "Per-case force targets for the surface-pressure correction (Cd and Cl).",
+          "description": "log Cd ridge: polynomial degree 2 in the 8 standardised geometry parameters (45 coefficients), alpha 0.001; Cl ridge: polynomial degree 2 in the 8 standardised geometry parameters (45 coefficients), alpha 0.0316. Degree and alpha chosen by 5-fold cross-validation on the full_train cases only (seed 0).",
+          "parameter_count": 90
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "ensemble-aggregation",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Ensemble aggregation",
+          "value": "equal-weight mean of 4 members",
+          "description": "Surface pressure, wall shear, velocity and pressure averaged per native cell over the four members."
+        },
+        {
+          "id": "trunk-width",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Trunk width",
+          "value": 256,
+          "description": "Hidden width of every trunk layer."
+        },
+        {
+          "id": "trunk-blocks",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Trunk blocks",
+          "value": 4,
+          "description": "Pre-norm blocks: Physics-Attention, then a FiLM-modulated GELU MLP, each with a residual connection."
+        },
+        {
+          "id": "pa-heads",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Physics-Attention heads x head dim",
+          "value": "8 x 32",
+          "description": "Per block."
+        },
+        {
+          "id": "pa-slices",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Physics-Attention slices per head",
+          "value": 64,
+          "description": "Slice tokens per head and case."
+        },
+        {
+          "id": "pa-context",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Token context per case",
+          "value": "training: 8,192 volume rows (uniform ones) + 2,048 surface rows; inference: 6,554 volume + 2,048 surface cells, seed 20261203",
+          "description": "Points from which the slice tokens of a case are built."
+        },
+        {
+          "id": "grad-clip",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Gradient clipping (global norm)",
+          "value": 1.0,
+          "description": "Applied every step."
+        },
+        {
+          "id": "film-conditioning",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "FiLM network",
+          "value": "8->128->128->2048, zero-initialised output",
+          "description": "Per-case scale (1+gamma) and shift (beta) for the first linear layer of every block; starts at the identity modulation."
+        },
+        {
+          "id": "heads",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Output heads",
+          "value": "nut first; U, p and wall shear conditioned on predicted nut",
+          "description": "Four 256->128->64->out ReLU heads; the U, p and wall-shear heads take [trunk features, predicted nut] (257 inputs) without gradient detach. Surface pressure uses the volume p head."
+        },
+        {
+          "id": "no-slip-delta",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "No-slip length scale delta (m)",
+          "value": 0.0001,
+          "description": "U = d/(d+delta) * N; velocity is exactly zero on the wall. The first cell centre is about 4e-4 m off the wall."
+        },
+        {
+          "id": "task-weighting",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Multi-task loss weighting",
+          "value": "Kendall uncertainty weighting over (U, p, nut, surface p, wall shear)",
+          "description": "Five learned log-variances; training only."
+        },
+        {
+          "id": "optimizer-steps",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Optimizer steps",
+          "value": 20000,
+          "description": "Fixed schedule; last step kept."
+        },
+        {
+          "id": "batch-cases",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Cases per step",
+          "value": 8,
+          "description": "Each step samples 8 training cases (without replacement)."
+        },
+        {
+          "id": "batch-volume",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Volume batch (cells)",
+          "value": 65536,
+          "description": "8,192 volume cells per case per optimizer step."
+        },
+        {
+          "id": "batch-surface",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Surface batch (cells)",
+          "value": 16384,
+          "description": "2,048 surface cells per case per optimizer step."
+        },
+        {
+          "id": "learning-rate",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Peak learning rate",
+          "value": 0.001,
+          "description": "AdamW with OneCycle schedule."
+        },
+        {
+          "id": "weight-decay",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "AdamW weight decay",
+          "value": 0.01,
+          "description": "On network parameters; 0 on the loss log-variances."
+        },
+        {
+          "id": "panel-count",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Prior source panels",
+          "value": 6000,
+          "description": "Triangles of the decimated body surface used by the potential-flow prior."
+        },
+        {
+          "id": "force-blend",
+          "component_ids": [
+            "force-ridge"
+          ],
+          "name": "Force blend weights (w_d, w_l)",
+          "value": "0.5, 0.5",
+          "description": "Chosen on dev-pool cases only (dev_train 150 / dev_val 34) by a rule written before the result; w_l = 0 below Full, where the Cl ridge degrades with fewer training cases."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "cell-coordinates",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "x, y, z",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Cell-centre coordinates (m) in the dataset frame, standardised; the same features at surface cell centres."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Distance to the body d",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Distance from the cell centre to the body surface (exact vtkImplicitPolyDataDistance on the triangulated native boundary where the KD-tree distance to surface cell centres is below 2 cm, that KD-tree distance elsewhere); 0 at surface cells; standardised."
+        },
+        {
+          "id": "log-wall-distance",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "log10(d + 1e-6)",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Log distance to resolve the near-wall layer, standardised."
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Nearest-wall normal",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Unit normal (into the fluid, from polygon winding: -A_outward/|A|) of the nearest native surface cell; at surface cells their own normal; not standardised."
+        },
+        {
+          "id": "panel-velocity",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Inviscid velocity u_inv/U_inf",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Potential-flow velocity at the point from the 3D source-panel solution of the body with its ground image (geometry only; see preprocessing), bounded to |u_inv| <= 1.8; standardised."
+        },
+        {
+          "id": "panel-pressure",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Inviscid pressure coefficient 1 - |u_inv|^2",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Bernoulli pressure of the same panel solution, bounded below at -2; standardised."
+        },
+        {
+          "id": "surface-cell-features",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "Surface cell point features",
+          "domain": "surface",
+          "component_count": 12,
+          "description": "The same 12 point features evaluated at each native surface cell centre: x, y, z, d = 0, log10(1e-6), the cell's own unit normal, and the panel-prior velocity and pressure."
+        },
+        {
+          "id": "geometry-parameters",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "name": "AhmedML geometry parameters",
+          "domain": "case",
+          "component_count": 8,
+          "description": "The 8 values of geo_parameters_N.csv (body length, height, width, front-arc diameter, slant length, slant height, slant surface length, slant angle). FiLM input, standardised over the training cases."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.pMean",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3",
+            "force-ridge"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Pressure at every native surface cell centre: the four-member mean of the p head at the surface cell (d = 0), plus the per-case force correction dp = a*nx + b*nz that makes the integrated Cd and Cl equal the ridge-blended targets."
+        },
+        {
+          "field_id": "surface-native.wallShearStressMean",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "production": "direct_model_output",
+          "description": "Wall shear stress (3 Cartesian components) at every native surface cell centre: each member's wall-shear head, de-standardised, averaged over the four members."
+        },
+        {
+          "field_id": "flow-domain-native.UMean",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity at every native volume cell centre: each member's U head output N, de-standardised and multiplied by h(d) (hard no-slip), averaged over the four members."
+        },
+        {
+          "field_id": "flow-domain-native.pMean",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "production": "direct_model_output",
+          "description": "Pressure at every native volume cell centre: each member's p head, de-standardised, averaged over the four members."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Targets: N = U/h(d) with h(d) = d/(d+1e-4 m), p as stored (dataset units, no reference subtracted), log1p(nut/1e-6), surface p and wall shear as stored. Point inputs and targets are standardised with the mean and standard deviation over the training rows of the 400 full_train cases (normals unscaled; surface p uses the volume-p statistics because one p head serves both). Geometry parameters are standardised over the training cases (a standard deviation below 1e-6 is set to 1). Statistics come from training data only and are stored in each checkpoint. At inference each member's outputs are de-standardised, U = h(d)*N, and the four members are averaged per cell.",
+      "preprocessing": "Two deterministic geometry-only steps run once per case (training and test alike) and are cached. (1) Mesh features (prep_case.py): reads boundary_N.vtp and volume_N.vtu (geometry arrays only for test cases: no field array is loaded), cell centres, Newell area vectors and unit normals of surface cells, distance to the body and the nearest surface cell's normal for every volume cell; geometry parameters from geo_parameters_N.csv. For training cases the same read also stores the fields at the sampled rows. (2) Potential-flow prior (panel3d.py): the native boundary is decimated (vtkQuadricClustering then vtkQuadricDecimation) to about 6,000 triangles; a constant-strength source panel method with a mirror image in the ground plane z = 0 and unit freestream (1, 0, 0) is solved for the source strengths. Features (inviscid velocity and 1 - |u|^2, bounded) are evaluated from those strengths at every point on the GPU inside training and inference; points closer than h0 = sqrt(mean panel area) to the wall are first lifted along the nearest-wall normal to height h0. No mapping, interpolation or remeshing: predictions are made at the native cell centres in native order.",
+      "sampling": "Training: a fixed random subset per training case is cached (400,000 uniformly sampled volume cells, 100,000 near-wall volume cells with d < 0.01 m, 300,000 surface cells; the case caches were shuffled once with a per-case seed). Every optimizer step draws 8 of the training cases without replacement and, per drawn case, 8,192 volume rows and 2,048 surface rows uniformly with replacement from that case's cached rows (65,536 volume + 16,384 surface rows per step); the drawn uniform volume rows and all drawn surface rows of a case form its Physics-Attention context. Resampled every step with the member's seed. Inference: no sampling; every native cell is predicted."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "final-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-tr-s0",
+            "member-tr-s1",
+            "member-tr-s2",
+            "member-tr-s3"
+          ],
+          "description": "From-scratch training of each member on all 400 official full_train cases: one run per member (seeds 0-3; four members trained concurrently on one GPU, two at a time on Full) with the frozen configuration (mtl_ahmed.py). No validation set, monitoring or early stopping; each checkpoint is the last step. Slurm jobs 608384 (member-tr-s0), 608384 (member-tr-s1), 608385 (member-tr-s2), 608385 (member-tr-s3).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Five standardised mean-squared-error terms over the batch: L_U over the 3 components of N at volume rows; L_p over volume p; L_nut over log1p(nut/1e-6) (auxiliary task, never submitted); L_ps over surface p; L_tau over the 3 wall-shear components at surface rows.",
+              "weighting": "Kendall et al. (2018) homoscedastic uncertainty weighting: loss = sum_i [0.5*exp(-s_i)*L_i + 0.5*s_i] over the five terms, with learned log-variances s_i initialised at 0 and trained jointly without weight decay; no hand-set task weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 1e-3 over 20,000 steps with defaults (30% cosine warm-up, cosine annealing); weight decay 0.01 on network parameters and 0 on the five log-variances; gradients clipped to global norm 1.0."
+              }
+            ],
+            "batch": {
+              "value": 81920,
+              "unit": "cells per optimizer step (8 cases x (8,192 volume + 2,048 surface)), across training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 20000,
+              "description": "Fixed 20,000 steps per member; last step kept."
+            }
+          },
+          "run_count": 4,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "compute": {
+            "hardware": "One NVIDIA H100 NVL (94 GB) per job on the University of Reading RACC2 gpuscavenger partition (racc2-gpu-0), 32 CPU cores and 170 GB host RAM per job; 2 members trained concurrently in each job.",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 3.6058,
+            "aggregate_device_hours": 2.5136,
+            "measurement_notes": "aggregate_device_hours is the sum of Slurm sacct ElapsedRaw over the training jobs (one GPU each, shared by the members trained in that job) (allocated time, including loading the cached training rows and evaluating the prior features at them); campaign wall time runs from the first job start to the last job end. Jobs ran one at a time (per-user partition limit).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "H100 NVL"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "force-ridge-fit",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "force-ridge"
+          ],
+          "description": "Closed-form ridge fits of log Cd and Cl on the 8 geometry parameters of the 400 full_train cases (force_mom_N.csv), with degree (1-3) and alpha chosen by 5-fold cross-validation (fold seed 0). Runs inside correct_entry.py.",
+          "procedure": {
+            "kind": "other",
+            "description": "Closed-form ridge regression with k-fold CV over a fixed grid of degree and alpha; no iterative optimisation.",
+            "duration": {
+              "description": "Under a minute on one CPU core."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "One AMD EPYC 7513 CPU (RACC2 login node), single process.",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.01,
+            "aggregate_device_hours": 0.01,
+            "measurement_notes": "Upper bound; the fit is not timed separately from correct_entry.py.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "EPYC 7513"
+            },
+            "devices_per_job": 1
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-tr-s0",
+        "component_ids": [
+          "member-tr-s0"
+        ],
+        "sha256": "684ce10f1db04d147aa13494307a7af88916886e4478962c52f9a8833c9a296a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 608384 as read by infer_native.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics, the training arguments, n_params, and the training-only Kendall log-variances (not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member tr-s0.",
+        "selection_rule": "Last training step (step 20,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "ckpt-tr-s1",
+        "component_ids": [
+          "member-tr-s1"
+        ],
+        "sha256": "2f738e580877a1b883cfec5851ac2bd66c951da072ea000d702483fbabcdd182",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 608384 as read by infer_native.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics, the training arguments, n_params, and the training-only Kendall log-variances (not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member tr-s1.",
+        "selection_rule": "Last training step (step 20,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "ckpt-tr-s2",
+        "component_ids": [
+          "member-tr-s2"
+        ],
+        "sha256": "cc1be1c8d2de47df540a2d41514bfb315ddebfa3df0268f9a3d92a8e29b0404e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 608385 as read by infer_native.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics, the training arguments, n_params, and the training-only Kendall log-variances (not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member tr-s2.",
+        "selection_rule": "Last training step (step 20,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "ckpt-tr-s3",
+        "component_ids": [
+          "member-tr-s3"
+        ],
+        "sha256": "86ef747d0f54a5db1685d079b6afa260caebc959fd4da5585699a1305738557c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt from training job 608385 as read by infer_native.py (torch.load): a torch.save dictionary with the network state_dict, the training-set standardisation statistics, the training arguments, n_params, and the training-only Kendall log-variances (not used at inference).",
+        "role": "Weights and normalisation statistics of ensemble member tr-s3.",
+        "selection_rule": "Last training step (step 20,000) of the fixed schedule; no early stopping or validation-based selection; fixed before evaluation."
+      },
+      {
+        "id": "ckpt-force-ridge",
+        "component_ids": [
+          "force-ridge"
+        ],
+        "sha256": "8c9ca1dc1e849a3e95f62399d2782e8baf1a8256e912aa16fe57a25d82b3d2f7",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "JSON written by save_ridge.py: per ridge the degree, alpha, geometry standardisation and coefficients, the training case list and the blend weights. Refitting in correct_entry.py is deterministic; save_ridge.py checks it reproduces every case's recorded ridge prediction.",
+        "role": "Force ridges and blend weights of the surface-pressure correction.",
+        "selection_rule": "Degree and alpha by 5-fold CV on the split's training cases; fixed before evaluation."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA H100 NVL (94 GB) on the RACC2 gpuscavenger partition (racc2-gpu-0), 8 CPU cores and 128 GB host RAM (Slurm job 608386).",
+      "max_concurrent_device_count": 1,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 2705.0,
+      "aggregate_device_time_seconds": 2701.0,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "One run of infer_native.py over all 50 full_test cases on one GPU. aggregate_device_time_seconds is the sum of the per-case timers (whole seconds, printed by infer_native.py); each starts after the four checkpoints are loaded and covers reading the cached geometry features (.npz), evaluating the panel-prior features on the GPU, building each member's slice tokens from the fixed-seed context sample, the four member forward passes in 250,000-row chunks, de-standardisation, the no-slip ansatz, averaging and writing the prediction manifests and NPZ chunks. campaign_wall_time_seconds is the Slurm allocation time of the job (adds Python start-up and checkpoint loading). Excluded (includes_preprocessing=false), measured from the logs: infer caches 23,634 s for 50 of the 50 test cases (median 467 s per case, one 8-core CPU job each, NAS-read bound); panel solves 1,033 s for 50 of the 50 test cases (median 20 s per case on CPU). Mapping: outputs are produced directly at the native cells in native order (identity). Not included above: the force correction (correct_entry.py, CPU, AMD EPYC 7513 login node) took 53 s over the 50 cases (1.1 s per case, mostly reading and rewriting the surface files), plus the ridge fit (seconds).",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "H100 NVL"
+      },
+      "devices_per_job": 1
+    }
+  },
+  "submitter_name": "Sambit Kumar Panda",
+  "institution": "University of Reading",
+  "paper_url": "",
+  "submitted_at": "2026-12-04",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "ahmedml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 7.167738,
+  "dataset": "AhmedML",
+  "dataset_version": "ahmedml-native-v1-candidate",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "full-test",
+  "split_sha256": "a565e78b41f8b793220985e6b1bcf535ced54d454e3325fb5de51c8b553eb920",
+  "evaluation": {
+    "reference_version": "ahmedml-evaluator-v0.1-candidate",
+    "command": "python scripts/ahmedml.py validate-entry <entry> --dataset-root <AhmedML> --support-root <support> --offline; python scripts/ahmedml.py evaluate-entry <entry> --dataset-root <AhmedML> --support-root <support> --offline --output <work/result> --resume; python scripts/ahmedml.py package --evaluation-root <work/result>/evaluation --config <package-config.json> --discretization-cases <discretization-cases.jsonl> --checkpoint ... --output submissions/ahmedml/ahmedml-transolver-mtl-ens4-full-v1; force correction before evaluation: python code/ahmedml/correct_entry.py --src <v1 entry> --dst <entry> --split full --submission-id ahmedml-transolver-mtl-ens4-full-v1 --wd 0.5 --wl 0.5",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "53c0ef4a82b24a9cb926e6aa6b0bb3f749390480298b46825f59a4d09373ffd5"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "ahmedml-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/ahmedml-native-support-v1/manifest.json",
+    "manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "5227c5de17babb3630d415a90dfd830a9ebc29eb0f2fed05a2bb63a6b0149753"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "6214048135f4d46f3ab4383565a08cc1fe7ff7d267544aaeb43e7cdb998bb44b",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 86.00313235612134,
+    "field_score": 78.68060317999722,
+    "force_score": 88.15739906409331,
+    "diagnostic_score": 98.49392400039763,
+    "surface_pressure_rel_l2": 3.518250926982914,
+    "surface_pressure_equal_entity_rel_l2": 3.4909302099708865,
+    "surface_wall_shear_rel_l2": 3.6347204405460394,
+    "surface_wall_shear_equal_entity_rel_l2": 4.059527387118899,
+    "volume_velocity_rel_l2": 2.251181919493581,
+    "volume_velocity_physical_rel_l2": 0.7318941039911785,
+    "volume_pressure_rel_l2": 3.765164795067715,
+    "volume_pressure_physical_rel_l2": 5.736769939025005,
+    "surface_pressure_rel_l1": 2.320816912812603,
+    "surface_wall_shear_rel_l1": 1.7329804893309602,
+    "volume_velocity_rel_l1": 1.0325324612614313,
+    "volume_pressure_rel_l1": 2.5247550156093026,
+    "velocity_profile_r2": 0.9825230940367858,
+    "cp_cut_r2": 0.9885634589547622,
+    "surface_pressure_mae": 0.003497408819135559,
+    "surface_wall_shear_mae": 3.194561777977801e-05,
+    "volume_velocity_mae": 0.009307589113261024,
+    "volume_pressure_mae": 0.00202086713932296,
+    "surface_pressure_rmse": 0.007344685852283562,
+    "surface_wall_shear_rmse": 7.998696457799302e-05,
+    "volume_velocity_rmse": 0.02114436071384985,
+    "volume_pressure_rmse": 0.004863849254477862,
+    "cd_r2": 0.8907873379641883,
+    "cl_r2": 0.8677539696560503,
+    "c_drag_mae": 0.010868932828111277,
+    "c_lift_mae": 0.049657206979450086
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "full-test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "ahmedml-regional-diagnostics-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "4747a77638152abda75e0976d3312d3a495e76c3a742f6b17db819e3915e9d42",
+    "contract_sha256": "467cf92356aa7bca0f6b1745f0ae756b1e3dacdb02d29ce61bc25da653e5b4b6",
+    "definition_id": "ahmedml-native-regions-v2-candidate",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  },
+  "prediction_artifacts": [
+    {
+      "artifact_id": "ahmedml-transolver-mtl-ens4-full-v1-scored-predictions",
+      "kind": "scored_predictions",
+      "repository_url": "https://huggingface.co/datasets/sambit15/fluidsbench-ahmedml-panel-mtl-ens4",
+      "revision": "33a701c562187f71b3e28bc7cc89d55cc0a38a63",
+      "manifest_file": "tr-full/fluidsbench-predictions.json",
+      "manifest_sha256": "658b2b9d7445dab4195a2b48729b2712b9c734bb37573b83cea0e7f53e765d42",
+      "format": "fluidsbench-prediction-artifact-v1",
+      "support_release_id": "ahmedml-native-support-v1",
+      "support_manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd",
+      "split_id": "full",
+      "coverage": {
+        "kind": "complete_split",
+        "case_count": 50,
+        "expected_case_count": 50
+      },
+      "license_spdx": "CC-BY-4.0"
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "approved_by": "Neil Ashton",
+    "approved_at": "2026-12-05",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/319",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "6b143cefca7527037f1fc55527e4964f3c77752c6854bdb079a5aae3025a113b"
+    }
+  }
+}
