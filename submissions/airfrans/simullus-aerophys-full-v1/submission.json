@@ -1,0 +1,935 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "simullus-aerophys-full-v1",
+  "result_revision": {
+    "series_id": "simullus-aerophys-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial Simullus-AeroPhys submission."
+  },
+  "model": "Simullus-AeroPhys (8x Surface-Context FiLM + 4x Transolver + Clean-17 ARD-GP)",
+  "model_type": "Physics-guided",
+  "model_types": [
+    "Transformer neural operator",
+    "Coordinate network",
+    "Physics-guided",
+    "Deep ensemble"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
+  "parameter_count_millions": 36.292151,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Simullus-AeroPhys (4 Transolvers + 8 Surface-Context FiLM MLPs + Clean-17 ARD-GP Cd projection) trained strictly from scratch on official full training cases; single clean test evaluation after recipe freeze.",
+    "architecture": {
+      "description": "Hybrid physics-guided ensemble combining 4 global Physics-Attention Transolvers and 8 1D-surface-context-aware residual FiLM networks trained in both body and wind frames on Hess-Smith panel residuals with exact y-mirror symmetry augmentation, auxiliary nut conditioning, and differentiable VTK wall-shear & force Smooth-RelL2 losses, combined via distance-adaptive float64 blending with exact Mirror-TTA and deterministic 2x2 dual-length wall-pressure drag projection.",
+      "total_parameter_count": 36292151,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 36292151,
+      "components": [
+        {
+          "id": "tr-wind-s0",
+          "family": "Transolver physics-attention neural operator with FiLM conditioning and Hess-Smith panel prior",
+          "role": "Transolver ensemble member (wind-frame, seed 0, delta_noslip=2.0e-05).",
+          "description": "8-layer Physics-Attention Transolver (width=256, heads=8, slices=32) with global FiLM case conditioning, unbiased dual-stream wall+stencil query, and auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 4492164
+        },
+        {
+          "id": "tr-wind-s1",
+          "family": "Transolver physics-attention neural operator with FiLM conditioning and Hess-Smith panel prior",
+          "role": "Transolver ensemble member (wind-frame, seed 1, delta_noslip=2.0e-05).",
+          "description": "8-layer Physics-Attention Transolver (width=256, heads=8, slices=32) with global FiLM case conditioning, unbiased dual-stream wall+stencil query, and auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 4492164
+        },
+        {
+          "id": "tr-body-s2",
+          "family": "Transolver physics-attention neural operator with FiLM conditioning and Hess-Smith panel prior",
+          "role": "Transolver ensemble member (body-frame, seed 2, delta_noslip=2.0e-05).",
+          "description": "8-layer Physics-Attention Transolver (width=256, heads=8, slices=32) with global FiLM case conditioning, unbiased dual-stream wall+stencil query, and auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 4492164
+        },
+        {
+          "id": "tr-body-s3",
+          "family": "Transolver physics-attention neural operator with FiLM conditioning and Hess-Smith panel prior",
+          "role": "Transolver ensemble member (body-frame, seed 3, delta_noslip=2.0e-05).",
+          "description": "8-layer Physics-Attention Transolver (width=256, heads=8, slices=32) with global FiLM case conditioning, unbiased dual-stream wall+stencil query, and auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 4492164
+        },
+        {
+          "id": "film-w320-wind-s0",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (wind-frame, seed 0, delta_noslip=2.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 5-block width-320 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2020436
+        },
+        {
+          "id": "film-w320-wind-s1",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (wind-frame, seed 1, delta_noslip=2.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 5-block width-320 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2020436
+        },
+        {
+          "id": "film-w320-body-s2",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (body-frame, seed 2, delta_noslip=2.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 5-block width-320 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2020436
+        },
+        {
+          "id": "film-w320-body-s3",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (body-frame, seed 3, delta_noslip=2.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 5-block width-320 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2020436
+        },
+        {
+          "id": "film-w384-wind-s4",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (wind-frame, seed 4, delta_noslip=2.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 5-block width-384 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2630292
+        },
+        {
+          "id": "film-w384-wind-s5",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (wind-frame, seed 5, delta_noslip=2.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 5-block width-384 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2630292
+        },
+        {
+          "id": "film-w384-body-s6",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (body-frame, seed 6, delta_noslip=2.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 5-block width-384 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2630292
+        },
+        {
+          "id": "film-w320d6-wind-s7",
+          "family": "1D surface-context-aware residual FiLM MLP with Hess-Smith panel prior",
+          "role": "FiLM ensemble member (wind-frame, seed 7, delta_noslip=5.0e-05).",
+          "description": "128-station circular 1D-Conv + 2-layer Transformer surface contour context encoder feeding a 6-block width-320 residual FiLM MLP with auxiliary nut-conditioned U/p heads.",
+          "parameter_count": 2350036
+        },
+        {
+          "id": "cd-gp",
+          "family": "Exact ARD Gaussian Process (RBF + Linear kernel) on log(Cd)",
+          "role": "Case-level drag-coefficient target used by deterministic minimum dual-length-weighted wall-pressure correction.",
+          "description": "Exact float64 ARD RBF+Linear GP regressing log(Cd) on 17 clean aerodynamic/geometry/panel features fitted strictly on 800 official training cases via exact marginal log-likelihood (500 Adam steps).",
+          "parameter_count": 839
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "ensemble-blend",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Distance-adaptive ensemble blend",
+          "value": "w_tr_u: 0.25->0.45 (d_u=0.005), w_tr_p: 0.15->0.45 (d_p=0.005), Mirror-TTA=True",
+          "description": "Distance-adaptive float64 blend of Transolver and FiLM ensemble means with exact y-mirror TTA."
+        },
+        {
+          "id": "panel-residual-noslip",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Panel residual & exponential no-slip factor",
+          "value": "Hess-Smith angle-free panel basis + f(d)=1-exp(-d/2e-5)",
+          "description": "Predicts dimensionless viscous corrections over inviscid Hess-Smith panel potential flow with exact zero wall velocity."
+        },
+        {
+          "id": "physics-loss",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Exact VTK WSS stencil & surface pressure Smooth-RelL2 loss",
+          "value": "Macro per-case MSE + Smooth-RMSE + exact differentiable VTK WSS, dual-length Sp, and (Cd, Cl) force Smooth-RelL2",
+          "description": "Directly supervises wall pressure, first-layer wall shear stress via exact sparse bilinear-quad VTK stencils, and integrated forces."
+        },
+        {
+          "id": "cd-projection-blend",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "name": "Wall-pressure Cd projection blend",
+          "value": 0.65,
+          "description": "Blend factor toward Clean-17 ARD-GP Cd target via minimum dual-length-weighted L2 wall-pressure shift preserving Cl exactly."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "coords",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Body & wind coordinates (x,y,x',y')",
+          "domain": "domain",
+          "component_count": 4,
+          "description": "Native internal node coordinates in body frame and freestream-rotated wind frame."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Wall distance & multi-scale log(d)",
+          "domain": "domain",
+          "component_count": 4,
+          "description": "d = -implicit_distance, log10(d+1e-7), log10(d+1e-3), and local Reynolds distance log10(U_inf*d/nu + 1)."
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Outward wall normal (nx, ny)",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Outward unit airfoil normal at wall nodes (0 off-wall)."
+        },
+        {
+          "id": "panel-potential",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Hess-Smith panel potential flow (u_pot, v_pot, Cp_pot)",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Exact angle-free inviscid Hess-Smith panel-method solution on native airfoil polygon at case AoA."
+        },
+        {
+          "id": "surface-foot",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Body-fitted wall-foot & local panel features",
+          "domain": "domain",
+          "component_count": 9,
+          "description": "Signed arclength s, cos/sin(pi*sign(s)*sqrt(|s|)), nearest panel Ue, streamwise dUe/ds, Cp, curvature, and scaled foot offset."
+        },
+        {
+          "id": "operating-broadcast",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "Freestream & panel Cl broadcast",
+          "domain": "domain",
+          "component_count": 4,
+          "description": "alpha (rad), U_inf/60, log(U_inf), and inviscid panel Cl broadcast to nodes."
+        },
+        {
+          "id": "case-globals",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7",
+            "cd-gp"
+          ],
+          "name": "Global geometry & panel descriptors",
+          "domain": "case",
+          "component_count": 25,
+          "description": "Freestream, AoA, signed NACA parameters, reflection-equivariant camber/thickness/LE/TE descriptors, and panel Cl/Cp_min/stagnation/recovery summary."
+        },
+        {
+          "id": "surface-ring-128",
+          "component_ids": [
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "name": "128-point canonical airfoil contour ring",
+          "domain": "curve",
+          "component_count": 8,
+          "description": "Coordinates, outward normals, panel Cp, streamwise dUe/ds, curvature, and s along 128 symmetric contour stations for the 1D nonlocal boundary-layer encoder."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) at every native 2D flow-domain point with exact hard exponential no-slip f(d)=1-exp(-d/2e-5) (0 on wall), distance-adaptive float64 blend of Transolver and FiLM ensembles with exact y-mirror TTA."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7",
+            "cd-gp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Kinematic pressure at every native 2D flow-domain point: distance-adaptive float64 blend of the Transolver and Surface-Context FiLM ensemble means (each predicting residual Cp on the Hess-Smith panel solution with exact y-mirror TTA), followed on wall nodes only by a deterministic minimum dual-length-weighted L2 drag correction toward the ARD-GP Cd target while preserving Cl exactly."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7",
+            "cd-gp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure selected from the domain pressure prediction at the native surface points by the evaluator reference rule."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Dimensionless panel-residual targets dN=(U/U_inf)/f(d) - u_pot, dCp=p/(0.5*U_inf^2) - Cp_pot, and auxiliary eta=log1p(nut/nu). All inputs and targets z-scored strictly over official training cases (with mirror symmetry included); wall normals left unscaled. Statistics stored as checkpoint buffers.",
+      "preprocessing": "Deterministic geometry-only preprocessing per case: native .vtu/.vtp geometry read, angle-free Hess-Smith panel-method basis (u0, u90) solved on native airfoil polygon, nearest-panel foot projection, and 128-station contour ring. Exact sparse VTK bilinear-quad wall-shear stencils and linear force weights computed for training losses only. Test targets are never read.",
+      "sampling": "Transolver training: 12 random training cases x 2,048 uniformly sampled context nodes per step (unbiased slice pooling) plus exact wall & first-layer stencil query nodes on 3 cases. FiLM training: 24 cases x 1,536 nodes (82% domain, 18% wall) plus 3 full wall+stencil physics cases. Exact 50% y-mirror symmetry augmentation. Inference: all native nodes, zero sampling."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "final-transolver-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3"
+          ],
+          "description": "From-scratch training of 4 SimullusAeroTransolver members (body & wind frames) on all 800 official full training cases with exact 50% y-mirror augmentation and frozen CV recipe.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Macro-averaged per-case standardized MSE (wall pressure x10, first-layer off-wall velocity x4) + 0.05 Smooth-RMSE on (dNx, dNy, dCp) and 0.25 auxiliary log1p(nut/nu), plus exact Smooth-RelL2 wall pressure, sparse VTK WSS stencil, and integrated (Cd, Cl) physics losses ramped from 15% to 30% of steps.",
+              "weighting": "Fixed calibrated weights (w_sp=0.22, w_wss=0.28, w_force=0.025, w_teacher=0.0)."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "OneCycleLR cosine decay over 40000 steps (pct_start=0.06, final_div=500, wd=0.01)."
+              }
+            ],
+            "batch": {
+              "value": 24576,
+              "unit": "uniform context mesh nodes (12 cases x 2048 nodes) plus 3 full wall+stencil physics query cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 40000,
+              "description": "Fixed 40000 steps per member; final step kept."
+            }
+          },
+          "run_count": 4,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM), AMD Ryzen 7 9700X, 31.1 GB RAM",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.5294,
+            "aggregate_device_hours": 2.5294,
+            "measurement_notes": "Sequential wall-clock training time measured directly by Python time.time() per member on single RTX 5070 Ti.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 24576,
+              "batch_unit": "uniform domain context nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.13.7, PyTorch 2.8.0+cu128, NumPy 2.2.6, SciPy 1.16.1",
+              "notes": "Full FP32 activations with TF32 matmul enabled and fused AdamW (zero bf16 quantization noise near wall)."
+            }
+          }
+        },
+        {
+          "id": "final-film-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7"
+          ],
+          "description": "From-scratch training of 8 SimullusAeroFiLM members (body & wind frames) on all 800 official full training cases with exact 50% y-mirror augmentation and frozen CV recipe.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Macro-averaged per-case standardized MSE (wall pressure x10, first-layer off-wall velocity x4) + 0.05 Smooth-RMSE on (dNx, dNy, dCp) and 0.25 auxiliary log1p(nut/nu), plus exact Smooth-RelL2 wall pressure, sparse VTK WSS stencil, and integrated (Cd, Cl) physics losses ramped from 15% to 30% of steps.",
+              "weighting": "Fixed calibrated weights (w_sp=0.25, w_wss=0.3, w_force=0.025, w_teacher=0.0)."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0012,
+                "schedule": "OneCycleLR cosine decay over 45000 steps (pct_start=0.06, final_div=500, wd=0.01)."
+              }
+            ],
+            "batch": {
+              "value": 36864,
+              "unit": "mesh nodes (24 cases x 1536 nodes, 18% wall) plus 3 full wall+stencil physics cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 45000,
+              "description": "Fixed 45000 steps per member; final step kept."
+            }
+          },
+          "run_count": 8,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM), AMD Ryzen 7 9700X, 31.1 GB RAM",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 4.3395,
+            "aggregate_device_hours": 4.3395,
+            "measurement_notes": "Sequential wall-clock training time measured directly by Python time.time() per member on single RTX 5070 Ti.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 36864,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.13.7, PyTorch 2.8.0+cu128, NumPy 2.2.6, SciPy 1.16.1",
+              "notes": "Full FP32 activations with TF32 matmul enabled and fused AdamW (zero bf16 quantization noise near wall)."
+            }
+          }
+        },
+        {
+          "id": "final-cd-gp-fit",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "description": "Exact float64 marginal log-likelihood fit of Clean-17 ARD RBF+Linear GP on log(Cd) over all 800 official full training cases.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Exact restricted negative marginal log-likelihood with mild lengthscale prior.",
+              "weighting": "Unweighted."
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.05,
+                "schedule": "Constant 0.05 for 500 steps."
+              }
+            ],
+            "batch": {
+              "value": 800,
+              "unit": "training cases (full exact covariance matrix)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 500,
+              "description": "500 exact Cholesky MLL steps."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.00329,
+            "aggregate_device_hours": 0.00329,
+            "measurement_notes": "Measured wall-clock time for exact GP fitting (plus Surface-Cp GP Teacher when enabled).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "internal-cv-selection",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "tr-wind-s0",
+            "tr-wind-s1",
+            "tr-body-s2",
+            "tr-body-s3",
+            "film-w320-wind-s0",
+            "film-w320-wind-s1",
+            "film-w320-body-s2",
+            "film-w320-body-s3",
+            "film-w384-wind-s4",
+            "film-w384-wind-s5",
+            "film-w384-body-s6",
+            "film-w320d6-wind-s7",
+            "cd-gp"
+          ],
+          "description": "Architecture, loss weighting, Mirror-TTA, EMA, distance-adaptive blend, and Cd projection blend selection strictly on zero-leakage internal CV splits of official training data (scarce 5-fold CV fold-0 160/40; aoa_extrapolation internal OOD split 615 train [-1,10.5 deg] / 90 low-AoA / 99 high-AoA). Official test targets were never accessed during selection.",
+          "procedure": {
+            "kind": "other",
+            "description": "Controlled ablation runs over FiLM vs Transolver, body vs wind frame, Mirror-TTA, GP Surface-Cp teacher, and Clean-17 ARD-GP drag projection scored with exact local airfrans-scoring-v2.",
+            "duration": {
+              "description": "~3.20 GPU hours across internal CV ablations."
+            }
+          },
+          "run_count": 10,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 3.2,
+            "aggregate_device_hours": 3.2,
+            "measurement_notes": "Shared internal CV ablation wall time across scarce and aoa_extrapolation tracks.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "hyperparameter_search",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-tr-wind-s0",
+        "component_ids": [
+          "tr-wind-s0"
+        ],
+        "sha256": "d6e25480c767688186740dd18431e9b3ce8106f0dc2c2bf5e2e0db5584c6f45d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/tr-wind-s0.pt (54077637 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of tr-wind-s0.",
+        "selection_rule": "Fixed schedule (40000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-tr-wind-s1",
+        "component_ids": [
+          "tr-wind-s1"
+        ],
+        "sha256": "b04680e16e645aafbefc60a3999d4ce951870f8d943f180f2710854df9cbb2af",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/tr-wind-s1.pt (54077637 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of tr-wind-s1.",
+        "selection_rule": "Fixed schedule (40000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-tr-body-s2",
+        "component_ids": [
+          "tr-body-s2"
+        ],
+        "sha256": "e4ea5c4a26caab1a9a8eb574947c4e71ff21b1c0556f64cad34ec9619bcb465d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/tr-body-s2.pt (54077637 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of tr-body-s2.",
+        "selection_rule": "Fixed schedule (40000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-tr-body-s3",
+        "component_ids": [
+          "tr-body-s3"
+        ],
+        "sha256": "4b77f94c3a0d6948db5356b83fe22c038437ef4d9bedb6cc653a9bf4bc7d15f7",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/tr-body-s3.pt (54077637 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of tr-body-s3.",
+        "selection_rule": "Fixed schedule (40000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w320-wind-s0",
+        "component_ids": [
+          "film-w320-wind-s0"
+        ],
+        "sha256": "a6a890e098535ca883a764c40e48397c4c2ed7ed964a86a02f939ec787dbcc2e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w320-wind-s0.pt (24338843 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w320-wind-s0.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w320-wind-s1",
+        "component_ids": [
+          "film-w320-wind-s1"
+        ],
+        "sha256": "4e4f8373d70f7ae3c589e76573aa221b23dbf8feb5a3462a073dda7b03cd2811",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w320-wind-s1.pt (24338843 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w320-wind-s1.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w320-body-s2",
+        "component_ids": [
+          "film-w320-body-s2"
+        ],
+        "sha256": "6b48b7c2cf4fbbbc518c421e9c773f0b56886cb4fb2608b697df133fa1fa435e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w320-body-s2.pt (24338843 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w320-body-s2.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w320-body-s3",
+        "component_ids": [
+          "film-w320-body-s3"
+        ],
+        "sha256": "13166bd0057b51a4c482a26a70d8e181341177687223407c8229615583364c2a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w320-body-s3.pt (24338843 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w320-body-s3.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w384-wind-s4",
+        "component_ids": [
+          "film-w384-wind-s4"
+        ],
+        "sha256": "5a8b48353e64ba4f0092463d84194d2a67f32978506c52ee32fdf581860f60e7",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w384-wind-s4.pt (31657115 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w384-wind-s4.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w384-wind-s5",
+        "component_ids": [
+          "film-w384-wind-s5"
+        ],
+        "sha256": "9f3191da8481f7b28fefc6cb6e9adba3cc1237b97ca90d9c407f76c50abfa6da",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w384-wind-s5.pt (31657115 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w384-wind-s5.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w384-body-s6",
+        "component_ids": [
+          "film-w384-body-s6"
+        ],
+        "sha256": "1a49c3e830b59c959e77cf26e0c7777da1e1b84bd2a24257165300e6ba50f9f2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w384-body-s6.pt (31657115 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w384-body-s6.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film-w320d6-wind-s7",
+        "component_ids": [
+          "film-w320d6-wind-s7"
+        ],
+        "sha256": "5522b4c1c8c4a319d37ed1af65d59593a8c9f20b7ea2ed2eebe74ab2aa782fcc",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film-w320d6-wind-s7.pt (28300147 bytes) loaded via torch.load: selected last weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film-w320d6-wind-s7.",
+        "selection_rule": "Fixed schedule (45000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-cd-gp",
+        "component_ids": [
+          "cd-gp"
+        ],
+        "sha256": "ec2ebecffa72413dc150db8f6fcefa79c23bae08abcc27099ae42fedafd95e63",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/cd_gp_clean17_orig.pt (226543 bytes) storing ARD-GP training inputs, normalization statistics, kernel lengthscales/amplitudes, and dual weights.",
+        "role": "Fitted log(Cd) ARD-GP (clean17_orig) parameters providing drag projection targets.",
+        "selection_rule": "Best marginal log-likelihood over fixed 500 Adam steps strictly on official training cases."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM) with AMD Ryzen 7 9700X (8C/16T) and 31.1 GB host RAM",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 5070 Ti 16GB"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_device_count": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "setup_wall_time_seconds": null,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 516.6,
+      "aggregate_device_time_seconds": 516.6,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "Single timed end-to-end full-mesh inference pass across all 200 official test cases (Mirror-TTA=True, 4 Transolver + 8 FiLM members + Clean-17 ARD-GP Cd projection); excludes one-time geometry-only Hess-Smith panel precomputation.",
+      "execution": {
+        "precision": "tf32",
+        "batch_size": 1,
+        "batch_unit": "case: all native internal nodes, chunked full-mesh passes over all ensemble members with optional exact y-mirror TTA",
+        "warmup_cases": 0,
+        "software": "Python 3.13, PyTorch 2.8.0+cu128, NumPy 2.x, SciPy 1.16.1, PyVista 0.48.4 (inference); WSL Python 3.12.3, airfrans 0.1.5.1, NumPy 2.5.2 (official evaluation)",
+        "notes": "Full FP32 activations with TF32 matmul on RTX 5070 Ti (zero bfloat16 quantization floor near wall); float64 physical reconstruction, ensemble distance-adaptive blending, and exact 2x2 Cd projection."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Simullus Research Team",
+  "institution": "Simullus",
+  "paper_url": "",
+  "submitted_at": "2026-12-05",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/simullus-aerophys-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "c3854d5a8a11fc21526c4c3c45cb36c429c2c3833b7c9febe32890c96ba321ba"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "a526cafee7ec20da7d865e1579ce50af5c22798991ec234b89cdfd7c1ddef02b"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "ebc52746186eff100896105f7e005ae85d9b9ee288ea053d14bdd4afd1900276",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.16627036884908494,
+    "flow_domain_velocity_physical_rel_l2": 0.03647181005212039,
+    "flow_domain_velocity_rel_l1": 0.12026700738528043,
+    "flow_domain_pressure_rel_l2": 0.28449530707539483,
+    "flow_domain_pressure_physical_rel_l2": 0.44723848079545314,
+    "flow_domain_pressure_rel_l1": 0.2527254632218591,
+    "surface_pressure_rel_l2": 0.28934523442195825,
+    "surface_pressure_equal_entity_rel_l2": 0.29457931717753816,
+    "surface_pressure_rel_l1": 0.23620347470917039,
+    "surface_wall_shear_rel_l2": 0.71668282781411,
+    "surface_wall_shear_equal_entity_rel_l2": 1.0141199436644315,
+    "surface_wall_shear_rel_l1": 0.5776244315619611,
+    "cd_r2": 0.9917516017260912,
+    "cl_r2": 0.999942094451073,
+    "c_drag_mae": 7.866666562632453e-05,
+    "c_lift_mae": 0.0011888008537319942,
+    "velocity_profile_r2": 0.9997148488629564,
+    "overall_score": 98.82337804453537,
+    "field_score": 97.90962370511873,
+    "force_score": 99.5027798816084,
+    "diagnostic_score": 99.97148488629564
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
