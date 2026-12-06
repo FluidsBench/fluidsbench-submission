@@ -1,0 +1,490 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "nvidia-canto-ahmedml-full-v1",
+  "result_revision": {
+    "series_id": "nvidia-canto-ahmedml-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "CANTO",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator",
+    "Transformer",
+    "CAD B-rep encoder"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "CANTO checkpoint trained with the aie-cfd branch daniel-trims (model class BRepSubsurfaceAnchorABUPT, config AhmedMLBRepSubsurfaceAnchorSurfVolConfig, training commit 409fc9c4c3ff37c0dd4f23eec93dd77e078fd41f); the predictions were produced with the same branch (commit df8966ea7fd37dcfcd39124456266208d31b37ef), which loads it with strict=True, by actual inference at every native boundary polygon and volume cell. Contact with the public test cases: the training configuration enabled test-split monitoring (data.eval_test_split=True, the default of the AhmedML data configuration), so test-split metrics of the 50 Full test cases were computed and logged next to the validation metrics at every validation of this run, as in the earlier exploratory runs of this model family. In this run they were not used for training, stopping or checkpoint selection: the submitted checkpoint is the run's final model.pt (step 100,000, the end of the configured schedule), following the submitter's rule, fixed before any test-split score was seen, of submitting the final checkpoint. Before this package was assembled, the run's validation-selected checkpoint (model_best.pt, step 47,500) was also run on the same 50 test cases and scored with the FluidsBench evaluator; that result is not submitted.",
+    "architecture": {
+      "description": "CANTO: a B-rep geometry encoder reads the NURBS faces, edges and coedge loops of the Ahmed body's B-rep (13 untrimmed faces, 27 edges) and one token per sub-surface (every face cut into a 16 x 16 grid in (u, v), 3328 sub-surfaces); AB-UPT physics blocks and per-domain decoders then predict the fields at any surface or volume point by attention to the geometry tokens and to surface and volume anchor tokens.",
+      "total_parameter_count": 12216972,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 12216972,
+      "components": [
+        {
+          "id": "brep-geometry-encoder",
+          "family": "B-rep transformer encoder",
+          "role": "Encodes the B-rep into one geometry token per face and one surface-anchor token per sub-surface.",
+          "description": "Face and edge latents from their NURBS control points (sin-cos embeddings of position and of Greville abscissae, with the degrees), one latent per face; 3 layers with shared weights, each with edges reading their two faces, one message-passing attention block masked to the B-rep incidences (a face latent reads its face's latents and boundary edges, an edge itself and its two faces' latents) and 2 global self-attention blocks over all latents; then one geometry token per face, its latent attending to itself and to its boundary edges. A separate 2-layer sub-surface encoder turns each sub-surface's control net into one anchor token, placed at its area-weighted centroid (the AhmedML faces are untrimmed, so the sub-surfaces carry no trim curves). Width 192, 3 heads, MLP ratio 2.",
+          "parameter_count": 4280256
+        },
+        {
+          "id": "abupt-physics-blocks",
+          "family": "AB-UPT transformer blocks",
+          "role": "Mix the surface and volume anchor and query tokens with the geometry tokens.",
+          "description": "Six blocks in the order p, s, c, s, c, s: in p blocks every point attends to the geometry tokens, in s blocks to its own domain's anchors, in c blocks to the other domain's anchors; positions enter through a 3-D sin-cos embedding with one MLP bias per domain and 3-D RoPE. Width 192, 3 heads.",
+          "parameter_count": 2596032
+        },
+        {
+          "id": "abupt-decoders",
+          "family": "AB-UPT anchor-attention decoders",
+          "role": "Surface and volume field heads.",
+          "description": "Per domain, 6 blocks in which every point attends to its domain's anchors, then a layer norm and a linear head: surface pMean and wallShearStressMean (4 channels), volume pMean, UMean, vorticity and total-pressure coefficient (8 channels, of which the last 4 are auxiliary and not submitted), in standardized units.",
+          "parameter_count": 5340684
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "width",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "dim",
+          "value": 192,
+          "description": "Token width of every component."
+        },
+        {
+          "id": "heads",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "num_heads",
+          "value": 3,
+          "description": "Attention heads of every component."
+        },
+        {
+          "id": "encoder-layers",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "brep_layers x global_blocks",
+          "value": "3 x 2",
+          "description": "B-rep layers (one set of weights shared by all), each with its global self-attention blocks."
+        },
+        {
+          "id": "encoder-mlp-ratio",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "mlp_ratio",
+          "value": "2",
+          "description": "Hidden width of the geometry-side MLPs (B-rep encoder, global blocks and sub-surface encoder) in multiples of dim."
+        },
+        {
+          "id": "subsurface-encoder-layers",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "anchor_num_layers",
+          "value": 2,
+          "description": "Reads of each sub-surface latent over its control points."
+        },
+        {
+          "id": "subsurface-split",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "anchor_n_split",
+          "value": 16,
+          "description": "Every face is cut into a 16 x 16 grid of sub-surfaces in (u, v), one surface anchor each (3328 per body)."
+        },
+        {
+          "id": "anchor-dropout",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "anchor_dropout",
+          "value": 0.1,
+          "description": "Fraction of the sub-surface anchors left out at each training step; inference uses all of them."
+        },
+        {
+          "id": "physics-blocks",
+          "component_ids": [
+            "abupt-physics-blocks"
+          ],
+          "name": "blocks",
+          "value": "pscscs",
+          "description": "Kinds and order of the physics blocks."
+        },
+        {
+          "id": "decoder-blocks",
+          "component_ids": [
+            "abupt-decoders"
+          ],
+          "name": "decoder_blocks",
+          "value": 6,
+          "description": "Anchor-attention blocks per domain."
+        },
+        {
+          "id": "volume-anchors",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "num_volume_anchors",
+          "value": 16384,
+          "description": "Volume anchors per case, at training and inference."
+        },
+        {
+          "id": "chunk",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "eval_chunk_size",
+          "value": 2000000,
+          "description": "Surface and volume queries per forward pass at inference."
+        },
+        {
+          "id": "frame",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "geom_xyz_query_frame",
+          "value": "(0, 1000]",
+          "description": "Control points, anchor positions and query positions share one linear map into (0, 1000] for the positional encodings."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "brep-face-control-points",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "B-rep face control points",
+          "domain": "surface",
+          "component_count": 4,
+          "description": "Homogeneous NURBS control points (x, y, z, w) of the 13 faces of the body's B-rep, with their Greville abscissae and degrees and the face-edge-loop topology. The NURBS patches are synthesized from the body's published geo_parameters_N.csv."
+        },
+        {
+          "id": "brep-edge-control-points",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "B-rep edge control points",
+          "domain": "curve",
+          "component_count": 4,
+          "description": "Homogeneous NURBS control points of the 27 B-rep edges, with their Greville abscissae and degrees."
+        },
+        {
+          "id": "subsurface-nets",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "sub-surface nets",
+          "domain": "surface",
+          "component_count": 4,
+          "description": "Control nets of the 16 x 16 (u, v) sub-surfaces of every face (untrimmed, so no trim curves); the area-weighted sub-surface centroid (3) places its anchor."
+        },
+        {
+          "id": "surface-query-positions",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "surface query positions",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Mean of the vertices of every native boundary polygon of boundary_N.vtp, in metres, identical to the training coordinates."
+        },
+        {
+          "id": "volume-query-positions",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "volume query positions",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Mean of the vertices of every native cell of volume_N.vtu, in metres, identical to the training coordinates."
+        },
+        {
+          "id": "volume-anchor-positions",
+          "component_ids": [
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "name": "volume anchor positions",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "16,384 native volume-cell positions per case, drawn uniformly without replacement."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.pMean",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "direct_model_output",
+          "description": "Surface head channel 0, de-standardized; kinematic pressure in m^2/s^2."
+        },
+        {
+          "field_id": "surface-native.wallShearStressMean",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "direct_model_output",
+          "description": "Surface head channels 1-3, de-standardized; kinematic wall shear stress in m^2/s^2, in the sign convention of boundary_N.vtp."
+        },
+        {
+          "field_id": "flow-domain-native.UMean",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "direct_model_output",
+          "description": "Volume head channels 1-3, de-standardized; velocity in m/s."
+        },
+        {
+          "field_id": "flow-domain-native.pMean",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "production": "direct_model_output",
+          "description": "Volume head channel 0, de-standardized; kinematic pressure in m^2/s^2."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Surface targets (pMean, wallShearStressMean) and volume targets (pMean, UMean, vorticity, total-pressure coefficient) standardized per channel by the means and standard deviations of surface_flow_stats.pt and volume_flow_stats_with_cpt.pt, computed from training cases. Control points, anchor positions and query positions mapped linearly into (0, 1000] by the coordinate bounds of the training cases' volume cells (volume_coords_stats.pt) united with those of the B-rep control points (inputs_brep_stats.pt, over all bodies); every AhmedML control point lies inside the volume box, so the frame is the volume box. The stats files equal the buffers saved in the checkpoint's strategy state.",
+      "preprocessing": "Per body, once: the 13 NURBS patches of the Ahmed body, synthesized from its published geo_parameters_N.csv, assembled into a B-rep file (faces, edges, coedge loops, in metres, in the frame of the fields), and every face cut into a 16 x 16 grid of sub-surfaces. At inference, from the pinned native files: the vertex means of every boundary_N.vtp polygon and volume_N.vtu cell in native order (float64, then float32), bit-identical to the coordinates of the training shards (checked on run_4). No field of an evaluation case is read.",
+      "sampling": "Training: per step and case, 16384 surface query cells, 16384 volume anchor cells and 16384 volume query cells, each a random contiguous window of a once-shuffled table of the case's cells, and 10% of the sub-surface anchors dropped. Inference: every native cell is a query, in chunks of 2,000,000; every sub-surface is an anchor; 16,384 volume anchors drawn uniformly without replacement from the native volume cells by a generator seeded with N for case run_N."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "canto-ahmedml-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "abupt-physics-blocks",
+            "abupt-decoders"
+          ],
+          "description": "Joint end-to-end training of all components from random initialization on the 400 official training cases of the Full split; the 50 official validation cases selected the checkpoint. Seeds: no training seed was set (config seed None); the only fixed seed is that of the data-parallel sampler (PyTorch DistributedSampler, default seed 0, reshuffled per epoch), so the run is not bit-for-bit reproducible.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized surface fields plus that of the standardized volume fields, every sampled cell weighted equally.",
+              "weighting": "surface 1.0, volume 0.2"
+            },
+            "optimizers": [
+              {
+                "name": "Lion (betas 0.9, 0.99; weight decay 0.05)",
+                "learning_rate": 0.0006,
+                "schedule": "Linear warm-up over 5,000 steps, then cosine decay to 1e-6 at step 100,000. Gradient-norm clipping 1.0, bf16 autocast."
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "cases per optimizer step (one case per GPU, data parallel over 8 GPUs)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2000,
+              "optimizer_steps": 100000,
+              "description": "model.pt is the run's final checkpoint, written at step 100,000 after 2,000 epochs (800,000 case visits), the end of the cosine schedule."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One node per job of the eos cluster: 8 x NVIDIA H100 80GB HBM3.",
+            "hardware_identity_basis": "machine_recorded",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "H100 80GB HBM3"
+            },
+            "devices_per_job": 8,
+            "max_concurrent_device_count": 8,
+            "campaign_wall_time_hours": 6.83,
+            "aggregate_device_hours": 51.6,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "4 chained single-node jobs (slurm jobs 6530570, 6530571, 6530572, 6530573), each from its wandb start to the last write of its console log (6.45 h in all), times 8 GPUs; queue gaps and job start-up before wandb initialization excluded. Campaign wall time from the first segment's start to the last segment's last write. Includes the validations and test-split monitoring every 10 epochs and checkpointing. Other hyperparameter runs are not included."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "canto-ahmedml-model-final",
+        "component_ids": [
+          "brep-geometry-encoder",
+          "abupt-physics-blocks",
+          "abupt-decoders"
+        ],
+        "sha256": "6bfdc67c8f16c73adfda2443b9ec949d23dd7714ed703ca0f881be38d7eb7da8",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model.pt (49,026,341 bytes, a PyTorch state dict, byte-identical to the rolling checkpoint model_step100000.pt), read once and passed to BRepSubsurfaceAnchorABUPT.load_state_dict(strict=True).",
+        "role": "All learned parameters of the encoder, physics blocks and decoders.",
+        "selection_rule": "The last checkpoint written by the run (model.pt, optimizer step 100,000, the end of the configured 100,000-step schedule), by the submitter's rule, fixed before any test-split score was seen, of submitting the final checkpoint; not the run's validation-selected model_best.pt (step 47,500, validation area-weighted surface-pressure relative L2 0.0296)."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA GB200, one case per GPU, 4 GPUs per node.",
+      "hardware_identity_basis": "machine_recorded",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB200"
+      },
+      "devices_per_job": 4,
+      "max_concurrent_device_count": 8,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 494.0,
+      "aggregate_device_time_seconds": 2681.6,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "case; up to 2,000,000 surface and 2,000,000 volume queries per forward pass",
+        "warmup_cases": 0,
+        "software": "PyTorch 2.11.0+cu130 (CUDA 13.0), aie-cfd daniel-trims df8966ea7fd3",
+        "notes": "float32 with TF32 matmuls (the trainer's validation numerics without autocast); float32 inputs and outputs."
+      },
+      "measurement_notes": "Aggregate device time is the sum of the 50 per-case inference intervals, each on one dedicated GPU from the native query arrays in host memory to the written prediction chunks: query normalization, every forward pass (the B-rep and sub-surface encodings are redone in each), de-standardization, the device-to-host copy and the NPZ writes (48-59 s per case; with reading the centroids and B-rep files, 2722 s in all). Campaign wall time spans the 2 export jobs (slurm 9657408, 9657409) from the first start to the last end, including container start-up and model loading. Mapping is the identity. Excluded: the one-off centroid extraction from the VTK files on CPU and the per-body B-rep construction."
+    }
+  },
+  "submitter_name": "Daniel Leibovici, Nikola Kovachki, Dawon Ahn, Ruben Ohana, Ira Shokar, Abouzar Ghasemi, Semih Akkurt, Rishikesh Ranade, Neil Ashton, Jan Kautz, Jean Kossaifi",
+  "institution": "NVIDIA",
+  "paper_url": "https://arxiv.org/abs/2609.36806",
+  "submitted_at": "2026-12-05",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "Authors as on arXiv 2609.36806: Daniel Leibovici, Nikola Borislavov Kovachki, Dawon Ahn, Ruben Ohana, Ira J. S. Shokar, Abouzar Ghasemi, Semih Akkurt, Rishikesh Ranade, Neil Ashton, Jan Kautz, Jean Kossaifi. CANTO reads each Ahmed body as a B-rep built from its published geometry parameters. Trained on the 400 official training cases; the submitted checkpoint is the run's final one (step 100,000). Test-split metrics were monitored during training but not used for training, stopping or checkpoint selection (see the methodology record).",
+  "dataset_id": "ahmedml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 12.216972,
+  "dataset": "AhmedML",
+  "dataset_version": "ahmedml-native-v1-candidate",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "full-test",
+  "split_sha256": "a565e78b41f8b793220985e6b1bcf535ced54d454e3325fb5de51c8b553eb920",
+  "evaluation": {
+    "reference_version": "ahmedml-evaluator-v0.1-candidate",
+    "command": "python scripts/ahmedml.py evaluate-entry entry --dataset-root <neashton/ahmedml at 02688c7> --support-root support --output eval-nvidia-canto-ahmedml-full-v1 --resume --offline, after the per-case steps ran 12 at a time through ParticipantWorkflow.run_case with identical campaign and checkpoint records; python scripts/ahmedml.py package --evaluation-root eval-nvidia-canto-ahmedml-full-v1/evaluation --config package-config.json --discretization-cases discretization-cases.jsonl --checkpoint canto-ahmedml-model-final=model.pt --output submissions/ahmedml/nvidia-canto-ahmedml-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "fb39f0c9dd2e62ec6df78ec6588b27ca906d1bb85fc2c9e0c64aa0262173b774"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "ahmedml-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/ahmedml-native-support-v1/manifest.json",
+    "manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "aa629ec8bde53d655c7293cb3dc2b0701ad44ffeb3b9489f7806a08d5bf33908"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "88f6632ee7279f63c50d8d69dd42a60fc6cf14be87a5c5b2ea31f8ef6443f8ec",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 88.0438666725019,
+    "field_score": 82.18567124015433,
+    "force_score": 89.17663229123974,
+    "diagnostic_score": 98.6274919184592,
+    "surface_pressure_rel_l2": 2.659440744619441,
+    "surface_pressure_equal_entity_rel_l2": 2.744552977265436,
+    "surface_wall_shear_rel_l2": 3.0883939728137806,
+    "surface_wall_shear_equal_entity_rel_l2": 3.3961539692283673,
+    "volume_velocity_rel_l2": 1.89250460368268,
+    "volume_velocity_physical_rel_l2": 0.5141675563893169,
+    "volume_pressure_rel_l2": 3.5068438414397316,
+    "volume_pressure_physical_rel_l2": 5.70248541416127,
+    "surface_pressure_rel_l1": 1.4065844535188732,
+    "surface_wall_shear_rel_l1": 1.4447374444917187,
+    "volume_velocity_rel_l1": 0.8341183025543013,
+    "volume_pressure_rel_l1": 2.4795638259997155,
+    "velocity_profile_r2": 0.9827303964604115,
+    "cp_cut_r2": 0.9915917032708627,
+    "surface_pressure_mae": 0.0021478134440023906,
+    "surface_wall_shear_mae": 2.6667449864312384e-05,
+    "volume_velocity_mae": 0.007522783834997886,
+    "volume_pressure_mae": 0.0019646743967668555,
+    "surface_pressure_rmse": 0.005562813793203708,
+    "surface_wall_shear_rmse": 6.80665476130595e-05,
+    "volume_velocity_rmse": 0.01778622840836767,
+    "volume_pressure_rmse": 0.004470354962611377,
+    "cd_r2": 0.884290280306969,
+    "cl_r2": 0.9029803868205399,
+    "c_drag_mae": 0.007974587106791107,
+    "c_lift_mae": 0.021935674279624298
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "full-test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "ahmedml-regional-diagnostics-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "860e4cdb7257ed0a9bead5b64350e73a883ab788dddb34c8f592a914fa8a8b90",
+    "contract_sha256": "467cf92356aa7bca0f6b1745f0ae756b1e3dacdb02d29ce61bc25da653e5b4b6",
+    "definition_id": "ahmedml-native-regions-v2-candidate",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}
