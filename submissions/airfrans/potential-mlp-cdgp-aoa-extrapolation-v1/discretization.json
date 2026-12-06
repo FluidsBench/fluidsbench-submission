@@ -1,0 +1,264 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native aerofoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 843,
+            "median": 1016.0,
+            "maximum": 1217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Used through the panel-method solution (panels = native .vtp segments) and the wall normals; also the arc length of each node's wall foot; computed once per case."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native wall nodes of the 2D domain mesh (coincide with the curve nodes)",
+      "entity_counts": [
+        {
+          "entity": "wall_nodes",
+          "count": {
+            "kind": "per_case",
+            "minimum": 843,
+            "median": 1016.0,
+            "maximum": 1217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "wall nodes enter through the same random node sampling, loss weight 10",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Supervises Cp at wall nodes (velocity is 0 by construction). Plus GP-teacher wall Cp at extrapolated angles (16 cases per step, all their wall nodes)."
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native 2D domain nodes (pointwise)",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 155727,
+            "median": 180525.5,
+            "maximum": 210412
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "65,536 nodes per step, uniform with replacement over all nodes of all training cases",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "MLP members: every node processed independently."
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native 2D domain nodes (pointwise)",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 155727,
+            "median": 180525.5,
+            "maximum": 210412
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "65,536 nodes per step, uniform with replacement over all nodes of all training cases",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Targets [N_x, N_y, Cp] at the sampled nodes."
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "case_record_id": "native-curve-points",
+      "used": true,
+      "representation": "native aerofoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 858,
+            "median": 1019.0,
+            "maximum": 1143
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Used through the panel-method solution (panels = native .vtp segments) and the wall normals; also the arc length of each node's wall foot; computed once per case."
+    },
+    "volume_input": {
+      "case_record_id": "native-domain-points",
+      "used": true,
+      "representation": "all native 2D domain nodes of the case",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158012,
+            "median": 180870.5,
+            "maximum": 199531
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Every member sees all native nodes of the case in one forward pass."
+    },
+    "direct_outputs": [
+      {
+        "id": "native-domain-velocity-pressure",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "native 2D domain nodes, native order",
+          "entity_counts": [
+            {
+              "entity": "domain_points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 158012,
+                "median": 180870.5,
+                "maximum": 199531
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native",
+          "notes": "Velocity (2) and kinematic pressure (1) at every native internal node: mean of 12 MLPs, wall pressure then corrected by the drag GP."
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 158012,
+          "median": 180870.5,
+          "maximum": 199531
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "two-dimensional-domain-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-curve-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-surface-subset-reorganize-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-force-coefficients-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-force-integration-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "potential-mlp-cdgp-aoa-extrapolation-v1",
+  "dataset_id": "airfrans",
+  "split_id": "aoa_extrapolation",
+  "scoring_support_release_id": "airfrans-native-support-v1",
+  "scoring_support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "case_count": 196,
+    "sha256": "3a2f8dfccb5c5646661e5349275758e304a10b4b37ee0fa0e6a12307d892cdfc"
+  }
+}
