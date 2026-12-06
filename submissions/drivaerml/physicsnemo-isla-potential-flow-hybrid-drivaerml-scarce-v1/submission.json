@@ -1,0 +1,705 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-isla-potential-flow-hybrid-drivaerml-scarce-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-isla-potential-flow-hybrid-drivaerml-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "ISLA + Potential-Flow Hybrid",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "ISLA: one model per seed, trained from scratch jointly on the surface and the volume of each of the 67 DrivAerML scarce training cases; five seeds, averaged with equal weights; every member predicts both the surface and the volume fields.",
+    "architecture": {
+      "description": "ISLA (Invariant Slice Attention, arXiv:2611.17141): an E(3)-equivariant slice-attention operator over boundary quadrature tokens (hidden 512, 12 layers, 128 slices). The model's prediction points read the whole boundary (vehicle, tunnel inlet, outlet, no-slip ground, slip walls) and never each other. One model is trained on two sets of prediction points at once: interior points, with velocity, pressure and turbulent viscosity targets, and wall points placed 1e-6 of the model's length unit off the vehicle's surface along the fluid-side normal, with pressure and wall shear stress targets. One pressure output serves both sets. The same weights predict the surface fields (at wall points) and the volume fields (at native cell centres). Members are averaged with equal weights in physical units. The potential-flow input is the incompressible potential flow around the case's geometry, computed per case by our own solver from the geometry and freestream alone. Each model takes it as an input and predicts a correction to it for velocity and pressure.",
+      "total_parameter_count": 337517960,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 337517960,
+      "components": [
+        {
+          "id": "isla-joint",
+          "family": "ISLA",
+          "role": "Predicts every surface field at every native boundary polygon and every volume field at every native volume cell.",
+          "description": "ISLA, trained jointly on interior points and wall points: prediction points read the whole boundary; 200,000 boundary tokens drawn inside the model. Surface fields are predicted at points just off the wall and area-weighted onto the polygons; volume fields at the native cell centres. An ensemble of 5 members of this configuration (seeds 42, 43, 44, 45, 46), predictions averaged with equal weights; every member's parameters are counted once (the same weights predict the surface and the volume).",
+          "parameter_count": 337517960
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "isla-joint-compile-blocks",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "compile_blocks",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-joint-hidden",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "hidden",
+          "value": 512,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-joint-interior",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "interior",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-joint-n-boundary-tokens",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "n_boundary_tokens",
+          "value": 200000,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-joint-n-layers",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "n_layers",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-joint-n-slices",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "n_slices",
+          "value": 128,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "isla-joint-potential-flow-pressure",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "potential-flow pressure term",
+          "value": "[\"pressure\"]",
+          "description": "The pressure output adds the potential-flow pressure coefficient with a per-case gain and offset that the model computes."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "isla-joint-boundaries-vehicle",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "boundaries.vehicle",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Vehicle surface cells (centroids, unit normals into the fluid, measures) of the curated triangulated surface, read whole."
+        },
+        {
+          "id": "isla-joint-boundaries-no-slip",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "boundaries.no_slip",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "No-slip ground cells, placed under the vehicle's lowest point."
+        },
+        {
+          "id": "isla-joint-boundaries-slip",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "boundaries.slip",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Slip tunnel wall cells."
+        },
+        {
+          "id": "isla-joint-boundaries-inlet",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "boundaries.inlet",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Tunnel inlet cells (centroids, normals, measures), as stored in the curated case files; each condition is its boundary's name."
+        },
+        {
+          "id": "isla-joint-boundaries-outlet",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "boundaries.outlet",
+          "domain": "mesh",
+          "component_count": 7,
+          "description": "Tunnel outlet cells."
+        },
+        {
+          "id": "isla-joint-interior",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "interior",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Prediction points, positions (the potential-flow input at these points is a separate entry). Volume: native volume cell centres (vertex means of the VTU connectivity). Surface: the centroids of the fan triangles of the native boundary polygons, moved 1e-6 of the model's length unit along the fluid-side normal."
+        },
+        {
+          "id": "isla-joint-global-data",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "global_data",
+          "domain": "global",
+          "component_count": 3,
+          "description": "Unit freestream direction U_inf / |U_inf| (global vector)."
+        },
+        {
+          "id": "isla-joint-potential-flow",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "name": "potential_flow",
+          "domain": "mesh",
+          "component_count": 4,
+          "description": "The case's potential-flow input (velocity u / |U_inf|, 3 components, and pressure coefficient; see architecture.description), at every prediction point and at every cell of every boundary."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.pMeanTrim",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "isla-joint"
+          ],
+          "production": "direct_model_output",
+          "description": "Direct output of isla-joint at every native surface entity."
+        },
+        {
+          "field_id": "surface_native_cells.wallShearStressMeanTrim",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "isla-joint"
+          ],
+          "production": "direct_model_output",
+          "description": "Direct output of isla-joint at every native surface entity."
+        },
+        {
+          "field_id": "volume_native_cells.pMeanTrim",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "isla-joint"
+          ],
+          "production": "direct_model_output",
+          "description": "Direct output of isla-joint at every native volume entity."
+        },
+        {
+          "field_id": "volume_native_cells.UMeanTrim",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "isla-joint"
+          ],
+          "production": "direct_model_output",
+          "description": "Direct output of isla-joint at every native volume entity."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Fields nondimensionalized by each case's published freestream (pressure (p - p_inf) / q_inf, wall shear / q_inf, velocity / |U_inf|); wall shear and nut then standardized with mean and std fitted on the split's training cases only (pressure and velocity are not standardized); predictions inverted to the release's units (pMeanTrim, wallShearStressMeanTrim, UMeanTrim).",
+      "preprocessing": "The curated DrivAerML triangulated vehicle and tunnel boundaries (ground placed under the vehicle's lowest point, mesh centred), with the vehicle's cell fields; native cell centroids and cell fields of the published volume VTUs. Wall points are drawn from the vehicle's cells and moved off the wall by the pipeline.",
+      "sampling": "Training: 200,000 interior points and 200,000 wall points per case and step, uniform; wall points carry Horvitz-Thompson measures. Inference: every native entity, in exact chunks."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-isla-joint-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "description": "Training of member 1 (seed 42) from random initialization, jointly on the surface and the volume of the 67 DrivAerML official training cases of split scarce; the checkpoint of epoch 3125 (the last of its 3125-epoch schedule) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field over the sampled points, summed over fields with field weights. At the interior points: velocity U / |U_inf| and pressure (p - p_inf) / q_inf (not standardized) and turbulent viscosity nut (auxiliary, not submitted, standardized), weight 1 each. At the wall points: pressure (p - p_inf) / q_inf (read from the same pressure output) and wall shear stress tau / q_inf (standardized), weight 1.5 each, so the wall points and the interior points weigh the same. A target absent at a point set is masked.",
+              "weighting": "interior points: equal weight per sampled point, the benchmark's equal-cell volume metric; wall points: each weighted by its cell's Horvitz-Thompson measure (area x N / n), the area weighting of the benchmark's surface metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 3125 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 3125,
+              "optimizer_steps": 50000,
+              "description": "3125 epochs of 16 steps; per case and step 200,000 interior points (native cell centres with their cell fields) and 200,000 vehicle cells (as wall points) drawn uniformly; no augmentation; bf16 autocast, per-block torch.compile. Boundaries read: the vehicle, the no-slip ground, the slip walls, the tunnel inlet, the outlet."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 20.354,
+            "aggregate_device_hours": 81.415,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-joint-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "description": "Training of member 2 (seed 43) from random initialization, jointly on the surface and the volume of the 67 DrivAerML official training cases of split scarce; the checkpoint of epoch 3125 (the last of its 3125-epoch schedule) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field over the sampled points, summed over fields with field weights. At the interior points: velocity U / |U_inf| and pressure (p - p_inf) / q_inf (not standardized) and turbulent viscosity nut (auxiliary, not submitted, standardized), weight 1 each. At the wall points: pressure (p - p_inf) / q_inf (read from the same pressure output) and wall shear stress tau / q_inf (standardized), weight 1.5 each, so the wall points and the interior points weigh the same. A target absent at a point set is masked.",
+              "weighting": "interior points: equal weight per sampled point, the benchmark's equal-cell volume metric; wall points: each weighted by its cell's Horvitz-Thompson measure (area x N / n), the area weighting of the benchmark's surface metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 3125 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 3125,
+              "optimizer_steps": 50000,
+              "description": "3125 epochs of 16 steps; per case and step 200,000 interior points (native cell centres with their cell fields) and 200,000 vehicle cells (as wall points) drawn uniformly; no augmentation; bf16 autocast, per-block torch.compile. Boundaries read: the vehicle, the no-slip ground, the slip walls, the tunnel inlet, the outlet."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 20.358,
+            "aggregate_device_hours": 81.429,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-joint-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "description": "Training of member 3 (seed 44) from random initialization, jointly on the surface and the volume of the 67 DrivAerML official training cases of split scarce; the checkpoint of epoch 3125 (the last of its 3125-epoch schedule) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field over the sampled points, summed over fields with field weights. At the interior points: velocity U / |U_inf| and pressure (p - p_inf) / q_inf (not standardized) and turbulent viscosity nut (auxiliary, not submitted, standardized), weight 1 each. At the wall points: pressure (p - p_inf) / q_inf (read from the same pressure output) and wall shear stress tau / q_inf (standardized), weight 1.5 each, so the wall points and the interior points weigh the same. A target absent at a point set is masked.",
+              "weighting": "interior points: equal weight per sampled point, the benchmark's equal-cell volume metric; wall points: each weighted by its cell's Horvitz-Thompson measure (area x N / n), the area weighting of the benchmark's surface metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 3125 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 3125,
+              "optimizer_steps": 50000,
+              "description": "3125 epochs of 16 steps; per case and step 200,000 interior points (native cell centres with their cell fields) and 200,000 vehicle cells (as wall points) drawn uniformly; no augmentation; bf16 autocast, per-block torch.compile. Boundaries read: the vehicle, the no-slip ground, the slip walls, the tunnel inlet, the outlet."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 20.364,
+            "aggregate_device_hours": 81.452,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-joint-s45",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "description": "Training of member 4 (seed 45) from random initialization, jointly on the surface and the volume of the 67 DrivAerML official training cases of split scarce; the checkpoint of epoch 3125 (the last of its 3125-epoch schedule) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field over the sampled points, summed over fields with field weights. At the interior points: velocity U / |U_inf| and pressure (p - p_inf) / q_inf (not standardized) and turbulent viscosity nut (auxiliary, not submitted, standardized), weight 1 each. At the wall points: pressure (p - p_inf) / q_inf (read from the same pressure output) and wall shear stress tau / q_inf (standardized), weight 1.5 each, so the wall points and the interior points weigh the same. A target absent at a point set is masked.",
+              "weighting": "interior points: equal weight per sampled point, the benchmark's equal-cell volume metric; wall points: each weighted by its cell's Horvitz-Thompson measure (area x N / n), the area weighting of the benchmark's surface metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 3125 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 3125,
+              "optimizer_steps": 50000,
+              "description": "3125 epochs of 16 steps; per case and step 200,000 interior points (native cell centres with their cell fields) and 200,000 vehicle cells (as wall points) drawn uniformly; no augmentation; bf16 autocast, per-block torch.compile. Boundaries read: the vehicle, the no-slip ground, the slip walls, the tunnel inlet, the outlet."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            45
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 20.547,
+            "aggregate_device_hours": 82.185,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-isla-joint-s46",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "isla-joint"
+          ],
+          "description": "Training of member 5 (seed 46) from random initialization, jointly on the surface and the volume of the 67 DrivAerML official training cases of split scarce; the checkpoint of epoch 3125 (the last of its 3125-epoch schedule) is the member.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative L2 of each target field over the sampled points, summed over fields with field weights. At the interior points: velocity U / |U_inf| and pressure (p - p_inf) / q_inf (not standardized) and turbulent viscosity nut (auxiliary, not submitted, standardized), weight 1 each. At the wall points: pressure (p - p_inf) / q_inf (read from the same pressure output) and wall shear stress tau / q_inf (standardized), weight 1.5 each, so the wall points and the interior points weigh the same. A target absent at a point set is masked.",
+              "weighting": "interior points: equal weight per sampled point, the benchmark's equal-cell volume metric; wall points: each weighted by its cell's Horvitz-Thompson measure (area x N / n), the area weighting of the benchmark's surface metric"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.00075,
+                "schedule": "Cosine annealing per epoch over 3125 epochs to 1e-06."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases per optimizer step (1 per GPU, 4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 3125,
+              "optimizer_steps": 50000,
+              "description": "3125 epochs of 16 steps; per case and step 200,000 interior points (native cell centres with their cell fields) and 200,000 vehicle cells (as wall points) drawn uniformly; no augmentation; bf16 autocast, per-block torch.compile. Boundaries read: the vehicle, the no-slip ground, the slip walls, the tunnel inlet, the outlet."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            46
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 20.357,
+            "aggregate_device_hours": 81.426,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "isla-joint-s42-weights",
+        "component_ids": [
+          "isla-joint"
+        ],
+        "sha256": "7ed69abe85807329c774dee3072822316c2c89d50e54bcb737ef355593414be1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s42 (epoch 3125), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "The ensemble is five seeds (42 to 46) of one jointly trained configuration, each at its final checkpoint, averaged with equal weights. The training recipe and the joint method were chosen on the 34 official validation cases that this split shares with the Full, medium and super_scarce splits."
+      },
+      {
+        "id": "isla-joint-norm-stats",
+        "component_ids": [
+          "isla-joint"
+        ],
+        "sha256": "0036ada275b2c29e1aabe25e2a6e2cc5e2467349dd14f0c1cc4b655eb44fc941",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program.",
+        "role": "Normalization statistics of the split's training cases, read by the dataset pipeline's NormalizeMeshFields at inference.",
+        "selection_rule": "The ensemble is five seeds (42 to 46) of one jointly trained configuration, each at its final checkpoint, averaged with equal weights. The training recipe and the joint method were chosen on the 34 official validation cases that this split shares with the Full, medium and super_scarce splits."
+      },
+      {
+        "id": "isla-joint-s43-weights",
+        "component_ids": [
+          "isla-joint"
+        ],
+        "sha256": "3d79cc8ed52c16d9c20ac48aeaaf75a2265bd6e069e2029e9a8a17b94227e10d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s43 (epoch 3125), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "The ensemble is five seeds (42 to 46) of one jointly trained configuration, each at its final checkpoint, averaged with equal weights. The training recipe and the joint method were chosen on the 34 official validation cases that this split shares with the Full, medium and super_scarce splits."
+      },
+      {
+        "id": "isla-joint-s44-weights",
+        "component_ids": [
+          "isla-joint"
+        ],
+        "sha256": "906704e2336a2e2bfed98550726d20d8ec472f79a6524fedcf6b291ce1f66e24",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s44 (epoch 3125), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "The ensemble is five seeds (42 to 46) of one jointly trained configuration, each at its final checkpoint, averaged with equal weights. The training recipe and the joint method were chosen on the 34 official validation cases that this split shares with the Full, medium and super_scarce splits."
+      },
+      {
+        "id": "isla-joint-s45-weights",
+        "component_ids": [
+          "isla-joint"
+        ],
+        "sha256": "b968faecd6b21faaef9d1eaf9083ca900aea91ba05bfa7927a67a6cb96bad5ce",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s45 (epoch 3125), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "The ensemble is five seeds (42 to 46) of one jointly trained configuration, each at its final checkpoint, averaged with equal weights. The training recipe and the joint method were chosen on the 34 official validation cases that this split shares with the Full, medium and super_scarce splits."
+      },
+      {
+        "id": "isla-joint-s46-weights",
+        "component_ids": [
+          "isla-joint"
+        ],
+        "sha256": "0f4f1756b1ff3137bb107d986ad719e66aa5e098d0569e5a40522907b668f7f6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the weights file of member s46 (epoch 3125), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "The ensemble is five seeds (42 to 46) of one jointly trained configuration, each at its final checkpoint, averaged with equal weights. The training recipe and the joint method were chosen on the 34 official validation cases that this split shares with the Full, medium and super_scarce splits."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "3 nodes x 4 NVIDIA GB200, one process per GPU, each on its own shard of the cases",
+      "max_concurrent_device_count": 12,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 5851.447347767011,
+      "aggregate_device_time_seconds": 70217.36817320413,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "One process per device, each on its own shard of the cases. Per case the timer starts with the case's model inputs and native query points in host memory and stops when the complete native-order predictions are back in host memory with the device synchronized; file reads and writes are outside. Wall time is the longest shard; device time counts every allocated device for that wall time. The potential-flow input is computed inside the timed interval.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB200"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "submitter_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "query chunk of one case",
+        "warmup_cases": 0,
+        "software": "ISLA (physicsnemo.experimental.models.isla), trained with PhysicsNeMo's unified external-aerodynamics recipe. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.13.18, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.4.0a0.",
+        "notes": "surface: the native polygons of each case are fan-triangulated; each triangle's centroid, moved the training offset (1e-6 of the model's length unit) along the fluid-side normal, is a prediction point, predicted in native order in chunks of 1,000,000 against the whole boundary (the points never read each other, so chunking is exact); a polygon's value is the area-weighted mean of its triangles'; the mean of 5 members; volume: native cell centres in native order in chunks of 1,000,000; the prediction points read the boundary and never each other, so chunking is exact; the mean of 5 members. Random seeds: the torch, NumPy and Python global seeds were set to 42."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 5851.447347767011,
+          "aggregate_device_time_seconds": 70217.36817320413
+        }
+      ],
+      "max_concurrent_jobs": 3,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    }
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2611.17141",
+  "submitted_at": "2026-11-29",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "drivaerml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 337.51796,
+  "dataset": "DrivAerML",
+  "dataset_version": "drivaerml-native-v3-candidate",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c680b3075790f7395215d8f40c58377e386344a1adfad367215b5ed77fcd7a17",
+  "evaluation": {
+    "reference_version": "drivaerml-evaluator-v3-candidate",
+    "command": "python scripts/drivaerml.py evaluate-entry <entry> --dataset-root <data> --output <out> --resume (each case scored in parallel by the official per-case evaluator, then verified and reduced by evaluate-entry --resume)",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "3a00ca5c82bc3033ecc7568e0d6fa98b01a6de3c5c60ab4279353c5915a19b4e"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaerml-native-support-v3",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaerml-native-support-v3/manifest.json",
+    "manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "2a37b744ac8801167e2914986d205a572632d8f3775e062496f23035dda06dbe"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "1b2a72002c534b0740c1ffb7b449984ff0dfdab6169da6ab20dbc72eadc88ac1",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 77.25917025579396,
+    "field_score": 56.74981803433296,
+    "force_score": 96.16437919886158,
+    "diagnostic_score": 99.37266575564837,
+    "cd_r2": 0.9700489598041949,
+    "cl_r2": 0.9162139049717338,
+    "c_pitch_r2": 0.9818581755587606,
+    "velocity_profile_r2": 0.9915720392650318,
+    "cp_cut_r2": 0.9969585849936615,
+    "surface_pressure_rel_l2": 5.135156172844496,
+    "surface_pressure_equal_entity_rel_l2": 5.6066255411784915,
+    "surface_wall_shear_rel_l2": 7.783876372952818,
+    "surface_wall_shear_equal_entity_rel_l2": 11.130260529226808,
+    "volume_velocity_rel_l2": 7.310898992335196,
+    "volume_pressure_rel_l2": 5.189059324640429,
+    "drivaerml_surface_pressure_area_mae": 6.887919191813072,
+    "drivaerml_surface_pressure_area_rmse": 12.722720525680552,
+    "drivaerml_surface_pressure_equal_entity_mae": 11.482588646066914,
+    "drivaerml_surface_pressure_equal_entity_rmse": 19.741072300276638,
+    "drivaerml_surface_wall_shear_area_mae": 0.09422452384391294,
+    "drivaerml_surface_wall_shear_area_rmse": 0.16715522066428332,
+    "drivaerml_surface_wall_shear_equal_entity_mae": 0.17432422200090986,
+    "drivaerml_surface_wall_shear_equal_entity_rmse": 0.32795946925094704,
+    "drivaerml_volume_velocity_equal_entity_mae": 1.1450426771804134,
+    "drivaerml_volume_velocity_equal_entity_rmse": 1.8778228663555276,
+    "drivaerml_volume_pressure_equal_entity_mae": 9.737846947257909,
+    "drivaerml_volume_pressure_equal_entity_rmse": 16.924485504249816,
+    "field_integrated_cd_rmse": 0.00518990421427988,
+    "field_integrated_cl_rmse": 0.01650948463159362,
+    "field_integrated_cmpitch_rmse": 0.005585339731289283,
+    "field_integrated_clf_rmse": 0.010201494006440864,
+    "field_integrated_clr_rmse": 0.009726419050262135,
+    "field_integrated_lift_closure_max_abs": 2.7755575615628914e-17,
+    "velocity_profile_uinf_rmse": 0.016958821147792395,
+    "velocity_profile_experimental_subset_uinf_rmse": 0.017954129735045562,
+    "cp_cut_rmse": 0.014898782756654922
+  },
+  "profile_data": {
+    "format": "fluidsbench-drivaerml-relative-profile-chunks-v3-official",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "drivaerml-regional-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "de8a9c9e5d0025541cebfb8308a2bc8a7d76b86042866ddc808128a4d8492ef7",
+    "contract_sha256": "2bfd372817989112642056e4c76cfb418dbdcee445c57ee20ca37ee9ca158583",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}
