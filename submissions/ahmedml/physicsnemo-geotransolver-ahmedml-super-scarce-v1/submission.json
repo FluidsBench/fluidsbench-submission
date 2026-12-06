@@ -1,0 +1,1157 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-geotransolver-ahmedml-super-scarce-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-geotransolver-ahmedml-super-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "GeoTransolver",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "PhysicsNeMo GeoTransolver, trained from scratch on the split's training cases with the PhysicsNeMo unified external-aerodynamics recipe; each part is an equal-weight ensemble of independently trained models (surface: 3 GeoTransolver members; volume: 3 GeoTransolver members). The recipe was chosen on the Full split, whose 50 official validation cases this split shares, and reused here.",
+    "architecture": {
+      "description": "GeoTransolver (physicsnemo.models.geotransolver.GeoTransolver, unmodified). Surface model: width 512; volume model: width 256 with local multi-radius ball features. Inputs: cell centroids, surface normals and the freestream vector (surface); cell centroids, signed distance to the case's closed STL and its gradient direction (volume).",
+      "total_parameter_count": 190269075,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 190269075,
+      "components": [
+        {
+          "id": "geotransolver-surface-s42",
+          "family": "GeoTransolver",
+          "role": "surface field model (3-member equal-weight ensemble)",
+          "description": "GeoTransolver surface model; predicts pMean and wallShearStressMean on every native boundary polygon.",
+          "parameter_count": 35848576
+        },
+        {
+          "id": "geotransolver-surface-s43",
+          "family": "GeoTransolver",
+          "role": "surface field model (3-member equal-weight ensemble)",
+          "description": "GeoTransolver surface model; predicts pMean and wallShearStressMean on every native boundary polygon.",
+          "parameter_count": 35848576
+        },
+        {
+          "id": "geotransolver-surface-s44",
+          "family": "GeoTransolver",
+          "role": "surface field model (3-member equal-weight ensemble)",
+          "description": "GeoTransolver surface model; predicts pMean and wallShearStressMean on every native boundary polygon.",
+          "parameter_count": 35848576
+        },
+        {
+          "id": "geotransolver-volume-s42",
+          "family": "GeoTransolver",
+          "role": "volume field model (3-member equal-weight ensemble)",
+          "description": "GeoTransolver volume model; predicts UMean and pMean on every native volume cell.",
+          "parameter_count": 27574449
+        },
+        {
+          "id": "geotransolver-volume-s43",
+          "family": "GeoTransolver",
+          "role": "volume field model (3-member equal-weight ensemble)",
+          "description": "GeoTransolver volume model; predicts UMean and pMean on every native volume cell.",
+          "parameter_count": 27574449
+        },
+        {
+          "id": "geotransolver-volume-s44",
+          "family": "GeoTransolver",
+          "role": "volume field model (3-member equal-weight ensemble)",
+          "description": "GeoTransolver volume model; predicts UMean and pMean on every native volume cell.",
+          "parameter_count": 27574449
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "geotransolver-act",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "act",
+          "value": "gelu",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-activation-checkpointing",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "activation_checkpointing",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-activation-checkpointing-components",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "activation_checkpointing_components",
+          "value": "[\"blocks\"]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-checkpointing-ratio",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "checkpointing_ratio",
+          "value": 1.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-dropout",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "dropout",
+          "value": 0.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-functional-dim",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "functional_dim",
+          "value": 6,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-geometry-dim",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "geometry_dim",
+          "value": 3,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-global-dim",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "global_dim",
+          "value": 3,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-include-local-features",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "include_local_features",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-mlp-ratio",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "mlp_ratio",
+          "value": 4,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-head",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "n_head",
+          "value": 8,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-hidden",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "n_hidden",
+          "value": 512,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-hidden-local",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "n_hidden_local",
+          "value": 32,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-layers",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "n_layers",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-neighbors-in-radius",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "neighbors_in_radius",
+          "value": "[16, 32, 64]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-out-dim",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "out_dim",
+          "value": 4,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-plus",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "plus",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-radii",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "radii",
+          "value": "[0.1, 0.5, 2.0]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-slice-num",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "slice_num",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-state-mixing-mode",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "state_mixing_mode",
+          "value": "weighted",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-use-te",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "use_te",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-functional-dim-2",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "functional_dim",
+          "value": 7,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-include-local-features-2",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "include_local_features",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-hidden-2",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "n_hidden",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-neighbors-in-radius-2",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "neighbors_in_radius",
+          "value": "[8, 16, 32, 32, 64, 128]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-out-dim-2",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "out_dim",
+          "value": 5,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-radii-2",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "radii",
+          "value": "[0.01, 0.05, 0.25, 1.0, 2.5, 5.0]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "ensemble-surface-member-count",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "ensemble.surface.member_count",
+          "value": 3,
+          "description": "Distinct trained models averaged for the surface fields."
+        },
+        {
+          "id": "ensemble-surface-weights",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "ensemble.surface.weights",
+          "value": "{\"geotransolver-surface-s42\": 0.333333333333, \"geotransolver-surface-s43\": 0.333333333333, \"geotransolver-surface-s44\": 0.333333333333}",
+          "description": "Weight of each component in the surface ensemble mean, normalized to sum 1."
+        },
+        {
+          "id": "ensemble-surface-combination",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "ensemble.surface.combination",
+          "value": "weighted_mean",
+          "description": "Each native surface entity's fields are the weighted arithmetic mean of the members' predictions (accumulated in float64, stored as float32), computed by the submitter's averaging tool after each member's complete-split inference."
+        },
+        {
+          "id": "ensemble-volume-member-count",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "ensemble.volume.member_count",
+          "value": 3,
+          "description": "Distinct trained models averaged for the volume fields."
+        },
+        {
+          "id": "ensemble-volume-weights",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "ensemble.volume.weights",
+          "value": "{\"geotransolver-volume-s42\": 0.333333333333, \"geotransolver-volume-s43\": 0.333333333333, \"geotransolver-volume-s44\": 0.333333333333}",
+          "description": "Weight of each component in the volume ensemble mean, normalized to sum 1."
+        },
+        {
+          "id": "ensemble-volume-combination",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "ensemble.volume.combination",
+          "value": "weighted_mean",
+          "description": "Each native volume entity's fields are the weighted arithmetic mean of the members' predictions (accumulated in float64, stored as float32), computed by the submitter's averaging tool after each member's complete-split inference."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "geotransolver-interior-points",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "interior.points",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Query point coordinates in metres (L_ref = 1 m), AhmedML frame (rear face x = 0, floor z = 0)."
+        },
+        {
+          "id": "geotransolver-boundaries-vehicle-cell-data-normals",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "name": "boundaries.vehicle.cell_data.normals",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Unit normal of the surface cell (fan-triangle of a native polygon in training; native polygon at inference), from the published mesh winding."
+        },
+        {
+          "id": "geotransolver-global-data-u-inf",
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44",
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "global_data.U_inf",
+          "domain": "global",
+          "component_count": 3,
+          "description": "Freestream velocity (1, 0, 0) m/s, the same for every case."
+        },
+        {
+          "id": "geotransolver-interior-point-data-sdf",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "interior.point_data.sdf",
+          "domain": "mesh",
+          "component_count": 1,
+          "description": "Signed distance from the query point to the case's published closed STL."
+        },
+        {
+          "id": "geotransolver-interior-point-data-sdf-normals",
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "name": "interior.point_data.sdf_normals",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Unit direction from the closest STL point to the query point."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.pMean",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native surface entity (the submitter's averaging tool; weights in ensemble.surface.weights)."
+        },
+        {
+          "field_id": "surface-native.wallShearStressMean",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "geotransolver-surface-s42",
+            "geotransolver-surface-s43",
+            "geotransolver-surface-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native surface entity (the submitter's averaging tool; weights in ensemble.surface.weights)."
+        },
+        {
+          "field_id": "flow-domain-native.UMean",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native volume entity (the submitter's averaging tool; weights in ensemble.volume.weights)."
+        },
+        {
+          "field_id": "flow-domain-native.pMean",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "geotransolver-volume-s42",
+            "geotransolver-volume-s43",
+            "geotransolver-volume-s44"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Weighted mean of the predictions of 3 models at every native volume entity (the submitter's averaging tool; weights in ensemble.volume.weights)."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Fields nondimensionalized by the freestream (Cp = p / (0.5 U^2), Cf = tau / (0.5 U^2), U / |U_inf|), then standardized with mean and standard deviation computed on the split's training cases only (vector fields: per-component mean, one shared std).",
+      "preprocessing": "Each case's boundary polygons are fan-triangulated (each triangle carries its polygon's fields; triangle areas sum to the polygon areas) and its volume cells reduced to vertex-mean centroids with their cell fields, stored as PhysicsNeMo DomainMesh files.",
+      "sampling": "Training: surface triangles drawn with probability proportional to area, volume cells uniformly. Inference: every native entity, in chunks; point-cloud surface models get a training-like area-proportional context. Ensemble: equal-weight mean of the members' native predictions per part."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-geotransolver-surface-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-surface-s42"
+          ],
+          "description": "Supervised training of geotransolver-surface-s42 on the split's 11 training cases; 200,000 area-proportional surface triangles per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized Cp and Cf (channel-averaged)",
+              "weighting": "Channel-averaged; surface entities drawn in proportion to area, volume cells uniformly (the metrics' weighting)."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.001,
+                "schedule": "cosine to 1e-6 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs over 11 cases, bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 3.99,
+            "aggregate_device_hours": 15.96,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-geotransolver-surface-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-surface-s43"
+          ],
+          "description": "Supervised training of geotransolver-surface-s43 on the split's 11 training cases; 200,000 area-proportional surface triangles per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized Cp and Cf (channel-averaged)",
+              "weighting": "Channel-averaged; surface entities drawn in proportion to area, volume cells uniformly (the metrics' weighting)."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.001,
+                "schedule": "cosine to 1e-6 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs over 11 cases, bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 4.0,
+            "aggregate_device_hours": 16.0,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-geotransolver-surface-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-surface-s44"
+          ],
+          "description": "Supervised training of geotransolver-surface-s44 on the split's 11 training cases; 200,000 area-proportional surface triangles per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized Cp and Cf (channel-averaged)",
+              "weighting": "Channel-averaged; surface entities drawn in proportion to area, volume cells uniformly (the metrics' weighting)."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.001,
+                "schedule": "cosine to 1e-6 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs over 11 cases, bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 4.03,
+            "aggregate_device_hours": 16.12,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-geotransolver-volume-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-volume-s42"
+          ],
+          "description": "Supervised training of geotransolver-volume-s42 on the split's 11 training cases; 100,000 uniformly drawn volume cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized U / |U_inf|, Cp and nut, field weights {nut:0.1} (channel-averaged)",
+              "weighting": "Channel-averaged; surface entities drawn in proportion to area, volume cells uniformly (the metrics' weighting)."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.001,
+                "schedule": "cosine to 1e-6 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs over 11 cases, bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 6.6,
+            "aggregate_device_hours": 26.4,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-geotransolver-volume-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-volume-s43"
+          ],
+          "description": "Supervised training of geotransolver-volume-s43 on the split's 11 training cases; 100,000 uniformly drawn volume cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized U / |U_inf|, Cp and nut, field weights {nut:0.1} (channel-averaged)",
+              "weighting": "Channel-averaged; surface entities drawn in proportion to area, volume cells uniformly (the metrics' weighting)."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.001,
+                "schedule": "cosine to 1e-6 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs over 11 cases, bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 6.63,
+            "aggregate_device_hours": 26.52,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-geotransolver-volume-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-volume-s44"
+          ],
+          "description": "Supervised training of geotransolver-volume-s44 on the split's 11 training cases; 100,000 uniformly drawn volume cells per step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on standardized U / |U_inf|, Cp and nut, field weights {nut:0.1} (channel-averaged)",
+              "weighting": "Channel-averaged; surface entities drawn in proportion to area, volume cells uniformly (the metrics' weighting)."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters)",
+                "learning_rate": 0.001,
+                "schedule": "cosine to 1e-6 over 25000 epochs"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, DDP)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 25000,
+              "description": "25000 epochs over 11 cases, bfloat16 autocast."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 6.59,
+            "aggregate_device_hours": 26.36,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "geotransolver-surface-s42-weights",
+        "component_ids": [
+          "geotransolver-surface-s42"
+        ],
+        "sha256": "4270e23cd24b0d72fc82b2f87be9d88802e00190f5db7c9e671b740a86552aae",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 25000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      },
+      {
+        "id": "geotransolver-surface-norm-stats",
+        "component_ids": [
+          "geotransolver-surface-s42",
+          "geotransolver-surface-s43",
+          "geotransolver-surface-s44"
+        ],
+        "sha256": "cacdb03830a679f1522be1be7485048b1017ce6133d5ef44a5ca6156da1dd696",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      },
+      {
+        "id": "geotransolver-surface-s43-weights",
+        "component_ids": [
+          "geotransolver-surface-s43"
+        ],
+        "sha256": "f0b03fa25d0a95de871d34f881cfc1e1d63b3ce97f062ec3fa918ce9584dcabb",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 25000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      },
+      {
+        "id": "geotransolver-surface-s44-weights",
+        "component_ids": [
+          "geotransolver-surface-s44"
+        ],
+        "sha256": "9f5a308cfa72efa9a917184db104d7010e2de263480337e60eb95b14f18533e2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 25000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      },
+      {
+        "id": "geotransolver-volume-s42-weights",
+        "component_ids": [
+          "geotransolver-volume-s42"
+        ],
+        "sha256": "21de2fd518e7c50a29e92bd21da3f8e845cda36863ddbbae50ac6fd986e3ed3f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 25000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      },
+      {
+        "id": "geotransolver-volume-norm-stats",
+        "component_ids": [
+          "geotransolver-volume-s42",
+          "geotransolver-volume-s43",
+          "geotransolver-volume-s44"
+        ],
+        "sha256": "8d8f9f9ce5cb3c673fff8b081d8b697449aa6259eed5aa81113ad34e239076fc",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      },
+      {
+        "id": "geotransolver-volume-s43-weights",
+        "component_ids": [
+          "geotransolver-volume-s43"
+        ],
+        "sha256": "82fbfe016e67ee99e157c582101232225ebd88516d9c55a99624ce4d4d4c176d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 25000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      },
+      {
+        "id": "geotransolver-volume-s44-weights",
+        "component_ids": [
+          "geotransolver-volume-s44"
+        ],
+        "sha256": "5e9e4170edbb4bf3c2929bb72f7f5b7aed654b7e835cb04637cacb03f674aac4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 25000), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Final-epoch checkpoint of every run. The equal-weight ensemble was chosen on the split's validation cases."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 node x 4 NVIDIA GB300",
+      "max_concurrent_device_count": 4,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 1933.689958134666,
+      "aggregate_device_time_seconds": 7734.759832538664,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Ensemble of 3 member inference campaigns, each timed so: One process per device, each on its own shard of the cases. Per case the timer starts with the case's model inputs and native query points in host memory and stops when the complete native-order predictions are back in host memory with the device synchronized; file reads and writes are outside. Wall time is the longest shard; device time counts every allocated device for that wall time. The members' campaigns count as run one after another: the campaign wall time is the sum of their wall times plus the wall time of the averaging (the submitter's averaging tool on the host, including its file reads and writes), and the device time sums every member campaign's device time and the devices allocated during averaging.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "submitter_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "query chunk of one case",
+        "warmup_cases": 0,
+        "software": "PhysicsNeMo models trained with PhysicsNeMo's unified external-aerodynamics recipe. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.13.18, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.3.0a0.",
+        "notes": "surface (all 3 members): each forward pass gets 20000 native query points of a seeded random partition plus 180000 cells drawn from the case by the training subsampler (seeded), so it sees the training point count; only the queries' predictions are kept; volume (all 3 members): each forward pass gets a seeded random partition chunk of about 100000 native query points, the training point count. Ensemble parts: every member predicts every native entity, then the members' predictions are averaged per entity with the ensemble weights (the submitter's averaging tool)."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 1933.689958134666,
+          "aggregate_device_time_seconds": 7734.759832538664
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    }
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2512.20399",
+  "submitted_at": "2026-11-23",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "ahmedml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 190.269075,
+  "dataset": "AhmedML",
+  "dataset_version": "ahmedml-native-v1-candidate",
+  "split": "Super scarce",
+  "split_id": "super_scarce",
+  "case_set_id": "full-test",
+  "split_sha256": "1e7f4e26f5d26fb60a22d8741f30e3eb23f840fa3628306354b02d5c5628f1c7",
+  "evaluation": {
+    "reference_version": "ahmedml-evaluator-v0.1-candidate",
+    "command": "python scripts/ahmedml.py evaluate-entry <entry> --dataset-root <data> --support-root <support> --offline --output <out> --resume",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "6bdc65a86e56da895d150b61cc2f82aa9b92889e80bdd22d64b61e833a41bc50"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "ahmedml-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/ahmedml-native-support-v1/manifest.json",
+    "manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "e6f5c6008508ffbefe202380d3771594c285dee4e1155783812d0efd51afe30d"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "f86a858004755d1ca1a4c9829be14cba471130fbe413601db885c6e63a3aec97",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 54.23875639806349,
+    "field_score": 45.93961743138663,
+    "force_score": 34.911332640375775,
+    "diagnostic_score": 90.16445808910491,
+    "surface_pressure_rel_l2": 8.957784065717442,
+    "surface_pressure_equal_entity_rel_l2": 8.723600991067963,
+    "surface_wall_shear_rel_l2": 8.576758183475846,
+    "surface_wall_shear_equal_entity_rel_l2": 8.529895616488368,
+    "volume_velocity_rel_l2": 5.294744413839421,
+    "volume_velocity_physical_rel_l2": 1.2721901175195232,
+    "volume_pressure_rel_l2": 10.748396414328061,
+    "volume_pressure_physical_rel_l2": 12.625232814850472,
+    "surface_pressure_rel_l1": 5.6532654911084625,
+    "surface_wall_shear_rel_l1": 4.9319073886078675,
+    "volume_velocity_rel_l1": 2.1721407893325004,
+    "volume_pressure_rel_l1": 7.5255238796076664,
+    "velocity_profile_r2": 0.8870280850039383,
+    "cp_cut_r2": 0.9235693247217154,
+    "surface_pressure_mae": 0.008688868527844179,
+    "surface_wall_shear_mae": 9.13692610343757e-05,
+    "volume_velocity_mae": 0.01959431082504763,
+    "volume_pressure_mae": 0.0060642849068859635,
+    "surface_pressure_rmse": 0.018977547315781967,
+    "surface_wall_shear_rmse": 0.00019026878757508908,
+    "volume_velocity_rmse": 0.049805224486044936,
+    "volume_pressure_rmse": 0.01394666779666736,
+    "cd_r2": 0.3257031974450071,
+    "cl_r2": 0.3842285198418838,
+    "c_drag_mae": 0.03047432627704281,
+    "c_lift_mae": 0.08568839249303856
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "full-test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "ahmedml-regional-diagnostics-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "4a78c38a95cf4cfd3e86b6ba1ca1a259ce5d9afa13638b8e2101175b72c9fa45",
+    "contract_sha256": "467cf92356aa7bca0f6b1745f0ae756b1e3dacdb02d29ce61bc25da653e5b4b6",
+    "definition_id": "ahmedml-native-regions-v2-candidate",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  },
+  "approval": {
+    "status": "approved",
+    "approved_by": "Neil Ashton",
+    "approved_at": "2026-12-05",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/319",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "64a573417077b2e1555f8064cd37f730091f3fcd93f97aff8e927ed755eaf257"
+    }
+  }
+}
