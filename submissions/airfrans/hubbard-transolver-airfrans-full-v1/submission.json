@@ -1,0 +1,653 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "hubbard-transolver-airfrans-full-v1",
+  "result_revision": {
+    "series_id": "hubbard-transolver-airfrans-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "First submission."
+  },
+  "model": "Transolver + log wall distance + panel-method prior, 5-seed ensemble",
+  "model_type": "Transformer neural operator",
+  "model_types": [
+    "Transformer neural operator",
+    "Deep ensemble"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
+  "parameter_count_millions": 29.99714,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Five-member deep ensemble of Transolver models; the submitted fields are the mean of the members. Recipe frozen on 12 Nov 2026, plus four input-only panel-method prior features adopted on 17-18 Nov 2026 by a rule fixed in advance and applied on validation data only (3-seed validation ensembles, prior vs no prior). Disclosure: 5-seed ensembles of the frozen recipe without the prior were predicted and scored on the test set once (14-16 Nov) before this switch; the switch was not decided from those test results.",
+    "architecture": {
+      "description": "Transolver (physics-attention transformer over a point cloud) with the reference block design: each block softly assigns nodes to 32 slices per head, attends among slice tokens and scatters back. Inputs per node: 12 features. Outputs per node: Ux, Uy, p, nu_t (nu_t is not submitted). 5 independently trained instances; prediction = their mean.",
+      "total_parameter_count": 29997140,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 29997140,
+      "components": [
+        {
+          "id": "transolver-seed0",
+          "family": "Transolver",
+          "role": "ensemble member: predicts (Ux, Uy, p, nu_t) at every native domain node",
+          "description": "8 blocks, width 256, 8 heads, 32 slices; random seed 0",
+          "parameter_count": 5999428
+        },
+        {
+          "id": "transolver-seed1",
+          "family": "Transolver",
+          "role": "ensemble member: predicts (Ux, Uy, p, nu_t) at every native domain node",
+          "description": "8 blocks, width 256, 8 heads, 32 slices; random seed 1",
+          "parameter_count": 5999428
+        },
+        {
+          "id": "transolver-seed2",
+          "family": "Transolver",
+          "role": "ensemble member: predicts (Ux, Uy, p, nu_t) at every native domain node",
+          "description": "8 blocks, width 256, 8 heads, 32 slices; random seed 2",
+          "parameter_count": 5999428
+        },
+        {
+          "id": "transolver-seed3",
+          "family": "Transolver",
+          "role": "ensemble member: predicts (Ux, Uy, p, nu_t) at every native domain node",
+          "description": "8 blocks, width 256, 8 heads, 32 slices; random seed 3",
+          "parameter_count": 5999428
+        },
+        {
+          "id": "transolver-seed4",
+          "family": "Transolver",
+          "role": "ensemble member: predicts (Ux, Uy, p, nu_t) at every native domain node",
+          "description": "8 blocks, width 256, 8 heads, 32 slices; random seed 4",
+          "parameter_count": 5999428
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "layers",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "layers",
+          "value": 8,
+          "description": "Transolver blocks"
+        },
+        {
+          "id": "hidden",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "hidden",
+          "value": 256,
+          "description": "channel width"
+        },
+        {
+          "id": "heads",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "heads",
+          "value": 8,
+          "description": "attention heads"
+        },
+        {
+          "id": "slices",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "slices",
+          "value": 32,
+          "description": "physics-attention slices (tokens) per head"
+        },
+        {
+          "id": "mlp-ratio",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "mlp-ratio",
+          "value": 2,
+          "description": "feed-forward expansion"
+        },
+        {
+          "id": "subsample",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "subsample",
+          "value": 32000,
+          "description": "nodes per forward pass, training and inference"
+        },
+        {
+          "id": "epochs",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "epochs",
+          "value": 398,
+          "description": "training epochs"
+        },
+        {
+          "id": "lr",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "lr",
+          "value": 0.001,
+          "description": "peak learning rate"
+        },
+        {
+          "id": "weight-decay",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "weight-decay",
+          "value": 1e-05,
+          "description": "AdamW"
+        },
+        {
+          "id": "grad-clip",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "grad-clip",
+          "value": 0.1,
+          "description": "global norm"
+        },
+        {
+          "id": "precision",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "precision",
+          "value": "bf16",
+          "description": "autocast"
+        },
+        {
+          "id": "mirror-prob",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "mirror-prob",
+          "value": 0.0,
+          "description": "augmentation probability"
+        },
+        {
+          "id": "ensemble-size",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "ensemble-size",
+          "value": 5,
+          "description": "members averaged at inference"
+        }
+      ],
+      "input_features": [
+        {
+          "id": "pos",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "pos",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "node position (x, y)"
+        },
+        {
+          "id": "uinf",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "uinf",
+          "domain": "case",
+          "component_count": 2,
+          "description": "freestream velocity (Ux, Uy), same for every node"
+        },
+        {
+          "id": "sdf",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "sdf",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "signed distance to the airfoil (native AirfRANS field)"
+        },
+        {
+          "id": "normal",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "normal",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "airfoil wall normal (native AirfRANS field; zero off the wall)"
+        },
+        {
+          "id": "log-wall-distance",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "log-wall-distance",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "(log10(|d| + 1e-7) + 3) / 2 of the wall distance d"
+        },
+        {
+          "id": "panel-yplus",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "panel-yplus",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "log10(y+ + 0.01)/3 with y+ = d u_tau/nu; u_tau from Cf = 0.026 Re_s^(-1/7) using the panel-method edge velocity and the running length from the stagnation point, at the node's nearest wall vertex"
+        },
+        {
+          "id": "panel-cp",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "panel-cp",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "inviscid pressure coefficient of a Hess-Smith panel solution (Kutta condition) at the nearest wall vertex, tapered to the free stream with wall distance: 0.5 ln(2 - Cp exp(-d/0.25 c))"
+        },
+        {
+          "id": "panel-dcpds",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "panel-dcpds",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "inviscid dCp/ds in the flow direction at the nearest wall vertex: 0.5 asinh(dCp/ds / 20) exp(-d/0.05 c)"
+        },
+        {
+          "id": "panel-stratford",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "name": "panel-stratford",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Stratford turbulent separation indicator along each surface from the panel solution (running maximum, not evaluated aft of x/c 0.95), clipped to [0, 1], times exp(-d/0.05 c)"
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D domain point: ensemble mean of the members; set to exactly 0 on the airfoil wall nodes (no-slip)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D domain point: ensemble mean of the members."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected by the FluidsBench workflow from the domain pressure at the native wall points (methodology-contract.json allows this)."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Per-channel mean and standard deviation of inputs and outputs over all nodes of all 800 full training cases; the log wall distance has a fixed affine scaling. No test data used.",
+      "preprocessing": "Native AirfRANS internal meshes read with the airfrans loader, native point order kept. A wall stencil (wall nodes and their mesh neighbours) is precomputed from native connectivity for the wall-shear and force losses. Panel-method prior (inputs only, computed per case from the native airfoil polyline, freestream speed and angle of attack; no flow data): a Hess-Smith panel solution (constant-strength source per panel, one uniform vortex, Kutta condition at the sharp trailing edge) gives the inviscid surface velocity and Cp; from it the stagnation point, running length, dCp/ds, a Stratford separation indicator and an estimated friction velocity; each domain node takes the values at its nearest wall vertex, tapered with wall distance.",
+      "sampling": "Training: each epoch every case is subsampled to 32000 random nodes that always include the wall stencil. Inference: repeated random 32000-node subsets (always including the wall stencil) until every node has been predicted at least once; overlapping predictions are averaged; then the members are averaged."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "full-final-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-seed0",
+            "transolver-seed1",
+            "transolver-seed2",
+            "transolver-seed3",
+            "transolver-seed4"
+          ],
+          "description": "5 models trained from scratch with identical settings and different random seeds on all 800 official full training cases (no validation hold-out in the final models). The recipe was fixed beforehand by comparisons on a validation split held out from the training cases. No augmentation.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum of: MSE of normalised (Ux, Uy, p, nu_t) over sampled volume nodes; MSE over sampled wall nodes (weight 1); length-weighted relative L2 of surface pressure (weight 1); relative L2 of wall shear stress computed from the predicted velocity with a precomputed native-mesh wall stencil (weight 0.03); Huber loss on relative errors of pressure drag, friction drag and lift coefficients integrated from the predicted fields (weight 0.03).",
+              "weighting": "volume MSE 1, wall MSE 1, surface pressure 1, wall shear 0.03, force coefficients 0.03"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 1e-5, gradient-norm clip 0.1)",
+                "learning_rate": 0.001,
+                "schedule": "one-cycle over 398 epochs, peak 1e-3"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "simulation (random 32000-node subsample)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 398,
+              "description": "fixed length; the last-epoch weights are used"
+            }
+          },
+          "run_count": 5,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "compute": {
+            "hardware": "NVIDIA RTX A6000 48 GB (workstation, 2 GPUs)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX A6000"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 27.93,
+            "aggregate_device_hours": 27.93,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "execution": {
+              "precision": "bf16",
+              "batch_size": 1,
+              "batch_unit": "simulation subsample",
+              "warmup_cases": null,
+              "software": "PyTorch 2.15.0+cu132, CUDA 13.2"
+            },
+            "measurement_notes": "Sum over members of the per-epoch wall times in each run's log.csv (training only, data loading included). One GPU per run; runs of this task executed one after another per GPU. Development and validation experiments are not counted (cost_scope=final_training). campaign_wall_time_hours is reported as the sum of member times (an upper bound when members ran on both GPUs at once)."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "transolver-seed0-weights",
+        "component_ids": [
+          "transolver-seed0"
+        ],
+        "sha256": "79e84b200625d974d050c9b75baf8a98edca871608b8c303b929eb2559bfae53",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "PyTorch torch.save file: dict with model state_dict (loaded), optimiser and scheduler state, epoch",
+        "role": "weights of ensemble member transolver-seed0",
+        "selection_rule": "last epoch of a fixed-length schedule; no checkpoint, early-stopping or seed selection; every trained seed is used"
+      },
+      {
+        "id": "transolver-seed1-weights",
+        "component_ids": [
+          "transolver-seed1"
+        ],
+        "sha256": "6168951b661e790aa7bb67c353a26d775f4500ad078d98514de6160b92e6fbf2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "PyTorch torch.save file: dict with model state_dict (loaded), optimiser and scheduler state, epoch",
+        "role": "weights of ensemble member transolver-seed1",
+        "selection_rule": "last epoch of a fixed-length schedule; no checkpoint, early-stopping or seed selection; every trained seed is used"
+      },
+      {
+        "id": "transolver-seed2-weights",
+        "component_ids": [
+          "transolver-seed2"
+        ],
+        "sha256": "870724ee7ebb142ab47993b3ecd00a3ed7c6b1645432f370f6af071fb18446a4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "PyTorch torch.save file: dict with model state_dict (loaded), optimiser and scheduler state, epoch",
+        "role": "weights of ensemble member transolver-seed2",
+        "selection_rule": "last epoch of a fixed-length schedule; no checkpoint, early-stopping or seed selection; every trained seed is used"
+      },
+      {
+        "id": "transolver-seed3-weights",
+        "component_ids": [
+          "transolver-seed3"
+        ],
+        "sha256": "3bd425c8bbce1f9ca8c41fc20fea9f25ec9297aa321ccef91687cbdd9ded1634",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "PyTorch torch.save file: dict with model state_dict (loaded), optimiser and scheduler state, epoch",
+        "role": "weights of ensemble member transolver-seed3",
+        "selection_rule": "last epoch of a fixed-length schedule; no checkpoint, early-stopping or seed selection; every trained seed is used"
+      },
+      {
+        "id": "transolver-seed4-weights",
+        "component_ids": [
+          "transolver-seed4"
+        ],
+        "sha256": "b1fae75526a1beb15b845c8938d677a568f166007593e898cbc36011fa086b04",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "PyTorch torch.save file: dict with model state_dict (loaded), optimiser and scheduler state, epoch",
+        "role": "weights of ensemble member transolver-seed4",
+        "selection_rule": "last epoch of a fixed-length schedule; no checkpoint, early-stopping or seed selection; every trained seed is used"
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA RTX A6000 48 GB",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "RTX A6000"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 1639.9,
+      "aggregate_device_time_seconds": 1639.9,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "32000-node subset of one case",
+        "warmup_cases": 0,
+        "software": "PyTorch 2.15.0+cu132, CUDA 13.2; NumPy and PyVista for packing"
+      },
+      "measurement_notes": "Sum over the 5 members of the timed prediction loop (case loading, feature construction, all forward passes) = 1506 s, plus ensemble averaging and NPZ packing on CPU = 36 s. Each member's prediction was timed separately on one GPU; the campaign time is their sum, i.e. the members run one after another on one device. Model loading excluded. Plus the panel-method prior computed from scratch for all 200 test cases on one CPU core (case reading, panel solve, features) = 98 s, once per case and shared by all members (the timed prediction loop above reads these features from a cache)."
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Simon Hubbard",
+  "institution": "Independent",
+  "paper_url": "",
+  "submitted_at": "2026-11-19",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/hubbard-transolver-airfrans-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "cbe49bfddd9aa2378273ff3ebc7efcfc0d6ffac0f79252ae46a2ce268c822520"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "31f3f0a00cd7e26407880081ddef7b0d9dfd35195f02bff53b11a2d65b1e90ac"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "02b558eb00e0e226e2a5532b73c23c981656cf1197dff1da6b08dc00fdee7014",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.1027831077984873,
+    "flow_domain_velocity_physical_rel_l2": 0.41634222355166245,
+    "flow_domain_velocity_rel_l1": 0.8760192806086567,
+    "flow_domain_pressure_rel_l2": 2.026044758001827,
+    "flow_domain_pressure_physical_rel_l2": 15.623650367470413,
+    "flow_domain_pressure_rel_l1": 2.2892837883223773,
+    "surface_pressure_rel_l2": 1.0067378930955462,
+    "surface_pressure_equal_entity_rel_l2": 1.0900893935389226,
+    "surface_pressure_rel_l1": 1.0216997878848704,
+    "surface_wall_shear_rel_l2": 5.473280234884632,
+    "surface_wall_shear_equal_entity_rel_l2": 5.049262844246442,
+    "surface_wall_shear_rel_l1": 6.0821082845589425,
+    "cd_r2": 0.9900195681279628,
+    "cl_r2": 0.9998822058835145,
+    "c_drag_mae": 0.00030943467294926454,
+    "c_lift_mae": 0.003090575709637783,
+    "velocity_profile_r2": 0.9934220591345357,
+    "overall_score": 93.21211365849746,
+    "field_score": 87.05489319875895,
+    "force_score": 99.39646232301834,
+    "diagnostic_score": 99.34220591345357
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields.",
+  "approval": {
+    "status": "approved",
+    "approved_by": "Emanuele Tamburini",
+    "approved_at": "2026-12-04",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/254",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "667ec9c2a372639719f93addd201cf16a1063bf6c70e978ee85ccc8575f0885a"
+    }
+  }
+}
