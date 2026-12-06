@@ -1,0 +1,721 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "px-cqt-nf-ensemble-drivaerml-full-v1",
+  "result_revision": {
+    "series_id": "px-cqt-nf-ensemble-drivaerml-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "GLMLPM DrivAerML 5-member train-split ensemble",
+  "model_type": "Neural field ensemble",
+  "model_types": [
+    "Neural field",
+    "Graph neural operator",
+    "Transformer",
+    "Ensemble",
+    "Neural field ensemble"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "training_regime_explanation": "All five members were trained from scratch on the 400 official train cases only; the 34 official validation cases were used for checkpoint/snapshot selection, and the 50 official test cases were never used for fitting, preprocessing statistics, or checkpoint selection. No external or non-DrivAerML data was used. Four members are the full-data core (three SwiGLU neural-field models and one context-query-transformer graph neural operator). The fifth is a mid-run fshape CQT snapshot at step 77,000 of a 200,000-step schedule, selected because its logged official-val-34 field metrics were the best among the train-only candidates.",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record for px-cqt-nf-ensemble-drivaerml-full-v1: an equal-weight arithmetic-mean ensemble of five independently trained members over the exported field predictions (pMeanTrim, wallShearStressMeanTrim, UMeanTrim averaged per native entity; forces are derived by the benchmark evaluator from the averaged surface fields). Every member was fitted on the 400 official train cases only. The four core members use best-validation checkpoints; the fifth is a mid-run fshape CQT snapshot at step 77,000 selected on clean official-val-34 field metrics. Parameter counts are exact unique learned scalars: the sum of float32 tensor numels in each member's loaded model_state, with byte-identical duplicate values counted once; fixed non-learned rope frequency tables and unit scalars are excluded on that same basis (11 distinct scalar values per member after dedup). The training-only weight-EMA copies are separate files and are not loaded at inference. Checkpoint bytes are retained locally: the four core members were re-downloaded from their runs' checkpoint stores at the steps the inference runs loaded; member 5 is the retained local step-77,000 snapshot.",
+    "architecture": {
+      "description": "Equal-weight 5-member ensemble. Each member is a neural operator that encodes a surface context set (face centres, normals, Gaussian and mean curvature) and predicts kinematic surface pressure, surface wall-shear-stress vector, volume pressure and volume velocity at query points; predictions for every required native surface polygon and native volume cell are produced by direct queries at full native resolution. Members 1-3 (neural_field family): 16 blocks at width 512 (member 3: width 160), 4-head non-linear attention (64 inner-product, 256 value channels), separate query streams from block 5 with shared context/query weights, SwiGLU MLPs, 24-frequency positional encoding, 32,000-face context set. Member 4 (context_query_transformer family): width 384, 4 heads, 12 shared + 12 domain blocks, k-channel attention quadrature, QK norm, 64-frequency positional encoding (0.003-120 m wavelengths), radius-0.04 geometry encoder with up to 128 neighbours, 32,768-point context set. Member 5 (fshape context_query_transformer): width 384, 6 heads, two-pass attention quadrature, QK norm, 32,768-point context set; a mid-run snapshot at step 77,000 of a 200,000-step schedule. The five members' field predictions are averaged per native entity with equal weights; the benchmark evaluator integrates the averaged surface pressure and wall shear into the force coefficients.",
+      "total_parameter_count": 493419874,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 493419874,
+      "components": [
+        {
+          "id": "member-1-w512-oc5e4",
+          "family": "SwiGLU neural field (non-linear-attention neural operator), face recipe",
+          "role": "Ensemble member 1 of 5 (weight 1/5): surface pressure, surface wall shear, volume pressure and volume velocity at every native surface polygon and volume cell.",
+          "description": "neural_field, width 512, 16 blocks, 4 attention heads (64 inner-product / 256 value channels, non-linear attention), separate query streams from block 5, shared context/query weights, SwiGLU MLPs (fp32 last product), 24-frequency positional encoding, 32,000-face context, curvature features, no dropout. Trained with AdamW, OneCycle peak 5e-4, 20,000 steps, seed 0, on the 400 official train cases.",
+          "parameter_count": 145714886
+        },
+        {
+          "id": "member-2-w512-sf1e3",
+          "family": "SwiGLU neural field (non-linear-attention neural operator), face recipe",
+          "role": "Ensemble member 2 of 5 (weight 1/5): surface pressure, surface wall shear, volume pressure and volume velocity at every native surface polygon and volume cell.",
+          "description": "Same architecture as member-1-w512-oc5e4. Trained with schedule-free AdamW at learning rate 1e-3, 20,000 steps, seed 0, on the 400 official train cases.",
+          "parameter_count": 145714886
+        },
+        {
+          "id": "member-3-w160-tunedbb",
+          "family": "SwiGLU neural field (non-linear-attention neural operator), face recipe",
+          "role": "Ensemble member 3 of 5 (weight 1/5): surface pressure, surface wall shear, volume pressure and volume velocity at every native surface polygon and volume cell.",
+          "description": "Same face-recipe architecture at width 160 (tuned backbone variant, no dropout). Trained with AdamW, OneCycle peak 2e-3, 20,000 steps, seed 0, on the 400 official train cases.",
+          "parameter_count": 23258310
+        },
+        {
+          "id": "member-4-cqt-w384-curv",
+          "family": "Context-query transformer (CQT) graph neural operator",
+          "role": "Ensemble member 4 of 5 (weight 1/5): surface pressure, surface wall shear, volume pressure and volume velocity at every native surface polygon and volume cell.",
+          "description": "context_query_transformer, width 384, 4 heads, 12 shared + 12 domain blocks, k-channel attention quadrature, QK norm, SwiGLU block MLPs (multiplier 4), 64-frequency positional encoding (0.003-120 m wavelengths), radius-0.04 geometry encoder (up to 128 neighbours), 32,768-point context set, curvature features, no dropout. Trained with schedule-free AdamW at learning rate 4e-3, 20,000 steps, seed 0, on the 400 official train cases.",
+          "parameter_count": 87498120
+        },
+        {
+          "id": "member-5-cqt-w384-curv-fshape-200k",
+          "family": "Context-query transformer (CQT) graph neural operator, fshape 200k",
+          "role": "Ensemble member 5 of 5 (weight 1/5): surface pressure, surface wall shear, volume pressure and volume velocity at every native surface polygon and volume cell.",
+          "description": "context_query_transformer, width 384, 6 heads, two-pass attention quadrature, QK norm, SwiGLU block MLPs, 64-frequency positional encoding (0.003-120 m wavelengths), radius-0.04 geometry encoder (up to 128 neighbours), 32,768-point context set, curvature features, no dropout. Trained with schedule-free AdamW at learning rate 4e-3 on the 400 official train cases for a planned 200,000 steps; the ensemble uses the mid-run snapshot at step 77,000, selected on the logged official-val-34 field metrics.",
+          "parameter_count": 91233672
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "ensemble-aggregation",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "Ensemble aggregation",
+          "value": "equal-weight arithmetic mean of 5 members per native entity",
+          "description": "The three field quantities (pMeanTrim, wallShearStressMeanTrim, UMeanTrim) are averaged per native entity across the five members; forces are integrated by the benchmark evaluator from the averaged surface fields (no scalar force predictions are submitted)."
+        },
+        {
+          "id": "nf-width",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb"
+          ],
+          "name": "Latent width (neural-field members)",
+          "value": "512 (member-3: 160)",
+          "description": "Feature width of every neural-field block; 16 blocks, 4 attention heads."
+        },
+        {
+          "id": "nf-context-size",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb"
+          ],
+          "name": "Surface context set size (neural-field members)",
+          "value": 32000,
+          "description": "Faces drawn per forward pass into the context stream."
+        },
+        {
+          "id": "nf-optimizer",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb"
+          ],
+          "name": "Optimizer / schedule (neural-field members)",
+          "value": "AdamW OneCycle peak 5e-4 (member 1); OneCycle peak 2e-3 (member 3); schedule-free AdamW 1e-3 (member 2)",
+          "description": "Weight decay 3e-5, gradient clipping at global norm 1.0, batch of one case per step, bf16-mixed precision."
+        },
+        {
+          "id": "nf-steps",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb"
+          ],
+          "name": "Optimizer steps (neural-field members)",
+          "value": "20,000 (members 1-3)",
+          "description": "Fixed step schedules; no early stopping."
+        },
+        {
+          "id": "cqt-width",
+          "component_ids": [
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "Width (CQT member)",
+          "value": 384,
+          "description": "12 shared plus 12 domain blocks, QK norm, 64-frequency positional encoding; member 4: 4 heads and k-channel attention quadrature; member 5: 6 heads and two-pass attention quadrature."
+        },
+        {
+          "id": "cqt-optimizer",
+          "component_ids": [
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "Optimizer / schedule (CQT member)",
+          "value": "schedule-free AdamW at 4e-3 (both CQT members)",
+          "description": "Member 4: 20,000 steps. Member 5: planned 200,000 steps, submitted snapshot at step 77,000. Batch of one case per GPU per step, bf16-mixed precision."
+        },
+        {
+          "id": "training-sampling",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "Per-step sampling",
+          "value": "500,000-face surface read; 32,000-face context; 100,000 surface + 100,000 volume query points (CQT members: 32,768 + 32,768)",
+          "description": "Per training step: a seeded 500,000-face slice of the case's surface is read, the context set and surface query points are drawn from it, and volume query points are drawn from the case's volume point set. At inference every native surface polygon and volume cell is queried (300,000 query points per forward chunk)."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "surface-face-centres",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "surface_face_centres",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Native boundary-polygon face-centre coordinates in metres (body frame)."
+        },
+        {
+          "id": "surface-face-normals",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "surface_face_normals",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Per-face unit normal vectors."
+        },
+        {
+          "id": "surface-curvatures",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "gaussian_and_mean_curvature",
+          "domain": "surface",
+          "component_count": 2,
+          "description": "Per-face Gaussian and mean curvature, bounded-tanh scaled (scales 200 and 500)."
+        },
+        {
+          "id": "volume-points",
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "name": "volume_cell_centres",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Native volume-cell centre coordinates in metres, queried as model inputs together with signed-distance and signed-distance-gradient features."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.pMeanTrim",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "production": "direct_model_output",
+          "description": "Each member directly predicts kinematic surface pressure at every native polygon; the five predictions are averaged per polygon."
+        },
+        {
+          "field_id": "surface_native_cells.wallShearStressMeanTrim",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "production": "direct_model_output",
+          "description": "Each member directly predicts the three-component kinematic wall-shear-stress vector at every native polygon; the five predictions are averaged per polygon and component."
+        },
+        {
+          "field_id": "volume_native_cells.pMeanTrim",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "production": "direct_model_output",
+          "description": "Each member directly predicts kinematic volume pressure at every native volume cell; the five predictions are averaged per cell."
+        },
+        {
+          "field_id": "volume_native_cells.UMeanTrim",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "member-1-w512-oc5e4",
+            "member-2-w512-sf1e3",
+            "member-3-w160-tunedbb",
+            "member-4-cqt-w384-curv",
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "production": "direct_model_output",
+          "description": "Each member directly predicts the three-component mean velocity vector at every native volume cell; the five predictions are averaged per cell and component."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Per-field z-score standardisation of every field output (clipped pressure coefficient, wall shear, volume pressure, volume velocity), fitted before training over the 400 official train cases only; predictions are de-standardised with the same training-pool scalers at inference, so no evaluation-case statistics are used. Inputs: positions pass a fitted bounding-box scaler with per-case local centring (bounding-box centre for x/y, bounding-box minimum for z); per-face Gaussian and mean curvature pass bounded-tanh scaling (scales 200 and 500); signed distance and gradient features enter unscaled.",
+      "preprocessing": "Preprocessed DrivAerML face representation: native boundary-polygon face centres, face normals, face areas, per-face Gaussian and mean curvature, and per-face pressure and wall-shear targets; volume point set with per-point signed distance, signed-distance gradient, pressure and velocity targets. Pressure coefficients are clipped at an upper bound of 1.0 before training. The preprocessed surface arrays are stored in a permuted order; the export inverts that permutation and writes predictions in raw zero-based native cell order, converting coefficients to kinematic units with the fixed free-stream constants.",
+      "sampling": "Training: one case per GPU rank per step (4 cases per optimizer step across the 4-GPU jobs; no gradient accumulation); per step a seeded 500,000-face surface slice is read from the case, the 32,000-face context set and 100,000 surface query points are drawn from that slice, and 100,000 volume query points are drawn from the case's volume point set (CQT members 4 and 5: 32,768 context, 32,768 surface query, 32,768 volume query, 65,536 geometry and 32,768 supernode draws). Inference: no sampling - every native surface polygon and every native volume cell is queried in chunks of 300,000 query points per forward pass."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-member-1-w512-oc5e4",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-1-w512-oc5e4"
+          ],
+          "description": "From-scratch training of ensemble member 1 (neural_field, width 512) on the 400 official train cases of the full split; one stochastic run, seed 0. Best-checkpoint selection by lowest validation loss on the 34 held-out official validation cases.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Relative L1 plus relative L2 errors of the four required fields, computed on the sampled surface query points, the context faces and the sampled volume query points (twelve field terms), plus MSE on per-case drag and lift coefficient areas (two auxiliary scalar terms).",
+              "weighting": "Each of the twelve field terms weighted 0.0816665; cda_mse and cla_mse weighted 0.01 each. No per-sample loss weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0005,
+                "schedule": "OneCycle with peak learning rate 5e-4 (10% warm-up phase, initial lr = peak/25, final lr = peak/250000), weight decay 3e-5, gradient clipping at global norm 1.0."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "case per GPU rank per step; 4 cases per optimizer step across the 4-GPU job; no gradient accumulation",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 20000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "4 x NVIDIA B200, single node, one job",
+            "max_concurrent_device_count": 24,
+            "campaign_wall_time_hours": 7.322,
+            "aggregate_device_hours": 29.29,
+            "measurement_notes": "Devices: 4x NVIDIA B200. Wall time and device hours are measured from the training log's first/last timestamps; device hours = wall x 4. Concurrency: 24 GPUs of related experiments were running at the same time, and the trainings of members 1, 2 and 3 directly overlapped; the fleet-wide peak was not separately measured, so 24 is the evidenced concurrency used here.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "B200"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-member-2-w512-sf1e3",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-2-w512-sf1e3"
+          ],
+          "description": "From-scratch training of ensemble member 2 (neural_field, width 512) on the 400 official train cases; one stochastic run, seed 0. Best-checkpoint selection by lowest validation loss on the 34 held-out official validation cases.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Same twelve field terms plus two scalar terms as train-member-1-w512-oc5e4.",
+              "weighting": "Field terms 0.0816665 each; cda_mse and cla_mse 0.01 each."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (schedule-free)",
+                "learning_rate": 0.001,
+                "schedule": "Schedule-free (no learning-rate anneal), weight decay 3e-5, gradient clipping at global norm 1.0."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "case per GPU rank per step; 4 cases per optimizer step across the 4-GPU job; no gradient accumulation",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 20000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "4 x NVIDIA B200, single node, one job",
+            "max_concurrent_device_count": 24,
+            "campaign_wall_time_hours": 7.56,
+            "aggregate_device_hours": 30.24,
+            "measurement_notes": "Devices: 4x NVIDIA B200. Wall time and device hours are measured from the training log's first/last timestamps; device hours = wall x 4. Concurrency: 24 GPUs of related experiments were running at the same time, and the trainings of members 1, 2 and 3 directly overlapped; the fleet-wide peak was not separately measured, so 24 is the evidenced concurrency used here.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "B200"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-member-3-w160-tunedbb",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-3-w160-tunedbb"
+          ],
+          "description": "From-scratch training of ensemble member 3 (neural_field, width 160, tuned-backbone variant, no dropout) on the 400 official train cases; one stochastic run, seed 0. Best-checkpoint selection by lowest validation loss on the 34 held-out official validation cases.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Same twelve field terms plus two scalar terms as train-member-1-w512-oc5e4.",
+              "weighting": "Field terms 0.0816665 each; cda_mse and cla_mse 0.01 each."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.002,
+                "schedule": "OneCycle with peak learning rate 2e-3 (10% warm-up phase, initial lr = peak/25, final lr = peak/250000), weight decay 3e-5, gradient clipping at global norm 1.0."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "case per GPU rank per step; 4 cases per optimizer step across the 4-GPU job; no gradient accumulation",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 20000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "4 x NVIDIA B200, single node, one job",
+            "max_concurrent_device_count": 24,
+            "campaign_wall_time_hours": 6.323,
+            "aggregate_device_hours": 25.29,
+            "measurement_notes": "Devices: 4x NVIDIA B200. Wall time and device hours are measured from the training log's first/last timestamps; device hours = wall x 4. Concurrency: 24 GPUs of related experiments were running at the same time, and the trainings of members 1, 2 and 3 directly overlapped; the fleet-wide peak was not separately measured, so 24 is the evidenced concurrency used here.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "B200"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-member-4-cqt-w384-curv",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-4-cqt-w384-curv"
+          ],
+          "description": "From-scratch training of ensemble member 4 (context_query_transformer, width 384, curvature features on) on the 400 official train cases; one stochastic run, seed 0. Best-checkpoint selection by lowest validation loss on the 34 held-out official validation cases.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Six relative-error terms with equal 1/6 weights: surface pressure and wall shear on the sampled query and context faces (componentwise for the 3-component wall shear), volume pressure and volume velocity (componentwise) on the sampled volume query points. No scalar force terms.",
+              "weighting": "Equal weights: 1/6 per surface term and per volume field; 3-component vector fields contribute 1/18 per component (surface:volume 2:1)."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (schedule-free)",
+                "learning_rate": 0.004,
+                "schedule": "Schedule-free (no learning-rate anneal), weight decay 3e-5, gradient clipping at global norm 1.0."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "case per GPU rank per step; 4 cases per optimizer step across the 4-GPU job; no gradient accumulation",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 20000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "4 x NVIDIA B200, single node, one job",
+            "max_concurrent_device_count": 24,
+            "campaign_wall_time_hours": 6.629,
+            "aggregate_device_hours": 26.52,
+            "measurement_notes": "Devices: 4x NVIDIA B200. Wall time and device hours are measured from the training log's first/last timestamps; device hours = wall x 4. Concurrency: 24 GPUs of related experiments were running at the same time, and the trainings of members 1, 2 and 3 directly overlapped; the fleet-wide peak was not separately measured, so 24 is the evidenced concurrency used here.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "B200"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-member-5-cqt-w384-curv-fshape-200k",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "member-5-cqt-w384-curv-fshape-200k"
+          ],
+          "description": "From-scratch training of ensemble member 5 (context_query_transformer, width 384, 6 heads, two-pass attention quadrature, curvature features) on the 400 official train cases; one stochastic run, seed 0. The ensemble uses the mid-run snapshot at step 77,000 of a planned 200,000-step schedule. Snapshot selection used the logged official-val-34 field metrics, not test cases.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Six relative-error terms with equal 1/6 weights: surface pressure and wall shear on the sampled query and context faces (componentwise for the 3-component wall shear), volume pressure and volume velocity (componentwise) on the sampled volume query points. No scalar force terms.",
+              "weighting": "Equal weights: 1/6 per surface term and per volume field; 3-component vector fields contribute 1/18 per component (surface:volume 2:1)."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (schedule-free)",
+                "learning_rate": 0.004,
+                "schedule": "Schedule-free (no learning-rate anneal), warmup 250 steps, weight decay 3e-5, gradient clipping at global norm 1.0."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "case per GPU rank per step; 4 cases per optimizer step across the 4-GPU job; no gradient accumulation",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 77000,
+              "description": "Planned 200,000 steps; the submitted member is the mid-run snapshot at step 77,000."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "4 x NVIDIA B200, single node (an original job and a resume job)",
+            "max_concurrent_device_count": 24,
+            "campaign_wall_time_hours": 52.9242,
+            "aggregate_device_hours": 211.6967,
+            "measurement_notes": "Active wall to the submitted snapshot: 190,527 s (52.9242 h). The original job was preempted four times; its five attempts ran 10,499 + 12,473 + 42,822 + 39,075 + 56,596 = 161,465 s. The resume job then ran 29,062 s from 2026-12-02T12:36:22Z to the snapshot write time 20:40:44Z. Four B200s throughout, giving 762,108 device-s = 211.6967 B200-hours. The 57.8961 h calendar envelope from first start to snapshot includes scheduler gaps and is not the active wall time. Concurrency: 24 GPUs of related experiments; the fleet-wide peak was not separately measured.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "B200"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-member-1-w512-oc5e4",
+        "component_ids": [
+          "member-1-w512-oc5e4"
+        ],
+        "sha256": "6b27d0a318dad2b59e7a97cd3ba2d999f2df826ee192d81f65362d64902817f8",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the model_state file loaded by the member-1 inference run: a torch.save dictionary holding the flat 1,051-tensor float32 module state_dict (583,299,558 bytes) and the scaler configuration, re-downloaded from the run's checkpoint store at step 19,100.",
+        "role": "Weights of ensemble member 1 (width-512 neural field, OneCycle 5e-4, 20,000 steps).",
+        "selection_rule": "Best checkpoint by lowest validation loss on the 34 held-out official validation cases (raw, non-EMA weights; the training-only weight-EMA copy was not used); step 19,100 of the fixed 20,000-step schedule."
+      },
+      {
+        "id": "ckpt-member-2-w512-sf1e3",
+        "component_ids": [
+          "member-2-w512-sf1e3"
+        ],
+        "sha256": "4c83e9f449f11f45fe12798d09010e6c34c9c0b9827005b0d855f95eb7800e91",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the model_state file loaded by the member-2 inference run: a torch.save dictionary holding the flat 1,051-tensor float32 module state_dict (583,299,558 bytes) and the scaler configuration, re-downloaded from the run's checkpoint store at step 19,900.",
+        "role": "Weights of ensemble member 2 (width-512 neural field, schedule-free AdamW 1e-3, 20,000 steps).",
+        "selection_rule": "Best checkpoint by lowest validation loss on the 34 held-out official validation cases (raw, non-EMA weights); step 19,900 of the fixed 20,000-step schedule."
+      },
+      {
+        "id": "ckpt-member-3-w160-tunedbb",
+        "component_ids": [
+          "member-3-w160-tunedbb"
+        ],
+        "sha256": "71ce8823f0f2a7aaffb9a94a7124d37e865d465ea97f1bbb21610b209bad9639",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the model_state file loaded by the member-3 inference runs: a torch.save dictionary holding the flat 1,051-tensor float32 module state_dict (93,471,398 bytes) and the scaler configuration, re-downloaded from the run's checkpoint store at step 19,100; bit-identical to the copy retained by the successful inference job itself.",
+        "role": "Weights of ensemble member 3 (width-160 neural field, OneCycle 2e-3, 20,000 steps).",
+        "selection_rule": "Best checkpoint by lowest validation loss on the 34 held-out official validation cases (raw, non-EMA weights); step 19,100 of the fixed 20,000-step schedule."
+      },
+      {
+        "id": "ckpt-member-4-cqt-w384-curv",
+        "component_ids": [
+          "member-4-cqt-w384-curv"
+        ],
+        "sha256": "22582963a82cc8abe04709e02f184bdae62c7129be044527d0d1a16a5c95cd53",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the model_state file loaded by the member-4 inference run: a torch.save dictionary holding the flat 920-tensor float32 module state_dict (350,373,947 bytes) and the scaler configuration, re-downloaded from the run's checkpoint store at step 19,100.",
+        "role": "Weights of ensemble member 4 (width-384 context-query transformer, schedule-free AdamW 4e-3, 20,000 steps).",
+        "selection_rule": "Best checkpoint by lowest validation loss on the 34 held-out official validation cases (raw, non-EMA weights); step 19,100 of the fixed 20,000-step schedule."
+      },
+      {
+        "id": "ckpt-member-5-cqt-w384-curv-fshape-200k",
+        "component_ids": [
+          "member-5-cqt-w384-curv-fshape-200k"
+        ],
+        "sha256": "0b588f84adb132a88ed8789c96e075b2a6967c06fe1b7e727ec286e21cc86c77",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the model_state file loaded by the member-5 inference run: a torch.save dictionary holding the flat 920-tensor float32 module state_dict (365,316,155 bytes) and the scaler configuration. This is the local mid-run snapshot at step 77,000 of the 200,000-step run; the digest was recomputed from the retained file.",
+        "role": "Weights of ensemble member 5 (width-384 fshape CQT, schedule-free AdamW 4e-3, step 77,000 of 200,000).",
+        "selection_rule": "Mid-run snapshot at step 77,000. It was selected for the ensemble because its logged official-val-34 field metrics were the best among the train-only candidates; no official test case was used for fitting or checkpoint selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "Five complete full-split inference jobs (one per member, 50 test cases each, surface_and_volume): members 1, 2, 4 and 5 on 4 x NVIDIA B200 each and member 3 on 1 x NVIDIA B200, each on a single node with 400G host memory, plus one CPU-only ensemble-merge pass. An earlier partial inference job for member 5 also ran on 4 x B200 and is included in the totals; it was cancelled with 42 partial case directories and none of its outputs are used. The two member-5 jobs overlapped, so the maximum concurrent device count is 8 (two 4-GPU jobs; the measured log intervals overlap by 675 s, the scheduler allocations by 1,471 s); all other jobs were sequential.",
+      "max_concurrent_device_count": 8,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 52847.0,
+      "aggregate_device_time_seconds": 170101.0,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "The submitted predictions were produced by five complete full-split inference jobs plus one CPU merge. The totals also include an earlier, cancelled partial inference job for member 5 because it performed inference work; its 42 partial cases are not used. Per-job measured walls x devices: member 1 4,459 s x 4; member 2 4,398 s x 4; member 3 14,153 s x 1; member 4 6,632 s x 4; member 5 12,679 s x 4 (first log 20:56:42.749 to aggregation Done 00:28:02.025); member 5 cancelled partial job 10,819 s x 4 (first log 18:07:38.732 to cancellation 21:07:57.799); aggregate 170,101 device-seconds (47.25 B200-hours). The CPU merge pass took 382 s (2026-12-03T00:53:13Z to 00:59:35Z) and averages the five members' predictions per native entity. campaign_wall_time_seconds is the union of run intervals: core four walls 29,642 + member 5 12,679 + cancelled partial job 10,819 + merge 382 - the 675 s overlap of the two member-5 jobs = 52,847 s. Wall figures include per-case dataset reads, feature assembly, all member forward passes, and native-order NPZ writes inside the inference jobs. Separate entry-conversion export jobs, evaluator runs and scheduler queue delay are excluded; the export job outputs are format conversions consumed by the merge.",
+      "timing_protocol": "legacy_reported",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "B200"
+      },
+      "devices_per_job": null,
+      "hardware_identity_basis": "submitter_reported",
+      "max_concurrent_jobs": 2
+    }
+  },
+  "submitter_name": "Pavel Shmakov, James-Michael Leahy, Hayden Dorahy, Hanfeng Zhang, Jacob Rawling, Michalis Michaelidis",
+  "institution": "PhysicsX Ltd",
+  "paper_url": "",
+  "submitted_at": "2026-12-03",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "drivaerml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 493.419874,
+  "dataset": "DrivAerML",
+  "dataset_version": "drivaerml-native-v3-candidate",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "8023cb3212c19b6039f7fb3fbd67b8c97d3514f9a3dce1cad6f88b2f3990f388",
+  "evaluation": {
+    "reference_version": "drivaerml-evaluator-v3-candidate",
+    "command": "python scripts/drivaerml.py evaluate-entry <ensemble-entry> --dataset-root <drivaerml-dataset> --support-root <drivaerml-support> --output <eval-result> --resume; python scripts/score_drivaerml_candidate_dataset.py --split-id full --core-evidence-dir <eval-result>/evaluation/core --diagnostic-evidence-dir <eval-result>/evaluation/profiles --submission-id px-cqt-nf-ensemble-drivaerml-full-v1 --output <reduction>/candidate-dataset-evidence.json --regional-diagnostics-output <reduction>/regional-diagnostics.json --schema-v3-case-metrics-output <reduction>/metrics/cases.json --schema-v3-profile-output-dir <reduction>/package-profiles",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "e54cba397db1d95a505de87bf11d949440bd58c94ecff6badd95480c082c858a"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaerml-native-support-v3",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaerml-native-support-v3/manifest.json",
+    "manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "2767c15bf0c94e88b4101d7fb10f7bc95fc184cf08d74352386a214952608a1d"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "bfab7bdeb6791bc46efcd3332a8fd809bfa157c27a674912fe871dcf0b26e1db",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 86.1055312540135,
+    "field_score": 72.87657708587044,
+    "force_score": 98.92851168346343,
+    "diagnostic_score": 99.74045916084972,
+    "cd_r2": 0.9891064424994144,
+    "cl_r2": 0.9818279508944199,
+    "c_pitch_r2": 0.9972783057805084,
+    "velocity_profile_r2": 0.9965443624751653,
+    "cp_cut_r2": 0.9986949353084952,
+    "surface_pressure_rel_l2": 3.2158079832662105,
+    "surface_pressure_equal_entity_rel_l2": 3.293198242318535,
+    "surface_wall_shear_rel_l2": 5.322266527823477,
+    "surface_wall_shear_equal_entity_rel_l2": 6.3465346452553675,
+    "volume_velocity_rel_l2": 4.509868070429794,
+    "volume_pressure_rel_l2": 3.071152682774388,
+    "drivaerml_surface_pressure_area_mae": 4.209656076132902,
+    "drivaerml_surface_pressure_area_rmse": 7.966766187609075,
+    "drivaerml_surface_pressure_equal_entity_mae": 6.736591931006291,
+    "drivaerml_surface_pressure_equal_entity_rmse": 11.612860915356356,
+    "drivaerml_surface_wall_shear_area_mae": 0.06748015819028837,
+    "drivaerml_surface_wall_shear_area_rmse": 0.11431837807087644,
+    "drivaerml_surface_wall_shear_equal_entity_mae": 0.10520630184319447,
+    "drivaerml_surface_wall_shear_equal_entity_rmse": 0.18735800483193554,
+    "drivaerml_volume_velocity_equal_entity_mae": 0.7317232512816725,
+    "drivaerml_volume_velocity_equal_entity_rmse": 1.1598708255271646,
+    "drivaerml_volume_pressure_equal_entity_mae": 5.8480285630106525,
+    "drivaerml_volume_pressure_equal_entity_rmse": 10.038386835226582,
+    "field_integrated_cd_rmse": 0.0031299561454538037,
+    "field_integrated_cl_rmse": 0.007688639389046046,
+    "field_integrated_cmpitch_rmse": 0.0021633599227174893,
+    "field_integrated_clf_rmse": 0.0032061546123698663,
+    "field_integrated_clr_rmse": 0.005351487073012545,
+    "field_integrated_lift_closure_max_abs": 2.7755575615628914e-17,
+    "velocity_profile_uinf_rmse": 0.010708466105867922,
+    "velocity_profile_experimental_subset_uinf_rmse": 0.011343220060863524,
+    "cp_cut_rmse": 0.009330956243802702
+  },
+  "profile_data": {
+    "format": "fluidsbench-drivaerml-relative-profile-chunks-v3-official",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "drivaerml-regional-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "d22622f6a20a4f59f4d716251824d90950cbb9452be106e9bc5069b44bde23ac",
+    "contract_sha256": "2bfd372817989112642056e4c76cfb418dbdcee445c57ee20ca37ee9ca158583",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}
