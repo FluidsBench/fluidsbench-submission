@@ -1,0 +1,264 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native aerofoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 843,
+            "median": 1016.0,
+            "maximum": 1217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Used through the panel-method prior (panels are the native line segments, every curve node a vertex) and the wall normals; computed once per case on all curve nodes."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native wall nodes of the 2D domain mesh (coincide with the curve nodes)",
+      "entity_counts": [
+        {
+          "entity": "wall_nodes",
+          "count": {
+            "kind": "per_case",
+            "minimum": 843,
+            "median": 1016.0,
+            "maximum": 1217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "20% of every batch, uniform with replacement over wall nodes, plus physics-loss wall nodes"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "From step 25,000 also 4,096 random wall nodes (wall-shear loss) and all wall nodes of 4 random cases (force loss). Supervises p/U_inf^2 and log1p(nut/nu) at wall nodes; wall shear from an 8-node least-squares gradient stencil built from the native mesh connectivity; integrated Cd/Cl with the airfrans force rule."
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native 2D domain mesh nodes (pointwise features)",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 155727,
+            "median": 180525.5,
+            "maximum": 210412
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "65,536 nodes per optimizer step, uniform with replacement (80% all nodes, 20% wall nodes)"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Pointwise MLP; every node processed independently. Seeds 0-4 per member; 804 training cases."
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native 2D domain mesh nodes",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 155727,
+            "median": 180525.5,
+            "maximum": 210412
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "65,536 nodes per optimizer step, uniform with replacement (80% all nodes, 20% wall nodes)"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Pointwise MLP; every node processed independently. Seeds 0-4 per member; 804 training cases."
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "case_record_id": "native-curve-points",
+      "used": true,
+      "representation": "native aerofoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 858,
+            "median": 1019.0,
+            "maximum": 1143
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Used through the panel-method prior (panels are the native line segments, every curve node a vertex) and the wall normals; computed once per case on all curve nodes."
+    },
+    "volume_input": {
+      "case_record_id": "native-domain-points",
+      "used": true,
+      "representation": "native 2D domain mesh nodes (pointwise features)",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158012,
+            "median": 180870.5,
+            "maximum": 199531
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Pointwise MLP: every node is processed independently; mesh connectivity is not used by the model."
+    },
+    "direct_outputs": [
+      {
+        "id": "native-domain-velocity-pressure",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "native 2D domain mesh nodes, native order",
+          "entity_counts": [
+            {
+              "entity": "domain_points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 158012,
+                "median": 180870.5,
+                "maximum": 199531
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native",
+          "notes": "Velocity (2) and kinematic pressure (1) at every native internal node: equal-weight mean of five members; wall-node pressure then shifted by the per-case drag correction (see methodology)."
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 158012,
+          "median": 180870.5,
+          "maximum": 199531
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "two-dimensional-domain-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-curve-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-surface-subset-reorganize-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-force-coefficients-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-force-integration-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "panel-film-cdproj-ens5-aoa-v2",
+  "dataset_id": "airfrans",
+  "split_id": "aoa_extrapolation",
+  "scoring_support_release_id": "airfrans-native-support-v1",
+  "scoring_support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "case_count": 196,
+    "sha256": "55bca345eadaa072f5e190d80314f967982e77410535038e97c1f41826b30c92"
+  }
+}
