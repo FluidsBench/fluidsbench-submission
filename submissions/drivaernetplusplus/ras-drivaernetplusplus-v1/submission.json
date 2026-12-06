@@ -1,0 +1,681 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "ras-drivaernetplusplus-v1",
+  "result_revision": {
+    "series_id": "ras-drivaernetplusplus",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial FluidsBench result for RAS."
+  },
+  "model": "RAS",
+  "model_type": "Ensemble",
+  "model_types": [
+    "Ensemble",
+    "Transformer",
+    "Retrieval-augmented correction",
+    "Gradient-boosted trees"
+  ],
+  "training_regime": "other",
+  "training_regime_explanation": "Three CarBench Transolver-family networks are fine-tuned on 5,817 official-training designs. The 446-design fitting subset of the official validation split is used for ensemble weights, band coefficients and the initial screening of retrieval settings. An independent 256-design development subset is used for method selection and a 446-design held-out subset for confirmation. The trust field is fitted on official-training designs. The inference archive contains only official-training geometries, base predictions and CFD surface pressure.",
+  "target_data_used": "other",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "The upstream CarBench checkpoints are validation-best checkpoints from the same benchmark. The retrieval index uses geometry only. The method accesses pressure from retrieved training designs at inference. The official split contains near relatives across vehicle configurations. No design identifier is a retrieval or regression feature. Prior evaluation-data contact at the project level included three pre-RAS entries (the public-checkpoint ensemble and two PhysGen entries), and an earlier RAS configuration evaluated under FluidsBench and CarBench on 22 November 2026. Its scores were known during development of this entry. Configurations and checkpoints were selected on training, fitting, development and confirmation data. All submitted predictions were sealed before the 24 November final evaluations. Test metrics were not used for fitting, tuning or selection. The submission package uses the archived official-scorer case evidence and records a new public ID.",
+    "architecture": {
+      "description": "RAS predicts kinematic surface pressure on all native vertices. It starts with a convex ensemble of fine-tuned TransolverLarge, Transolver and Transolver++. A coarse voxel-area descriptor keeps 50 archive candidates. Symmetric point-to-plane distance ranks them and keeps up to 40 with a 1.6 mm exponential kernel. RAS maps each retained training residual to the query by nearest vertices and checks a 5 mm distance and 0.9 normal-agreement threshold. It averages the admissible residuals, then shrinks seven spatial bands with fitted coefficients. A gradient-boosted tree ensemble predicts a trust multiplier in [0, 2] on normal-split 0.1 m surface blocks. The output is the base prediction plus the shrunk correction times the trust multiplier.",
+      "total_parameter_count": 11882770,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 11882770,
+      "components": [
+        {
+          "id": "transolver-large",
+          "family": "Physics-attention transformer (Transolver)",
+          "role": "Base surface-pressure network",
+          "description": "CarBench TransolverLarge architecture; every parameter fine-tuned by the submitter from the published checkpoint.",
+          "parameter_count": 7587109
+        },
+        {
+          "id": "transolver",
+          "family": "Physics-attention transformer (Transolver)",
+          "role": "Base surface-pressure network",
+          "description": "CarBench Transolver architecture; every parameter fine-tuned (annealed) by the submitter from the published checkpoint.",
+          "parameter_count": 2463177
+        },
+        {
+          "id": "transolver-plus",
+          "family": "Physics-attention transformer (Transolver++)",
+          "role": "Base surface-pressure network",
+          "description": "CarBench Transolver++ architecture; every parameter fine-tuned (annealed) by the submitter from the published checkpoint.",
+          "parameter_count": 1808073
+        },
+        {
+          "id": "ensemble-weights",
+          "family": "Convex combination",
+          "role": "Fixed member weights of the base ensemble",
+          "description": "Weights 0.515, 0.240 and 0.245 for TransolverLarge, Transolver and Transolver++.",
+          "parameter_count": 3
+        },
+        {
+          "id": "retrieval",
+          "family": "Geometry-only nearest-design retrieval",
+          "role": "Neighbour search and residual transfer from the official-training designs",
+          "description": "Stores voxel-area descriptors and area-weighted point samples of the 5,817 training designs and reads their native pressure fields and base predictions at inference. Distances and the transfer gate are fixed rules; no learned parameters.",
+          "parameter_count": 0
+        },
+        {
+          "id": "ssr-coefficients",
+          "family": "Linear band coefficients",
+          "role": "Scale-selective recombination of the transferred residual",
+          "description": "Seven coefficients, one per spatial band, from a closed-form least-squares fit.",
+          "parameter_count": 7
+        },
+        {
+          "id": "gate",
+          "family": "Gradient-boosted regression trees",
+          "role": "Per-block multiplier of the retrieval correction",
+          "description": "scikit-learn 1.7.2 HistGradientBoostingRegressor with 400 trees, up to 31 leaves per tree and 23 input features. The fitted model has 12000 split thresholds, 12400 leaf values and 1 baseline value.",
+          "parameter_count": 24401
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "ensemble-weights",
+          "component_ids": [
+            "ensemble-weights"
+          ],
+          "name": "Convex member weights",
+          "value": "0.515 / 0.240 / 0.245",
+          "description": "TransolverLarge / Transolver / Transolver++; selected on a 0.005 grid."
+        },
+        {
+          "id": "retrieval-neighbours",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Coarse shortlist and neighbours",
+          "value": "50 / 40",
+          "description": "A 0.1 m voxel-area descriptor keeps 50 candidates. Fine point-to-plane ranking keeps up to 40."
+        },
+        {
+          "id": "retrieval-samples",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Fine-distance point samples",
+          "value": "4096 query points / 32768 library points",
+          "description": "Fixed area-weighted samples (seed 20261120); distance is the mean of the two directed median point-to-plane distances."
+        },
+        {
+          "id": "neighbour-weights",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Neighbour weights",
+          "value": "exp(-(D - D_min) / 0.0016 m)",
+          "description": "Normalize over the 40 ranked neighbors, drop normalized weights below 0.0001 and renormalize."
+        },
+        {
+          "id": "transfer-gate",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Residual transfer gate",
+          "value": "distance < 0.005 m and normal dot > 0.9",
+          "description": "Per query vertex and neighbour, on the nearest neighbour vertex."
+        },
+        {
+          "id": "bands",
+          "component_ids": [
+            "ssr-coefficients"
+          ],
+          "name": "Band scales",
+          "value": "car mean, 0.4, 0.2, 0.1, 0.05, 0.025 m, remainder",
+          "description": "Normal-split voxel partitions on a fixed grid with origin (-1.25, -1.25, 0) m."
+        },
+        {
+          "id": "ssr-beta",
+          "component_ids": [
+            "ssr-coefficients"
+          ],
+          "name": "Band coefficients",
+          "value": "0.4294091223159814, 0.29866319023939575, 0.33010844442836185, 0.41607639763728393, 0.35039463106519764, 0.5326569159709447, 0.5063240700358849",
+          "description": "Coarse to fine. Values are from the frozen RAS coefficient configuration."
+        },
+        {
+          "id": "gate-block",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "Gate block and clip",
+          "value": "0.1 m blocks, multiplier in [0, 2]",
+          "description": "Normal-split blocks on the band grid."
+        },
+        {
+          "id": "gate-trees",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "Boosting settings",
+          "value": "learning rate 0.05, 400 iterations, 31 leaves, 1000 samples per leaf, L2 1.0, 255 bins",
+          "description": "Squared-error loss; random_state 20261121."
+        },
+        {
+          "id": "member-forward",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus"
+          ],
+          "name": "Inference forward",
+          "value": "all native vertices, FP32, TF32 off",
+          "description": "One forward per member over the whole design."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "native-vertices",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "retrieval"
+          ],
+          "name": "Native vertex coordinates and oriented normals",
+          "domain": "surface",
+          "component_count": 6,
+          "description": "x, y, z and unit normals of every native surface vertex; normals and vertex areas are computed from the native polygon mesh."
+        },
+        {
+          "id": "gate-features",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "Block features",
+          "domain": "surface",
+          "component_count": 23,
+          "description": "Per 0.1 m block: transfer-gate distance and normal agreement, passing-neighbour count and weight, neighbour agreement, masked fraction, three distances to retrieval mismatches, block centroid x, |y|, z, normal class, log block area, log point density, base mean and spread, member spread, correction RMS and fine-band share, and three per-design retrieval constants (top-1 distance, gated area fraction, top-1 weight)."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "ensemble-weights",
+            "retrieval",
+            "ssr-coefficients",
+            "gate"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge pressure (m^2/s^2) at every native surface point of every official_test design."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "The networks keep the upstream fixed pressure normalisation (mean -94.5, standard deviation 117.25 m^2/s^2) and output kinematic pressure after inverting it. Retrieval residuals and the gate work in kinematic pressure. Fitting objectives normalise each design by its area-weighted squared pressure norm, so every design counts equally, as in the metric.",
+      "preprocessing": "The native VTK surface is read with every point and cell data array dropped at read. Oriented point normals come from PyVista (auto-oriented, consistent) and vertex areas split each polygon's area equally over its vertices, the FluidsBench polygon convention. No other preprocessing statistics are fitted.",
+      "sampling": "Fine-tuning: 10,000 native vertices per design per epoch, a fresh uniform block drawn without replacement from a per-design random permutation (seed 20261120). Inference: every native vertex in one forward per network. Retrieval: fixed area-weighted samples of 4,096 (query) and 32,768 (library) points per design. Gate fitting: 3,000,000 blocks drawn with replacement in proportion to their weights."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "carbench-upstream",
+          "status": "performed_upstream",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus"
+          ],
+          "description": "Published CarBench checkpoints transolver_large.pth, transolver.pth and transolver_plus.pth. The released configurations train on the official training IDs and select the validation-best epoch on the official validation IDs (TransolverLarge 244, Transolver 191, Transolver++ 162). They initialise the submitter's fine-tuning; at inference they are read only for the architecture configuration, and all their weights are replaced.",
+          "upstream_reference": "https://www.nature.com/articles/s44172-026-00805-2"
+        },
+        {
+          "id": "finetune-transolver-large",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-large"
+          ],
+          "description": "Continued training of the published TransolverLarge on all 5,817 official-training designs. The final weights of the fixed schedule are used (no early stopping). Adoption required beating the published checkpoint on the 256 development designs (14.013% against 14.215%).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design squared relative L2 of kinematic pressure on the sampled vertices: area-weighted squared error divided by the design's area-weighted squared pressure norm, an unbiased estimate of the squared per-design metric.",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Adam (fresh state)",
+                "learning_rate": 1e-05,
+                "schedule": "30 linear warm-up updates, then cosine decay to 1e-07; gradient-norm clip 1.0"
+              }
+            ],
+            "batch": {
+              "value": 64,
+              "unit": "designs per optimizer update (8 per micro-batch)",
+              "gradient_accumulation_steps": 8
+            },
+            "duration": {
+              "epochs": 30,
+              "optimizer_steps": 2730
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261120
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA A100-SXM4-80GB",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.399,
+            "aggregate_device_hours": 2.399,
+            "measurement_notes": "Training-loop elapsed time stored in the final checkpoint state (8,637 s); periodic development evaluations and the final evaluation are excluded. TF32 enabled during training.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA A100-SXM4-80GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "anneal-transolver",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver"
+          ],
+          "description": "Annealing of the published Transolver (trained upstream at a constant learning rate) on all 5,817 official-training designs; final weights of the fixed schedule. On the 256 development designs: 14.198% against 14.775% for the published checkpoint.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the normalised pressure on the sampled vertices (the upstream loss).",
+              "weighting": "Equal weight per sampled vertex and design."
+            },
+            "optimizers": [
+              {
+                "name": "Adam (fresh state)",
+                "learning_rate": 0.0003,
+                "schedule": "30 linear warm-up updates, then cosine decay to 3e-06; gradient-norm clip 1.0"
+              }
+            ],
+            "batch": {
+              "value": 64,
+              "unit": "designs per optimizer update (8 per micro-batch)",
+              "gradient_accumulation_steps": 8
+            },
+            "duration": {
+              "epochs": 10,
+              "optimizer_steps": 910
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261120
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA A100-SXM4-80GB",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.43,
+            "aggregate_device_hours": 0.43,
+            "measurement_notes": "Training-loop elapsed time stored in the final checkpoint state (1,548 s); evaluations excluded. TF32 enabled during training.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA A100-SXM4-80GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "anneal-transolver-plus",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-plus"
+          ],
+          "description": "Annealing of the published Transolver++ on all 5,817 official-training designs, as for Transolver; final weights of the fixed schedule. On the 256 development designs: 14.206% against 14.808% for the published checkpoint.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the normalised pressure on the sampled vertices (the upstream loss).",
+              "weighting": "Equal weight per sampled vertex and design."
+            },
+            "optimizers": [
+              {
+                "name": "Adam (fresh state)",
+                "learning_rate": 0.0003,
+                "schedule": "30 linear warm-up updates, then cosine decay to 3e-06; gradient-norm clip 1.0"
+              }
+            ],
+            "batch": {
+              "value": 64,
+              "unit": "designs per optimizer update (8 per micro-batch)",
+              "gradient_accumulation_steps": 8
+            },
+            "duration": {
+              "epochs": 10,
+              "optimizer_steps": 910
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261120
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA A100-SXM4-80GB",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.403,
+            "aggregate_device_hours": 0.403,
+            "measurement_notes": "Training-loop elapsed time stored in the final checkpoint state (1,451 s); evaluations excluded. TF32 enabled during training.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA A100-SXM4-80GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "fit-ensemble-weights",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "ensemble-weights"
+          ],
+          "description": "Convex member weights chosen on the 446-design fitting subset of the official validation split. The fine-tuned networks saw every training design, so their training predictions could not set the weights.",
+          "procedure": {
+            "kind": "other",
+            "description": "Exhaustive search over convex weights on a 0.005 grid, minimising the mean over designs of the native area-weighted relative L2 of the full native fields; ties go to the first minimum in grid order.",
+            "duration": {
+              "description": "One grid search over 20,301 weight triples."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "AMD EPYC 7H12 64-core CPU (64-core container quota)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.032,
+            "aggregate_device_hours": 0.032,
+            "measurement_notes": "Elapsed time of the weight search and its development check (116 s), excluding the network inference on the fitting designs.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "AMD EPYC 7H12 64-Core Processor"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "build-retrieval-library",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "retrieval"
+          ],
+          "description": "Geometry descriptors and point samples of the 5,817 training designs, and the base ensemble's predictions on them (with those on the validation designs used for fitting and development), from which the residual fields are formed at inference.",
+          "procedure": {
+            "kind": "other",
+            "description": "Deterministic descriptor computation on CPU (fixed area-weighted samples, seed 20261120) and whole-design inference of the three fine-tuned networks (FP32, TF32 off).",
+            "duration": {
+              "description": "One pass over the training and validation designs."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Up to 2 x NVIDIA A100-SXM4-80GB shared with other jobs, plus CPU",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 8.0,
+            "aggregate_device_hours": 16.0,
+            "measurement_notes": "Four one-GPU workers over the training and validation designs ran for about eight hours at peak concurrency of two shared A100s. The estimate counts both cards for that window. Descriptor computation on CPU is outside this estimate.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA A100-SXM4-80GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "fit-ras-correction",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "ssr-coefficients",
+            "gate"
+          ],
+          "description": "Use the 446-design fitting subset to screen retrieval settings and fit seven shrinkage coefficients for the selected 40-neighbor field. Fit the trust field on the official training designs with leave-self-out retrieval. Their importance weights match geometry-only retrieval distributions on the development and fitting designs. A held-out confirmation precedes test inference.",
+          "procedure": {
+            "kind": "other",
+            "description": "Closed-form least squares: the coefficients minimise the sum over fitting designs of the squared area-weighted error after correction divided by the design's squared pressure norm (7 x 7 normal equations on the full native surfaces). Per 0.1 m block, the target is the least-squares multiplier <r, c> / <c, c> of the correction c for the base residual r, clipped to [-5, 5], with weight <c, c> divided by the design's squared pressure norm times the design weight, so the weighted squared error equals the fitting objective of the correction. 3,000,000 blocks are drawn in proportion to these weights and fitted with gradient boosting; the iteration count was chosen on 10% internal-validation training designs (400, the maximum) and the model refitted on all training designs.",
+            "duration": {
+              "description": "One seven-coefficient solve and 400 boosting iterations."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261121
+          ],
+          "compute": {
+            "hardware": "AMD EPYC 7H12 64-core CPU (64-core container quota)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.03593380398220486,
+            "aggregate_device_hours": 0.03593380398220486,
+            "measurement_notes": "129.362 s for the recorded final configuration freeze with prebuilt blocks, including 61.123 s in the trust-field fitting routine. Block construction and the earlier retrieval-setting search are outside this timing interval.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "AMD EPYC 7H12 64-Core Processor"
+            },
+            "devices_per_job": 1
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "carbench-transolver-large",
+        "component_ids": [
+          "transolver-large"
+        ],
+        "sha256": "44f7a1949681baf5f5d2509c24d82e751789ab275056fe8c7c3cd83f56417562",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transolver_large.pth (published CarBench checkpoint)",
+        "role": "Initialisation of fine-tuning; read at inference only for the architecture configuration, weights replaced",
+        "selection_rule": "Published upstream checkpoint, fixed before any of the submitter's work."
+      },
+      {
+        "id": "carbench-transolver",
+        "component_ids": [
+          "transolver"
+        ],
+        "sha256": "ca7001e3d258fd1b9d315c13b75e50c5d28a4035f2bdf93beeadabddfa56994c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transolver.pth (published CarBench checkpoint)",
+        "role": "Initialisation of fine-tuning; read at inference only for the architecture configuration, weights replaced",
+        "selection_rule": "Published upstream checkpoint, fixed before any of the submitter's work."
+      },
+      {
+        "id": "carbench-transolver-plus",
+        "component_ids": [
+          "transolver-plus"
+        ],
+        "sha256": "0f8f6401fd3aa4c20b4f19fde76211c98d891ac0f8c233089ca88cf3e8506a5d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transolver_plus.pth (published CarBench checkpoint)",
+        "role": "Initialisation of fine-tuning; read at inference only for the architecture configuration, weights replaced",
+        "selection_rule": "Published upstream checkpoint, fixed before any of the submitter's work."
+      },
+      {
+        "id": "transolver-large",
+        "component_ids": [
+          "transolver-large"
+        ],
+        "sha256": "7f6be2526cad1dc0369f3863be1fc9112f8d1798bd0098d57a86855e9313088b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final_raw.pt of run l0_b4_large_rel_10k_30ep (state dict under 'model')",
+        "role": "Fine-tuned network weights",
+        "selection_rule": "Final weights of the fixed 30-epoch schedule; adopted because they beat the published checkpoint on the 256 development designs; fixed before test inference."
+      },
+      {
+        "id": "transolver",
+        "component_ids": [
+          "transolver"
+        ],
+        "sha256": "75fdf95b762b5914435c8a7835ea4e042bdcdef902115c8c56e317c1e8f2368f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final_raw.pt of run l0_b2_a5_base_mse_10k_anneal (state dict under 'model')",
+        "role": "Fine-tuned network weights",
+        "selection_rule": "Final weights of the fixed 10-epoch schedule; adopted because they beat the published checkpoint on the 256 development designs; fixed before test inference."
+      },
+      {
+        "id": "transolver-plus",
+        "component_ids": [
+          "transolver-plus"
+        ],
+        "sha256": "0ce92dc0b411dc7f099a2f2b55608f90fa7778eaf8f43c354a2210e01b947049",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final_raw.pt of run l0_b4_plus_mse_10k_anneal (state dict under 'model')",
+        "role": "Fine-tuned network weights",
+        "selection_rule": "Final weights of the fixed 10-epoch schedule; adopted because they beat the published checkpoint on the 256 development designs; fixed before test inference."
+      },
+      {
+        "id": "ensemble-weights",
+        "component_ids": [
+          "ensemble-weights"
+        ],
+        "sha256": "ec64d8a47a88491c542ebb5255a05948205c687f6d162869458a29c6fefc6820",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "configs/s1_ssr_b4.json (member runs and convex weights under 'base')",
+        "role": "Frozen convex member weights",
+        "selection_rule": "Chosen on the 446-design fitting subset; fixed before the development comparison, the held-out confirmation and test inference."
+      },
+      {
+        "id": "ssr-coefficients",
+        "component_ids": [
+          "ssr-coefficients"
+        ],
+        "sha256": "48d730d895e5203f8588362f34af066e3e651f0550a924f2fd1870882c6e57a0",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v2.json frozen by G4 (full-precision 40-neighbor coefficients and method metadata)",
+        "role": "Frozen correction coefficients",
+        "selection_rule": "Closed-form fit on the 446-design fitting subset; fixed before the development comparison, the held-out confirmation and test inference."
+      },
+      {
+        "id": "gate",
+        "component_ids": [
+          "gate"
+        ],
+        "sha256": "a77758107bfc73c0dbd2f0d81a17c469f76bf8d9aa9012bfb3412e5cd3f11152",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "gate_model.pkl (pickled scikit-learn 1.7.2 HistGradientBoostingRegressor)",
+        "role": "Frozen gate model",
+        "selection_rule": "Fitted on archive designs after training-only validation selected the iteration count. The 40-neighbor method was confirmed and frozen before any test inference."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "2 x NVIDIA A100-SXM4-80GB, with a 56-process AMD EPYC 7H12 CPU pool (64-core quota)",
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 2,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 3466.6385463869665,
+      "aggregate_device_time_seconds": 6933.277092773933,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "fluidsbench-complete-case-v1, one campaign with one inference worker per GPU. Timing is from the first VTK read through the last prediction write, including geometry preparation, retrieval, member forwards, residual transfer, trust field, host transfers and disk I/O. Aggregate device time counts both GPUs during the window, including idle time. Untimed setup took 233.528 s, including loading, checksums and two development warm-up designs per GPU. Each member uses one FP32 forward per complete design with TF32 disabled.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "NVIDIA A100-SXM4-80GB"
+      },
+      "devices_per_job": 2
+    }
+  },
+  "submitter_name": "Xinwei Cai",
+  "institution": "Yuansuan Technology",
+  "paper_url": "",
+  "submitted_at": "2026-12-02",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "This first public-series identifier refers to the frozen RAS configuration internally evaluated as transolver-ssr-gate-v2 on 24 November 2026, using reference checkout 9bb9b1b8 and implementation 35d941ea. The authoring step relabels the dataset-level record from the authenticated archived per-case evidence and retains all metrics and profiles. The benchmark tool binds the package to the approved scoring support after checking same-content candidate and official manifests.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 11.88277,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "/mnt/root/drivaernet_top1_20261117/envs/fluidsbench-9bb9b1b8/venv/bin/python scripts/drivaernetplusplus.py evaluate-entry /mnt/root/drivaernet_top1_20261117/ai_fluids/runs/s7_infer_test/entry --output /mnt/root/drivaernet_top1_20261117/ai_fluids/runs/s7_official/fluidsbench --support-root /mnt/root/drivaernet_top1_20261117/ai_fluids/support/drivaernetplusplus --workers 32",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "c84074f57477cebe99cf787b599f94fb7e7db2483b86cb6a96014f1d3d03ec77"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "af21b13f93e2faadc6b9a1e2907e748b17ad5327e3dab60e5604b3726ab230e1"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "3ec0f716a50066ae5f0f7d26e8577852c5f09804141044192d5a65ed8710d014",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 86.82221549765478,
+    "surface_pressure_rel_l2": 13.177784502345213,
+    "surface_pressure_equal_entity_rel_l2": 13.603422386681338,
+    "surface_pressure_rel_l1": 8.938523243769078,
+    "surface_pressure_r2": 0.9677112350539283
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
