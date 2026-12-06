@@ -1,0 +1,987 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-globe-potential-flow-hybrid-airfrans-full-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-globe-potential-flow-hybrid-airfrans-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "GLOBE + Potential-Flow Hybrid",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
+  "parameter_count_millions": 5.50345,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "GLOBE ensemble of 5 members for AirfRANS full, trained from scratch on the official full train list (720 cases after holding out 80 validation cases). The model inputs include each case's inviscid (potential-flow) panel-method solution (velocity, pressure coefficient, lift coefficient), computed by our own solver from the airfoil shape and angle of attack alone, in training and at inference. Validation cases: fixed lists (full and scarce share 80 cases drawn from full_train minus scarce_train; aoa_extrapolation holds out 80 of aoa_train), used for every choice made in this work (recipe, checkpoint, member set and combination). Provenance: the starting configuration is the published PhysicsNeMo GLOBE AirfRANS example (examples/cfd/external_aerodynamics/globe/airfrans). Here every setting of ours (the dV target, the case-name freestream, the width, the epoch budget, checkpoint selection and the ensemble) was selected on 80 validation cases held out of the official train list; the run's validation set is those cases. The recipe and member set are those of the GLOBE entry on this leaderboard, with the panel-method inputs added.",
+    "architecture": {
+      "description": "Ensemble of 5 GLOBE models (Sharpe, NeurIPS 2026, arXiv:2511.15856; Green's-function-like boundary-element neural operator: learned kernels from the boundary's segments to any query point, with boundary-to-boundary communication hyperlayers; a prediction depends only on the boundary and its own point). Every member takes the case's inviscid panel-method solution as an input (velocity and pressure coefficient on the airfoil segments, lift coefficient as a global input). It is an input only; the outputs are not corrections to it. Every member predicts velocity and pressure at every native internal node; the ensemble is their unweighted mean.",
+      "total_parameter_count": 5503450,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 5503450,
+      "components": [
+        {
+          "id": "globe-domain-s0",
+          "family": "GLOBE",
+          "role": "Member s0 of the 5-model ensemble, weight 0.2: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 0. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 7712 of a run of 8650 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "globe-domain-s1",
+          "family": "GLOBE",
+          "role": "Member s1 of the 5-model ensemble, weight 0.2: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 1. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 7787 of a run of 8650 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "globe-domain-s2",
+          "family": "GLOBE",
+          "role": "Member s2 of the 5-model ensemble, weight 0.2: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 2. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 6360 of a run of 8650 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "globe-domain-s3",
+          "family": "GLOBE",
+          "role": "Member s3 of the 5-model ensemble, weight 0.2: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 3. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 3722 of a run of 4592 epochs.",
+          "parameter_count": 1100690
+        },
+        {
+          "id": "globe-domain-s4",
+          "family": "GLOBE",
+          "role": "Member s4 of the 5-model ensemble, weight 0.2: predicts velocity and pressure at every native internal node.",
+          "description": "GLOBE (physicsnemo.models.globe.GLOBE, formerly physicsnemo.experimental.models.globe, unmodified) with kernel hidden layers 256x256x256, 2 communication hyperlayers, 12 latent scalars and 6 latent vectors, Pade networks; seed 4. Boundary: the airfoil as a no-slip boundary, with the panel-method velocity and pressure coefficient on its segments; global inputs: the freestream direction and the panel-method lift coefficient; the freestream velocity from the case name (speed and angle of attack) in training and inference. Predicts dV = U/(|U_inf| s(d)) - U_inf/|U_inf| (s(d) = d/(d + 1e-4 m)), so U is exactly zero on the airfoil, and Cp (plus training-only auxiliary outputs Cpt, ln(1+nut/nu) and C_F,shear, unused at inference). Selected snapshot: epoch 3886 of a run of 4560 epochs.",
+          "parameter_count": 1100690
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "globe-expand-far-targets",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "expand_far_targets",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-hidden-layer-sizes",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "hidden_layer_sizes",
+          "value": "[256, 256, 256]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-inference-inputs",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "inference_inputs",
+          "value": "name",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-leaf-size",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "leaf_size",
+          "value": 512,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-communication-hyperlayers",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "n_communication_hyperlayers",
+          "value": 2,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-latent-scalars",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "n_latent_scalars",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-latent-vectors",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "n_latent_vectors",
+          "value": 6,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-prediction-points",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "n_prediction_points",
+          "value": 2048,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-spatial-dims",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "n_spatial_dims",
+          "value": 2,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-n-spherical-harmonics",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "n_spherical_harmonics",
+          "value": 1,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-network-type",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "network_type",
+          "value": "pade",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-reference-area",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "reference_area",
+          "value": 1.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-reference-length-names",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "reference_length_names",
+          "value": "[\"chord\", \"delta_FS\"]",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-smoothing-radius",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "smoothing_radius",
+          "value": 1e-08,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-theta",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "theta",
+          "value": 0.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-u-inf-source",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "u_inf_source",
+          "value": "name",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-use-gradient-checkpointing",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "use_gradient_checkpointing",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "globe-velocity-target",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "velocity_target",
+          "value": "\u0394V/|U_inf|",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "ensemble-member-count",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "ensemble.member_count",
+          "value": 5,
+          "description": "Distinct trained models whose predictions are combined."
+        },
+        {
+          "id": "ensemble-pressure-weights",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "ensemble.weights",
+          "value": "{\"globe-domain-s0\": 0.2, \"globe-domain-s1\": 0.2, \"globe-domain-s2\": 0.2, \"globe-domain-s3\": 0.2, \"globe-domain-s4\": 0.2}",
+          "description": "Weight of each member in the pressure mean (and, within its velocity group, in the velocity mean), normalized to sum 1."
+        },
+        {
+          "id": "ensemble-combination",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "ensemble.combination",
+          "value": "weighted_mean",
+          "description": "Weighted mean of the members' velocity and pressure at every native node, in float64, after each member's complete-split inference."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "globe-airfoil-boundary",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "airfoil boundary",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "The native airfoil polyline as the no-slip boundary: GLOBE computes each segment's centre (in training a random point inside it), normal and length; chord 1 m and delta_FS = sqrt(nu c / |U_inf|) as reference lengths (nu = 1.56e-5 m^2/s)."
+        },
+        {
+          "id": "globe-query-points",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "query points",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of every native internal node, predicted in exact chunks."
+        },
+        {
+          "id": "globe-u-inf-u-inf",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "U_inf / |U_inf|",
+          "domain": "global",
+          "component_count": 2,
+          "description": "Freestream direction from the case name (angle of attack)."
+        },
+        {
+          "id": "globe-u-inf",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "|U_inf|",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Freestream speed from the case name; it scales the outputs to U and p and sets delta_FS (not a network input)."
+        },
+        {
+          "id": "globe-panel-method-velocity",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "panel-method velocity",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "Inviscid panel-method surface velocity on every airfoil segment, relative to |U_inf|, computed by our own solver (a 2-D source-and-vortex panel method with the Kutta condition at the trailing edge) from the case's airfoil shape and angle of attack alone, in training and at inference. The panel-method solution is computed for each case inside the measured inference time."
+        },
+        {
+          "id": "globe-panel-method-pressure-coefficient",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "panel-method pressure coefficient",
+          "domain": "curve",
+          "component_count": 1,
+          "description": "Inviscid panel-method pressure coefficient on every airfoil segment, clipped at -8."
+        },
+        {
+          "id": "globe-panel-method-lift-coefficient",
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "name": "panel-method lift coefficient",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Inviscid panel-method lift coefficient of the case's airfoil at its angle of attack."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Combined from the 5 members' predictions at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Combined from the 5 members' predictions at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "globe-domain-s0",
+            "globe-domain-s1",
+            "globe-domain-s2",
+            "globe-domain-s3",
+            "globe-domain-s4"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Nondimensional fields: velocity by |U_inf| (wall-scaled by s(d)), pressure as Cp = p/(0.5 |U_inf|^2); no fitted statistics.",
+      "preprocessing": "2-D restriction of the release's meshes; training targets computed from the training cases' fields (dV, Cp, Cpt, ln(1+nut/nu), C_F,shear), nodes with non-physical total pressure (Cpt > 1.02) or |grad Cp| x chord > 20 masked out. The inviscid panel-method solution is computed from each case's airfoil polyline and angle of attack, at inference inside the measured time.",
+      "sampling": "Training: 2048 internal nodes per case and step, uniform with replacement; airfoil segments at random interior points. Inference: every native internal node in exact chunks of 32768."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-globe-domain-s0",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s0"
+          ],
+          "description": "From scratch (random initialization, seed 0) on the split's 720 training cases (official full train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 8650 epochs, ran 8650.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 8650.0,
+              "description": "Run for 8650 epochs; the selected snapshot is from epoch 7712."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One node at a time, of 4 NVIDIA GB200 GPUs or of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 82.555,
+            "aggregate_device_hours": 330.22,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200 and GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-globe-domain-s1",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s1"
+          ],
+          "description": "From scratch (random initialization, seed 1) on the split's 720 training cases (official full train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 8650 epochs, ran 8650.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 8650.0,
+              "description": "Run for 8650 epochs; the selected snapshot is from epoch 7787."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            1
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB200 GPUs, then one node of 4 NVIDIA GB300 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 80.8,
+            "aggregate_device_hours": 323.196,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200 and GB300"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-globe-domain-s2",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s2"
+          ],
+          "description": "From scratch (random initialization, seed 2) on the split's 720 training cases (official full train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 8650 epochs, ran 8650.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 8650.0,
+              "description": "Run for 8650 epochs; the selected snapshot is from epoch 6360."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            2
+          ],
+          "compute": {
+            "hardware": "One node at a time, of 4 NVIDIA GB300 GPUs or of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 85.247,
+            "aggregate_device_hours": 340.986,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-globe-domain-s3",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s3"
+          ],
+          "description": "From scratch (random initialization, seed 3) on the split's 720 training cases (official full train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 4592 epochs, ran 4592.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 4592.0,
+              "description": "Run for 4592 epochs; the selected snapshot is from epoch 3722."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            3
+          ],
+          "compute": {
+            "hardware": "One node at a time, of 4 NVIDIA GB300 GPUs or of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 45.948,
+            "aggregate_device_hours": 183.79,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-globe-domain-s4",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "globe-domain-s4"
+          ],
+          "description": "From scratch (random initialization, seed 4) on the split's 720 training cases (official full train list minus the 80 held-out validation cases, which are the run's validation set). Code: examples/cfd/external_aerodynamics/globe/airfrans/train.py, adapted for FluidsBench, torch.compile (max-autotune-no-cudagraphs), fp32, 4 GPUs data parallel; up to 4560 epochs, ran 4560.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Sum over the output fields of a per-point Huber loss (delta 1, factor 2) of the error scaled per field (dV 1, Cp 1, Cpt 1, ln(1+nut/nu) 5, C_F,shear 0.01; vector fields by their norm), nodes where the training case's total-pressure coefficient exceeds 1.02 or |grad Cp| x chord exceeds 20 masked out.",
+              "weighting": "Mean over 2048 internal nodes of one case drawn uniformly with replacement each step; fields summed."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (original learning-rate adjustment) on 2-D weight matrices and RAdam (decoupled weight decay) on the other parameters, weight decay 0.0001",
+                "learning_rate": 0.005657,
+                "schedule": "ReduceLROnPlateau on the training loss (factor 0.5, patience 4000 optimizer steps, threshold 1e-3, floor learning_rate/64), stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 4560.0,
+              "description": "Run for 4560 epochs; the selected snapshot is from epoch 3886."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            4
+          ],
+          "compute": {
+            "hardware": "One node at a time, of 4 NVIDIA GB300 GPUs or of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 45.395,
+            "aggregate_device_hours": 181.58,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "globe-domain-s0-weights",
+        "component_ids": [
+          "globe-domain-s0"
+        ],
+        "sha256": "cb1b8886587a7ee7b3e74a181167a776028597c15d8cf300901f8d26fedbd37d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 7712), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7712); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s0-config",
+        "component_ids": [
+          "globe-domain-s0"
+        ],
+        "sha256": "629dad75b386c6db88ba336e82c4e7ffe8d67b5550537730e0fef1ed77081b25",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7712); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s1-weights",
+        "component_ids": [
+          "globe-domain-s1"
+        ],
+        "sha256": "66fa183ee0c12744203ca9a7b3dd336f82f36e3d8a010d74f3efb80285b2f2aa",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 7787), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7787); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s1-config",
+        "component_ids": [
+          "globe-domain-s1"
+        ],
+        "sha256": "04fc90cea5b62c888cf8f42db369ebfabb00ab36c9aaa43d720b1177b0e8d438",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 7787); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s2-weights",
+        "component_ids": [
+          "globe-domain-s2"
+        ],
+        "sha256": "9e4a4d6e92f153cd27776081491748bd2d8c350f30950d9545567e84404a9ab5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 6360), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 6360); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s2-config",
+        "component_ids": [
+          "globe-domain-s2"
+        ],
+        "sha256": "6793350cf6e6bd307645c42b4ef97e546f1e845caa2741eb30f83dcb12b3573c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 6360); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s3-weights",
+        "component_ids": [
+          "globe-domain-s3"
+        ],
+        "sha256": "2f6468ef99a1622bc0a3e87f495942c518bbf88ad4830850032bf07d5cca7dab",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 3722), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 3722); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s3-config",
+        "component_ids": [
+          "globe-domain-s3"
+        ],
+        "sha256": "07ba594b36d3e1f8475dbfe6722d04fa12ea7d4fbd694053ef7ea32bb6010db9",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 3722); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s4-weights",
+        "component_ids": [
+          "globe-domain-s4"
+        ],
+        "sha256": "79fc9211d19c43eb4b13c1cc86519840a60b8a7512f264c3d402e93a650567f1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 3886), loaded by the inference program.",
+        "role": "Model weights (with the constructor arguments).",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 3886); the ensemble's members were chosen on those validation cases."
+      },
+      {
+        "id": "globe-domain-s4-config",
+        "component_ids": [
+          "globe-domain-s4"
+        ],
+        "sha256": "04ee1c7c388f04cd76b7a1fec529dc17b2187445f945aa9d4b9da21c4a537713",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model constructor arguments, target) read by the inference program.",
+        "selection_rule": "The snapshot with the lowest loss on the 80 validation cases (held out of the official train list), written during training (epoch 3886); the ensemble's members were chosen on those validation cases."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 node x 4 NVIDIA GB300; each member's inference used one GPU, the other three idle (counted); averaging on a CPU node",
+      "max_concurrent_device_count": 4,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 4247.765117975301,
+      "aggregate_device_time_seconds": 16984.906014909502,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Each member's inference program ran the split's cases one after another in one process on one device, after one untimed warm-up case. Per case the timer starts with the case's meshes in host memory and stops when the complete native-order velocity and pressure are back in host memory with the device synchronized: input building (the panel-method solution included), transfers, every forward pass and decoding are inside, file reads and writes outside. A member's wall time is the sum of its cases' intervals; its device time counts every device its job held, idle ones included. The 5 member campaigns count as run one after another; the campaign adds the averaging's wall time (on the host, file reads and writes included) and the devices it held.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "machine_recorded",
+      "execution": {
+        "precision": "tf32",
+        "batch_size": 1,
+        "batch_unit": "query chunk of one case",
+        "warmup_cases": 1,
+        "software": "PhysicsNeMo models trained with PhysicsNeMo's GLOBE AirfRANS example. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.13.16, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.3.0a0, NumPy 2.4.6, PyVista 0.49.2; member averaging: Python 3.12.13, NumPy 2.5.2.",
+        "notes": "5 GLOBE members: native nodes in native order in chunks of 32768; a prediction depends only on the boundary and its own node, so chunking is exact. Every member predicts every native node; the ensemble entry combines them per node afterwards (ensemble.combination)."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 4247.765117975301,
+          "aggregate_device_time_seconds": 16984.906014909502
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2511.15856",
+  "submitted_at": "2026-12-03",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/physicsnemo-globe-potential-flow-hybrid-airfrans-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "59159088cce45703e666a74886baf61eb590d631479d569b2f5c72d729a9814e"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "1d2f6a8c6839a44c06dea1d24457d527fe20ede39488976d380ce9e3d0a00c67"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "e563f1048017e60ffe8df13aa2a84794c108b60fa341f3e3ac50ff2841a14d4e",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.12723526045164021,
+    "flow_domain_velocity_physical_rel_l2": 0.04298740134189625,
+    "flow_domain_velocity_rel_l1": 0.11070314137065214,
+    "flow_domain_pressure_rel_l2": 0.23932133628542146,
+    "flow_domain_pressure_physical_rel_l2": 0.6146574571364347,
+    "flow_domain_pressure_rel_l1": 0.24586473366511352,
+    "surface_pressure_rel_l2": 0.2530859683442673,
+    "surface_pressure_equal_entity_rel_l2": 0.24916947206705203,
+    "surface_pressure_rel_l1": 0.24972249582929074,
+    "surface_wall_shear_rel_l2": 0.49604966100136827,
+    "surface_wall_shear_equal_entity_rel_l2": 0.48576792392291734,
+    "surface_wall_shear_rel_l1": 0.5176241077393725,
+    "cd_r2": 0.9952984078281454,
+    "cl_r2": 0.9999801552964632,
+    "c_drag_mae": 0.00017310919916450275,
+    "c_lift_mae": 0.0010246538450376507,
+    "velocity_profile_r2": 0.9996988292787344,
+    "overall_score": 99.10204597042205,
+    "field_score": 98.36059513613377,
+    "force_score": 99.71711068154725,
+    "diagnostic_score": 99.96988292787344
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields.",
+  "approval": {
+    "status": "approved",
+    "approved_by": "Emanuele Tamburini",
+    "approved_at": "2026-12-04",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/299",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "d579539dea6628bfd07c23b4b1cbe9ac85a8a6160fa587fd62dad8d672bcdd3e"
+    }
+  }
+}
