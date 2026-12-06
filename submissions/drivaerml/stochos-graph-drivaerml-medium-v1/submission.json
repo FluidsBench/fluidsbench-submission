@@ -1,0 +1,353 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "stochos-graph-drivaerml-medium-v1",
+  "result_revision": {
+    "series_id": "stochos-graph-drivaerml-medium",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "First submission of this result series."
+  },
+  "model": "Stochos Point Transformer",
+  "model_type": "point_transformer",
+  "model_types": [
+    "point_transformer"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "One self-developed point transformer from the Stochos package (PI Probaligence), product default settings, single model (no ensemble), trained from scratch on the official training cases of this split only.",
+    "architecture": {
+      "description": "Self-developed point-transformer model from the Stochos package (PI Probaligence): attention-based, working directly on the native mesh points (no voxelisation, remeshing or interpolation); one model for surface and volume points together, conditioned on the case parameters; settings chosen automatically from the data and the available GPU memory, identical product defaults for all datasets (no per-dataset tuning); built-in uncertainty quantification switched off.",
+      "total_parameter_count": 19824280,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 19824280,
+      "components": [
+        {
+          "id": "field-model",
+          "family": "point transformer (Stochos package)",
+          "role": "Predicts all required fields at every native node of a case, conditioned on the case parameters.",
+          "description": "Self-developed point-transformer model from the Stochos package (PI Probaligence): attention-based, working directly on the native mesh points (no voxelisation, remeshing or interpolation); one model for surface and volume points together, conditioned on the case parameters; settings chosen automatically from the data and the available GPU memory, identical product defaults for all datasets (no per-dataset tuning); built-in uncertainty quantification switched off.",
+          "parameter_count": 19824280
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "settings",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "settings",
+          "value": "Stochos product defaults",
+          "description": "Identical settings for all datasets and splits; no per-dataset tuning."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "coordinates",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "coordinates",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Native surface-point / cell-centre coordinates, normalised per case."
+        },
+        {
+          "id": "surface-normal",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "surface-normal",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Outward unit normal on surface nodes (zero on volume nodes)."
+        },
+        {
+          "id": "is-surface",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "is-surface",
+          "domain": "mesh",
+          "component_count": 1,
+          "description": "Flag: surface node or volume node."
+        },
+        {
+          "id": "case-parameters",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "case-parameters",
+          "domain": "case",
+          "component_count": 16,
+          "description": "The dataset's geometry parameters of the case."
+        },
+        {
+          "id": "cloud-size",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "cloud-size",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Automatic per-case cloud-size feature."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.pMeanTrim",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "field-model"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic mean pressure for every official native surface cell."
+        },
+        {
+          "field_id": "surface_native_cells.wallShearStressMeanTrim",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "field-model"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic mean wall-shear-stress vector for every official native surface cell."
+        },
+        {
+          "field_id": "volume_native_cells.pMeanTrim",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "field-model"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic mean pressure for every official native finite-volume cell."
+        },
+        {
+          "field_id": "volume_native_cells.UMeanTrim",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "field-model"
+          ],
+          "production": "direct_model_output",
+          "description": "Mean velocity vector for every official native finite-volume cell."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Inputs and targets standardised with statistics of the training cases (stored in the model file); coordinates normalised per case.",
+      "preprocessing": "Native surface points / cells and volume cells read directly; outward surface normals computed from the native surface mesh. No remeshing, no interpolation.",
+      "sampling": "Training: a fixed seeded random subset of 200,000 native surface entities and 200,000 native volume cells per training case (not the full native mesh); each optimizer step takes 4 cases and draws random points per case from that subset. Prediction: every native entity of every test case is predicted, with all surface entities plus a seeded random sample of 2,000,000 volume cells as the model context."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-field-model",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-model"
+          ],
+          "description": "Supervised training from scratch on 133 official training cases of this split (no pretraining, no external data). Validation: the split's 34 official validation cases, used only for the learning-rate schedule, early stopping and keeping the best checkpoint; never trained on.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Relative L2 error per case and output field on standardised targets, plus gradient and peak-error terms.",
+              "weighting": "Output fields and cases weighted equally; auxiliary terms with fixed product-default weights."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden weight matrices) + AdamW (all other parameters), one optimizer",
+                "learning_rate": 0.0003,
+                "schedule": "AdamW initial learning rate 3e-4, Muon 5e-3; reduced by 0.8 after 5 validation checks without improvement (validation every 2 epochs), early stop after 20 checks without improvement; best validation checkpoint kept."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per forward pass (random points per case); 4 cases per optimizer step",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 449,
+              "description": "449 epochs over the fitted training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4090 (24 GB) in a workstation with an Intel Core i9-13900KS",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.51,
+            "aggregate_device_hours": 2.51,
+            "measurement_notes": "Wall time of the training run.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "field-model-weights",
+        "component_ids": [
+          "field-model"
+        ],
+        "sha256": "68b45df71ee1bce3c91c6f35a92143bfd51c53d232aa0c38566b623b88057400",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the saved Stochos graph model file (weights, normalisation statistics and settings), loaded by the prediction script.",
+        "role": "Model weights and settings.",
+        "selection_rule": "Weights of the best validation check of the training run (validation cases as stated in the training stage); no test data."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA GeForce RTX 4090 (24 GB) in a workstation with an Intel Core i9-13900KS",
+      "max_concurrent_device_count": 1,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 10093.7,
+      "aggregate_device_time_seconds": 10093.7,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Test cases one after another; preprocessing = everything computed from the native raw files of a case before the model call. Timed from the case inputs in host memory: reading the raw volume files and writing the prediction files are outside the timed boundary (official complete-case protocol); the surface stage is counted including reading the surface file. Preprocessing 825 s: surface stage (outward normals of the native surface), measured on DrivAerML run_108 (surface stage 18.1 s for 9.6 M entities, volume distance features 101.0 s for 157 M cells), applied to the native entity counts of all 50 test cases. Model 9269 s. Prediction 1.206 s per million native entities measured on DrivAerML run_108 (9.6 M surface + 157 M volume entities): 201 s, without writing the output file, applied to the native entity counts of all 50 test cases. bf16 autocast.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 4090"
+      },
+      "devices_per_job": 1,
+      "hardware_identity_basis": "machine_recorded",
+      "timing_protocol": "legacy_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "one test case per model call",
+        "warmup_cases": 0,
+        "software": "Python 3.12, PyTorch 2.x (CUDA), Stochos package (PI Probaligence), NumPy/SciPy/pykdtree"
+      }
+    }
+  },
+  "submitter_name": "Kevin Cremanns",
+  "institution": "PI Probaligence",
+  "paper_url": "",
+  "submitted_at": "2026-12-04",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "drivaerml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 19.82428,
+  "dataset": "DrivAerML",
+  "dataset_version": "drivaerml-native-v3-candidate",
+  "split": "Medium",
+  "split_id": "medium",
+  "case_set_id": "standard",
+  "split_sha256": "8eb4fb53271a87114ad6ab42327741213ab93669fb74cebd023c46447c90356f",
+  "evaluation": {
+    "reference_version": "drivaerml-evaluator-v3-candidate",
+    "command": "python scripts/drivaerml.py evaluate-entry <entry> --dataset-root <data> --output <out> --resume (cases scored in parallel with the official per-case evaluator on Linux CPU machines, then verified and reduced by evaluate-entry --resume)",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "801e2e558549f6d08ff12295802898de066383935ae22663cac902236e9b8c34"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaerml-native-support-v3",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaerml-native-support-v3/manifest.json",
+    "manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "51f84847b080f632e2b8e5c45e64fc9274b784925db1d08790e227898d84d19d"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "cc46ef18a5abe983c484ef911f9ad68b0fba01fde8d2274bb7d713ff6a11b150",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 75.86733219425001,
+    "field_score": 53.18930626279109,
+    "force_score": 97.72745132393278,
+    "diagnostic_score": 99.36326492748506,
+    "cd_r2": 0.9749616666396708,
+    "cl_r2": 0.9716202048052709,
+    "c_pitch_r2": 0.989867361472356,
+    "velocity_profile_r2": 0.9920167659681273,
+    "cp_cut_r2": 0.9960564742349358,
+    "surface_pressure_rel_l2": 6.09953280717084,
+    "surface_pressure_equal_entity_rel_l2": 5.084983537404734,
+    "surface_wall_shear_rel_l2": 9.667759647589376,
+    "surface_wall_shear_equal_entity_rel_l2": 9.592569998013655,
+    "volume_velocity_rel_l2": 7.337007761846474,
+    "volume_pressure_rel_l2": 4.951011802996247,
+    "drivaerml_surface_pressure_area_mae": 8.827154785133612,
+    "drivaerml_surface_pressure_area_rmse": 15.121455919345102,
+    "drivaerml_surface_pressure_equal_entity_mae": 10.728243846062366,
+    "drivaerml_surface_pressure_equal_entity_rmse": 17.93074711522569,
+    "drivaerml_surface_wall_shear_area_mae": 0.13081687106482945,
+    "drivaerml_surface_wall_shear_area_rmse": 0.20760547772319451,
+    "drivaerml_surface_wall_shear_equal_entity_mae": 0.16725370084431684,
+    "drivaerml_surface_wall_shear_equal_entity_rmse": 0.2831441248094337,
+    "drivaerml_volume_velocity_equal_entity_mae": 1.2840173013236003,
+    "drivaerml_volume_velocity_equal_entity_rmse": 1.8869831714375562,
+    "drivaerml_volume_pressure_equal_entity_mae": 9.542905670851539,
+    "drivaerml_volume_pressure_equal_entity_rmse": 16.170844938622032,
+    "field_integrated_cd_rmse": 0.004745217202916986,
+    "field_integrated_cl_rmse": 0.009608424232227126,
+    "field_integrated_cmpitch_rmse": 0.0041741724697520475,
+    "field_integrated_clf_rmse": 0.005972066876499282,
+    "field_integrated_clr_rmse": 0.006733702888011837,
+    "field_integrated_lift_closure_max_abs": 2.7755575615628914e-17,
+    "velocity_profile_uinf_rmse": 0.01847505435773373,
+    "velocity_profile_experimental_subset_uinf_rmse": 0.019731394031198893,
+    "cp_cut_rmse": 0.017434500245871093
+  },
+  "profile_data": {
+    "format": "fluidsbench-drivaerml-relative-profile-chunks-v3-official",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "drivaerml-regional-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "a802785fd50eadda403a7702161ec9016d7ad7a8b80ac71d03fa395af0c3f13b",
+    "contract_sha256": "2bfd372817989112642056e4c76cfb418dbdcee445c57ee20ca37ee9ca158583",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  },
+  "approval": {
+    "status": "approved",
+    "approved_by": "Neil Ashton",
+    "approved_at": "2026-12-05",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/341",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "47fe767fc76c9b03d95cfe93a56d0e201328e89828c0dcf79686151010b46726"
+    }
+  }
+}
