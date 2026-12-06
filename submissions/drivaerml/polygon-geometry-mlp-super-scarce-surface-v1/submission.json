@@ -1,0 +1,267 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "polygon-geometry-mlp-super-scarce-surface-v1",
+  "result_revision": {
+    "series_id": "polygon-geometry-mlp-super-scarce-surface",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "Native polygon geometry MLP",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "OpenAI Codex implemented the candidate and ran the recorded experiments under the submitter's direction. Test target arrays are disabled at the VTK reader and are only used by the final reference evaluator. Contains information from DrivAerML (https://huggingface.co/datasets/neashton/drivaerml), released under Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).",
+    "architecture": {
+      "description": "Pointwise multilayer perceptron on polygon-geometry descriptors, followed by tangent-plane projection of shear.",
+      "total_parameter_count": 20356,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 20356,
+      "components": [
+        {
+          "id": "polygon-mlp",
+          "family": "MLP",
+          "role": "Predict native surface pressure and shear",
+          "description": "Three SiLU layers with width 96 and a four-channel linear output.",
+          "parameter_count": 20356
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "hidden-width",
+          "component_ids": [
+            "polygon-mlp"
+          ],
+          "name": "hidden width",
+          "value": 96,
+          "description": "All three hidden layers have width 96."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "polygon-geometry",
+          "component_ids": [
+            "polygon-mlp"
+          ],
+          "name": "Native polygon geometry",
+          "domain": "surface",
+          "component_count": 13,
+          "description": "Raw and case-relative centroid, three oriented normal components, log area and case bounding-box dimensions."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.pMeanTrim",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "polygon-mlp"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure from the first output channel in the native outlet gauge."
+        },
+        {
+          "field_id": "surface_native_cells.wallShearStressMeanTrim",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "polygon-mlp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Three predicted shear channels projected onto each polygon tangent plane."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Input and target feature means and deviations from the nine official training cases used for fitting.",
+      "preprocessing": "Compute polygon centroids and area vectors from connectivity. Inference only reads native geometry.",
+      "sampling": "Union of 24,000 uniformly selected and 24,000 area-proportional cells per selected training or holdout case."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "surface-fit",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "polygon-mlp"
+          ],
+          "description": "Fit on nine of the 11 official Super-scarce training cases. Use two distinct training cases to select the checkpoint.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smooth L1 of normalized native pressure and three shear channels.",
+              "weighting": "Equal weight per retained sample and normalized target channel."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0015,
+                "schedule": "Constant learning rate."
+              }
+            ],
+            "batch": {
+              "value": 4096,
+              "unit": "native polygon samples",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 24,
+              "optimizer_steps": 2544
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            4271
+          ],
+          "compute": {
+            "hardware": "macOS-27.2.1-arm64-arm-64bit, Apple M5 Metal GPU",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "Apple",
+              "model": "M5 integrated GPU"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.0019003707638896433,
+            "aggregate_device_hours": 0.0019003707638896433,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "Wall clock for independent fitting and training-only validation, after sample preparation."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "weights",
+        "component_ids": [
+          "polygon-mlp"
+        ],
+        "sha256": "0cf4b17c1e8a2b80bd909610e74ac3518ec7b5ae38c4fd6e605fcac0c51e624e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "86121 bytes, model weights and fit-only normalizers",
+        "role": "Loaded for every reported test prediction.",
+        "selection_rule": "Minimum Smooth L1 on the two official training holdouts, epoch 24."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "macOS-27.2.1-arm64-arm-64bit, Apple M5 Metal GPU",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "Apple",
+        "model": "M5 integrated GPU"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_device_count": 1,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 294.366260491719,
+      "aggregate_device_time_seconds": 294.366260491719,
+      "includes_preprocessing": true,
+      "includes_mapping": false,
+      "timing_protocol": "legacy_reported",
+      "measurement_notes": "Sum of sequential per-case timings from VTK open through committed native NPZ chunks. Official force and Cp evaluation and downloads run separately."
+    }
+  },
+  "submitter_name": "Haoyang Wei",
+  "institution": "Huazhong University of Science and Technology",
+  "paper_url": "",
+  "submitted_at": "2026-12-02",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-SA-4.0"
+  },
+  "dataset_id": "drivaerml",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 0.020356,
+  "dataset": "DrivAerML",
+  "dataset_version": "drivaerml-native-v3-candidate",
+  "split": "Super scarce",
+  "split_id": "super_scarce",
+  "case_set_id": "standard",
+  "split_sha256": "78085c8647a878fe47b077cabed54d0a931c2ebd9304029a650c594ab94a6016",
+  "evaluation": {
+    "reference_version": "drivaerml-evaluator-v3-candidate",
+    "command": "python scripts/drivaerml.py evaluate-entry /campaign/entry --dataset-root /campaign/data --support-root /campaign/support --output /campaign/evaluation --resume --offline",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "13d9f998d1c872ae4f7217b4bd8f59288d3182886a546b4e07639141966d705e"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaerml-native-support-v3",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaerml-native-support-v3/manifest.json",
+    "manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "395810a5a3525777464321dfec82d1aa9cc3dc3d17820a93c19cd8ec98dd01d8"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "1471835f1757350b7bd99b5daa7d53022edddbbac0a455cfe8588276b4247ac9",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 7.98340354543949,
+    "field_score": 0.0,
+    "force_score": 0.0,
+    "diagnostic_score": 31.93361418175796,
+    "cd_r2": -7.429157736246289,
+    "cl_r2": -14.35331448877856,
+    "c_pitch_r2": -0.2357829281379935,
+    "cp_cut_r2": 0.7983403545439489,
+    "surface_pressure_rel_l2": 40.594062868596154,
+    "surface_pressure_equal_entity_rel_l2": 45.232765888052676,
+    "surface_wall_shear_rel_l2": 46.562321136036644,
+    "surface_wall_shear_equal_entity_rel_l2": 63.1346922864559,
+    "drivaerml_surface_pressure_area_mae": 58.85496781266492,
+    "drivaerml_surface_pressure_area_rmse": 100.66309626512385,
+    "drivaerml_surface_pressure_equal_entity_mae": 95.06937748239626,
+    "drivaerml_surface_pressure_equal_entity_rmse": 159.70476496721295,
+    "drivaerml_surface_wall_shear_area_mae": 0.6574930320487609,
+    "drivaerml_surface_wall_shear_area_rmse": 1.0001610418045912,
+    "drivaerml_surface_wall_shear_equal_entity_mae": 1.1725305382319378,
+    "drivaerml_surface_wall_shear_equal_entity_rmse": 1.8651423615107623,
+    "field_integrated_cd_rmse": 0.08706537561709164,
+    "field_integrated_cl_rmse": 0.22348512095663667,
+    "field_integrated_cmpitch_rmse": 0.046097801144669756,
+    "field_integrated_clf_rmse": 0.14132821638727358,
+    "field_integrated_clr_rmse": 0.09617250575781282,
+    "field_integrated_lift_closure_max_abs": 5.551115123125783e-17,
+    "cp_cut_rmse": 0.12449566823258693
+  },
+  "profile_data": {
+    "format": "fluidsbench-drivaerml-relative-profile-chunks-v3-official",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "drivaerml-regional-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "a9ef939d0e11399ac690e03c7569fb2675284cc52e10bf3e9cf7f735f3fc3486",
+    "contract_sha256": "2bfd372817989112642056e4c76cfb418dbdcee445c57ee20ca37ee9ca158583",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}
