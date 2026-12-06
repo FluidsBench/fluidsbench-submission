@@ -1,0 +1,1434 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-geotransolver-potential-flow-hybrid-airfrans-scarce-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-geotransolver-potential-flow-hybrid-airfrans-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "GeoTransolver + Potential-Flow Hybrid",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 235.670407,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "GeoTransolver ensemble of 9 members for AirfRANS scarce, trained from scratch on the official scarce train list (all 200 cases; the 80 validation cases are outside it). The model inputs are the base inputs (node coordinates, wall distance and direction, case-name freestream) and each case's inviscid (potential-flow) panel-method solution (velocity, pressure coefficient, lift coefficient), computed by our own solver from the airfoil shape and angle of attack alone, in training and at inference. Validation cases: fixed lists (full and scarce share 80 cases drawn from full_train minus scarce_train; aoa_extrapolation holds out 80 of aoa_train), used for every choice made in this work (recipe, checkpoint, member set and combination). Provenance: the released PhysicsNeMo GeoTransolver model, trained by a training script for AirfRANS that trains and predicts on every native node; every setting (width, depth, inputs, near-wall target, loss weights, schedule shape, ensemble) was selected on the 80 validation cases, which are cases of the official full training list that are not in this leaderboard's training list; every member then trained for this leaderboard's common step count (125,000 optimizer steps). Inference draws no random numbers; each member's prediction ran with the Python, NumPy and torch global seeds set to its training seed. The recipe and member set are those of the GeoTransolver entry on this leaderboard, with the panel-method inputs added.",
+    "architecture": {
+      "description": "Ensemble of 9 GeoTransolver models (the released physicsnemo GeoTransolver, unmodified: physics-attention transformer over soft slices of the node set; GeoTransolver adds cross-attention to the airfoil geometry; sizes 12 layers x 256, 16 layers x 512). Every member predicts velocity and pressure at every native node in one forward pass, from base inputs (geometry and the case-name freestream) and the case's inviscid panel-method solution at every node. It is an input only; the outputs are not corrections to it. 6 members predict the wall-scaled velocity (exactly zero at the wall) and 3 predict U directly; the ensemble's velocity is the near-wall group's mean at the wall, moving to the direct group's mean away from it (w = d/(d + 1e-3 m)); its pressure is the mean of all members.",
+      "total_parameter_count": 235670407,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 235670407,
+      "components": [
+        {
+          "id": "geotransolver-domain-s10",
+          "family": "GeoTransolver",
+          "role": "Member s10 of the 9-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 10. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 9047295
+        },
+        {
+          "id": "geotransolver-domain-s11",
+          "family": "GeoTransolver",
+          "role": "Member s11 of the 9-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 11. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 9047295
+        },
+        {
+          "id": "geotransolver-domain-s12",
+          "family": "GeoTransolver",
+          "role": "Member s12 of the 9-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 12. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 9047295
+        },
+        {
+          "id": "geotransolver-domain-l16-w512-s20",
+          "family": "GeoTransolver",
+          "role": "Member l16-w512-s20 of the 9-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 16 layers x 512 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 20. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 47608483
+        },
+        {
+          "id": "geotransolver-domain-l16-w512-s21",
+          "family": "GeoTransolver",
+          "role": "Member l16-w512-s21 of the 9-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 16 layers x 512 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 21. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 47608483
+        },
+        {
+          "id": "geotransolver-domain-l16-w512-s22",
+          "family": "GeoTransolver",
+          "role": "Member l16-w512-s22 of the 9-model ensemble, in the near-wall velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 16 layers x 512 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 22. Inputs: base inputs and the panel-method solution. Predicts the wall-scaled velocity V = (U/|U_inf|)/s(d), s(d) = d/(d + 1e-4 m), so U = |U_inf| s(d) V is exactly zero on the airfoil, and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 47608483
+        },
+        {
+          "id": "geotransolver-domain-direct-s10",
+          "family": "GeoTransolver",
+          "role": "Member direct-s10 of the 9-model ensemble, in the far-field velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 10. Inputs: base inputs and the panel-method solution. Predicts U/|U_inf| directly (no near-wall factor), and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 9047295
+        },
+        {
+          "id": "geotransolver-domain-direct-s11",
+          "family": "GeoTransolver",
+          "role": "Member direct-s11 of the 9-model ensemble, in the far-field velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 12 layers x 256 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 11. Inputs: base inputs and the panel-method solution. Predicts U/|U_inf| directly (no near-wall factor), and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 9047295
+        },
+        {
+          "id": "geotransolver-domain-l16-w512-direct-s20",
+          "family": "GeoTransolver",
+          "role": "Member l16-w512-direct-s20 of the 9-model ensemble, in the far-field velocity group of the wall-distance blend; pressure weight 0.111111.",
+          "description": "GeoTransolver 16 layers x 512 hidden, 8 heads, 256 slices, MLP ratio 4 (the released physicsnemo model, unmodified), seed 20. Inputs: base inputs and the panel-method solution. Predicts U/|U_inf| directly (no near-wall factor), and Cp = p/(0.5 |U_inf|^2), at every native node. Trained from random initialization for 2500 epochs on the split's 200 training cases; last checkpoint (epoch 2500).",
+          "parameter_count": 47608483
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "geotransolver-amp",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "amp",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-ansatz",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22"
+          ],
+          "name": "ansatz",
+          "value": true,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-delta",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "delta",
+          "value": 0.0001,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-features",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "features",
+          "value": "base inputs and the panel-method solution",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-mlp-ratio",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "mlp_ratio",
+          "value": 4,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-model",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "model",
+          "value": "geotransolver",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-head",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "n_head",
+          "value": 8,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-hidden",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11"
+          ],
+          "name": "n_hidden",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-layers",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11"
+          ],
+          "name": "n_layers",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-slice-num",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "slice_num",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-hidden-2",
+          "component_ids": [
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "n_hidden",
+          "value": 512,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-n-layers-2",
+          "component_ids": [
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "n_layers",
+          "value": 16,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "geotransolver-ansatz-2",
+          "component_ids": [
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "ansatz",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "ensemble-member-count",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "ensemble.member_count",
+          "value": 9,
+          "description": "Distinct trained models whose predictions are combined."
+        },
+        {
+          "id": "ensemble-pressure-weights",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "ensemble.weights",
+          "value": "{\"geotransolver-domain-s10\": 0.111111111111, \"geotransolver-domain-s11\": 0.111111111111, \"geotransolver-domain-s12\": 0.111111111111, \"geotransolver-domain-l16-w512-s20\": 0.111111111111, \"geotransolver-domain-l16-w512-s21\": 0.111111111111, \"geotransolver-domain-l16-w512-s22\": 0.111111111111, \"geotransolver-domain-direct-s10\": 0.111111111111, \"geotransolver-domain-direct-s11\": 0.111111111111, \"geotransolver-domain-l16-w512-direct-s20\": 0.111111111111}",
+          "description": "Weight of each member in the pressure mean (and, within its velocity group, in the velocity mean), normalized to sum 1."
+        },
+        {
+          "id": "ensemble-combination",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "ensemble.combination",
+          "value": "wall_distance_blend",
+          "description": "Velocity (1 - w) U_near + w U_far with w = d / (d + far_delta), d the release's wall distance of the node, U_near and U_far the weighted means of the near-wall and far-field groups; pressure the weighted mean of every member. Float64, after each member's complete-split inference."
+        },
+        {
+          "id": "ensemble-far-delta",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "ensemble.far_delta",
+          "value": "0.001 m",
+          "description": "Blend length of the wall-distance blend."
+        },
+        {
+          "id": "ensemble-far-members",
+          "component_ids": [
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "ensemble.far_members",
+          "value": "[\"geotransolver-domain-direct-s10\", \"geotransolver-domain-direct-s11\", \"geotransolver-domain-l16-w512-direct-s20\"]",
+          "description": "Members of the far-field velocity group; the others form the near-wall group."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "geotransolver-x-y",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of every native internal node (the query points)."
+        },
+        {
+          "id": "geotransolver-wall-distance-d",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "wall distance d",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "The release's geometric wall distance of the node (-implicit_distance, clipped at 0); also used in the output map U = |U_inf| s(d) V."
+        },
+        {
+          "id": "geotransolver-log-wall-distance",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "log wall distance",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "(log10(d + 1e-6) + 3) / 3."
+        },
+        {
+          "id": "geotransolver-nearest-wall-direction",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "nearest-wall direction",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Unit vector from the nearest airfoil point to the node (the published airfoil normal on the wall)."
+        },
+        {
+          "id": "geotransolver-cos-aoa-sin-aoa",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "cos aoa, sin aoa",
+          "domain": "global",
+          "component_count": 2,
+          "description": "Angle of attack from the case name."
+        },
+        {
+          "id": "geotransolver-u-inf",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "|U_inf|",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Inlet speed from the case name, standardized with the training cases' mean and std."
+        },
+        {
+          "id": "geotransolver-airfoil-points",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "airfoil points",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "Coordinates of the native airfoil points, GeoTransolver's geometry input (cross-attended by every block)."
+        },
+        {
+          "id": "geotransolver-panel-method-velocity",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "panel-method velocity",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Inviscid panel-method velocity at the node, relative to |U_inf| (within one panel length of the wall the surface tangential velocity, blended into the field value over the next two), computed by our own solver (a 2-D source-and-vortex panel method with the Kutta condition at the trailing edge) from the case's airfoil shape and angle of attack alone, in training and at inference. The panel-method solution is computed for each case inside the measured inference time."
+        },
+        {
+          "id": "geotransolver-panel-method-pressure-coefficient",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "panel-method pressure coefficient",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Inviscid panel-method pressure coefficient at the node, clipped at -8."
+        },
+        {
+          "id": "geotransolver-panel-method-lift-coefficient",
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "name": "panel-method lift coefficient",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Inviscid panel-method lift coefficient of the case's airfoil at its angle of attack."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Combined from the 9 members' predictions at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Combined from the 9 members' predictions at every native node (ensemble.combination)."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "geotransolver-domain-s10",
+            "geotransolver-domain-s11",
+            "geotransolver-domain-s12",
+            "geotransolver-domain-l16-w512-s20",
+            "geotransolver-domain-l16-w512-s21",
+            "geotransolver-domain-l16-w512-s22",
+            "geotransolver-domain-direct-s10",
+            "geotransolver-domain-direct-s11",
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Inlet speed and the targets (V or U/|U_inf|, and Cp) standardized with means and standard deviations fitted on the split's training cases only.",
+      "preprocessing": "2-D restriction of the release's meshes; per-node geometric features (wall distance, nearest-wall direction) and the inviscid panel-method solution from the meshes and the case name. The panel-method solution is computed for each case inside the measured inference time.",
+      "sampling": "Every native node of every training case each step; inference on every native node."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-geotransolver-domain-s10",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-s10"
+          ],
+          "description": "From scratch (random initialization, seed 10) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            10
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB200",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 13.568,
+            "aggregate_device_hours": 54.271,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-s11",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-s11"
+          ],
+          "description": "From scratch (random initialization, seed 11) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            11
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs, then one node of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 13.613,
+            "aggregate_device_hours": 54.451,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-s12",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-s12"
+          ],
+          "description": "From scratch (random initialization, seed 12) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            12
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB200",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 13.643,
+            "aggregate_device_hours": 54.57,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-l16-w512-s20",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-l16-w512-s20"
+          ],
+          "description": "From scratch (random initialization, seed 20) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB200",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 22.043,
+            "aggregate_device_hours": 88.17,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-l16-w512-s21",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-l16-w512-s21"
+          ],
+          "description": "From scratch (random initialization, seed 21) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            21
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs, then one node of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 21.939,
+            "aggregate_device_hours": 87.755,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-l16-w512-s22",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-l16-w512-s22"
+          ],
+          "description": "From scratch (random initialization, seed 22) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, wall-scaled velocity target, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            22
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs, then one node of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 22.037,
+            "aggregate_device_hours": 88.145,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-direct-s10",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-direct-s10"
+          ],
+          "description": "From scratch (random initialization, seed 10) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, velocity predicted directly, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            10
+          ],
+          "compute": {
+            "hardware": "One node of 4 NVIDIA GB300 GPUs, then one node of 4 NVIDIA GB200 GPUs",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 13.937,
+            "aggregate_device_hours": 55.747,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300 and GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-direct-s11",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-direct-s11"
+          ],
+          "description": "From scratch (random initialization, seed 11) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, velocity predicted directly, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            11
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB200",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 13.975,
+            "aggregate_device_hours": 55.897,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "train-geotransolver-domain-l16-w512-direct-s20",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geotransolver-domain-l16-w512-direct-s20"
+          ],
+          "description": "From scratch (random initialization, seed 20) on the split's 200 training cases (the whole official scarce train list; the 80 validation cases are outside it), every native node of every case each step; statistics fitted on those training cases only. A training script for AirfRANS (4 GPUs): base inputs and the panel-method solution, velocity predicted directly, airfoil-node pressure weight 1.0, learning rate 0.001, weight decay 0.0001, linear warm-up over the first 0.02 of the steps, gradient norm clipped at 1.0, bf16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardized targets, (2 L_V + L_p)/3: L_V over the velocity target's two components on every node off the airfoil (on it the velocity is fixed by the target), L_p the Cp error on every node plus 1 x the mean Cp error over the airfoil nodes.",
+              "weighting": "Every node of a case weighted equally; cases equally."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW (weight decay 0.0001), gradient norm clipped at 1",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up over the first 0.02 of the steps, then cosine decay to 0 at the last step, stepped per optimizer step."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "cases (one whole case per GPU, 4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 2500.0,
+              "optimizer_steps": 125000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20
+          ],
+          "compute": {
+            "hardware": "1 node x 4 NVIDIA GB200",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 22.172,
+            "aggregate_device_hours": 88.687,
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "geotransolver-domain-s10-weights",
+        "component_ids": [
+          "geotransolver-domain-s10"
+        ],
+        "sha256": "5e94041e6d6ce4f276f4c43f2768b144bd3faae5644bd826f75d80020095c9ea",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-s10-config",
+        "component_ids": [
+          "geotransolver-domain-s10"
+        ],
+        "sha256": "79d60dd2c6fc028432621ec2d7d377a96f32e18730a08af460bb9c44c3f4d19b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-norm-stats",
+        "component_ids": [
+          "geotransolver-domain-s10",
+          "geotransolver-domain-s11",
+          "geotransolver-domain-s12",
+          "geotransolver-domain-l16-w512-s20",
+          "geotransolver-domain-l16-w512-s21",
+          "geotransolver-domain-l16-w512-s22"
+        ],
+        "sha256": "f83fac80992a834debd15e07d2b0795455193b6a14a53d22ff8e5b0d1b89a3c4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics, read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-s11-weights",
+        "component_ids": [
+          "geotransolver-domain-s11"
+        ],
+        "sha256": "0e3adb85f72b207282eeda00dc114c1d72747b2e14c4f76afa369e994af97391",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-s11-config",
+        "component_ids": [
+          "geotransolver-domain-s11"
+        ],
+        "sha256": "d53863b5592f73feabcbb208ef193bed8089a8c7db48d72e07bd04399721b04c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-s12-weights",
+        "component_ids": [
+          "geotransolver-domain-s12"
+        ],
+        "sha256": "9a482bf4baa8b3dc60afecba84e58fbce2ce9d8f35862350fa24cf9bc88a9753",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-s12-config",
+        "component_ids": [
+          "geotransolver-domain-s12"
+        ],
+        "sha256": "65be7b14e3e459cc0df8b3bc884be7ab9d5db0fd580a930fe80a28f3fd7f4385",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-s20-weights",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-s20"
+        ],
+        "sha256": "0d2fa701b6b521bd40b6ba288f84bf63b9aef507e28bddb3f279c7ff424d9e40",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-s20-config",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-s20"
+        ],
+        "sha256": "bc33a5096e0b80549a1ad197845df3d6e1727f366a50ced3708092a64318af02",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-s21-weights",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-s21"
+        ],
+        "sha256": "e16a45b9ee94d45f1550c3235f766f4133bb1a09c95ff1cab37a0b4d0be45389",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-s21-config",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-s21"
+        ],
+        "sha256": "f8ff3fb3d6215430979ecd09a5d3e14468c77f3d6586aa6b5e153780588de85d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-s22-weights",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-s22"
+        ],
+        "sha256": "f834f65bc2520ce3be59c3a2c824e47fcbcd6b3b2d47c422fc1d9462330c26eb",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-s22-config",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-s22"
+        ],
+        "sha256": "4a27843f712d8e8ead6f8df2f5c3e0f4ff7c77e1f3b198b21d9eebd1e55fc3e2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-direct-s10-weights",
+        "component_ids": [
+          "geotransolver-domain-direct-s10"
+        ],
+        "sha256": "874cacb3cffe9ba76ef1382190b238a141ca4667494be3a77b4827d3e6d005c2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-direct-s10-config",
+        "component_ids": [
+          "geotransolver-domain-direct-s10"
+        ],
+        "sha256": "0957d183146ec742de7b2797c6d56108bd5bee6b9a20ffb7e55012c821846fb5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-direct-norm-stats",
+        "component_ids": [
+          "geotransolver-domain-direct-s10",
+          "geotransolver-domain-direct-s11",
+          "geotransolver-domain-l16-w512-direct-s20"
+        ],
+        "sha256": "8a7e773e731eeb07b73927a7d6fc40313365c70364695e08f56be247a4eaf09a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics, read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-direct-s11-weights",
+        "component_ids": [
+          "geotransolver-domain-direct-s11"
+        ],
+        "sha256": "fd551ba712b1a9a91b066176ed2f1fb6d2b95d4334239c7919dd043618d8e8b8",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-direct-s11-config",
+        "component_ids": [
+          "geotransolver-domain-direct-s11"
+        ],
+        "sha256": "2352bec9b7a03640a16c3dec423f37519557e5f6379368e14eea4f111a26b792",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-direct-s20-weights",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-direct-s20"
+        ],
+        "sha256": "c2aee71e4f83f925743929197540739aa674f66948e63292a3a5395d2c13a66a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 2500), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      },
+      {
+        "id": "geotransolver-domain-l16-w512-direct-s20-config",
+        "component_ids": [
+          "geotransolver-domain-l16-w512-direct-s20"
+        ],
+        "sha256": "26899b860efb690c1df1758d2931a0a763958fe5e33877660c20856b4ec734b7",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's run-configuration file, loaded by the inference program.",
+        "role": "Run configuration (model, features, target) read by the inference program.",
+        "selection_rule": "Last checkpoint of the fixed schedule (epoch 2500). Recipe, inputs, schedule shape, the member set and the wall-distance blend were chosen on the 80 validation cases (cases of the official full training list that are not in this leaderboard's training list); the training length is this leaderboard's common step count (125,000 optimizer steps)."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 node x 4 NVIDIA GB300; each member's inference used one GPU, the other three idle (counted); averaging on a CPU node",
+      "max_concurrent_device_count": 4,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 1542.4818273984129,
+      "aggregate_device_time_seconds": 6147.59032954881,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Each member's inference program ran the split's cases one after another in one process on one device, after one untimed warm-up case. Per case the timer starts with the case's meshes in host memory and stops when the complete native-order velocity and pressure are back in host memory with the device synchronized: input building (the panel-method solution included), transfers, every forward pass and decoding are inside, file reads and writes outside. A member's wall time is the sum of its cases' intervals; its device time counts every device its job held, idle ones included. The 9 member campaigns count as run one after another; the campaign adds the averaging's wall time (on the host, file reads and writes included) and the devices it held.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "machine_recorded",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "case (every native node in one forward pass)",
+        "warmup_cases": 1,
+        "software": "PhysicsNeMo models trained with a training script for AirfRANS. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.13.16, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.3.0a0, NumPy 2.4.6, PyVista 0.49.2; member averaging: Python 3.12.13, NumPy 2.5.2.",
+        "notes": "9 GeoTransolver members: every native node of a case in one forward pass, the point set the model trained on, so there is no chunking. Every member predicts every native node; the ensemble entry combines them per node afterwards (ensemble.combination)."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 1542.4818273984129,
+          "aggregate_device_time_seconds": 6147.59032954881
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2512.20399",
+  "submitted_at": "2026-11-30",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/physicsnemo-geotransolver-potential-flow-hybrid-airfrans-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "8b2d6f61b920a6363ab121a5c4fe16178e095a238de5ab4bb8dfcadb97d8f5eb"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "18f677fd067b84e3a0c660989ae5117a652632a36f3963df0596d8b8b8e3b819"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "5d612ba5ee8124e51bc4c00ecb9cf0a1f43d0b51e510f60ef01e06bd60ed2caf",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.5415499986661189,
+    "flow_domain_velocity_physical_rel_l2": 0.1964022864979519,
+    "flow_domain_velocity_rel_l1": 0.43230061196580927,
+    "flow_domain_pressure_rel_l2": 0.9222360402838025,
+    "flow_domain_pressure_physical_rel_l2": 2.815138934372647,
+    "flow_domain_pressure_rel_l1": 0.9324104694416474,
+    "surface_pressure_rel_l2": 0.7837777945943849,
+    "surface_pressure_equal_entity_rel_l2": 0.8456168087534423,
+    "surface_pressure_rel_l1": 0.7901970382225647,
+    "surface_wall_shear_rel_l2": 1.9541837004672526,
+    "surface_wall_shear_equal_entity_rel_l2": 2.694899792810212,
+    "surface_wall_shear_rel_l1": 1.6683112263454734,
+    "cd_r2": 0.9666545967177476,
+    "cl_r2": 0.9997783426757514,
+    "c_drag_mae": 0.00045270323681015384,
+    "c_lift_mae": 0.0038028308203326743,
+    "velocity_profile_r2": 0.9986840658138948,
+    "overall_score": 96.41207285285456,
+    "field_score": 93.89473765996695,
+    "force_score": 97.9904095100949,
+    "diagnostic_score": 99.86840658138948
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields.",
+  "approval": {
+    "status": "approved",
+    "approved_by": "Emanuele Tamburini",
+    "approved_at": "2026-12-05",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/313",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "37d83be4226c5f0b2e5c72f0a7bae8a9a57112c033b9d63a2a874261a0ad48a9"
+    }
+  }
+}
