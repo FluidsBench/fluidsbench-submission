@@ -1,0 +1,260 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "Unmodified AirfRANS airfoil curve coordinates",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 862,
+            "median": 1015.0,
+            "maximum": 1151
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "surface_supervision": {
+      "used": false
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "Coordinates and signed distance at sampled train nodes",
+      "entity_counts": [
+        {
+          "entity": "flow_domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 4049,
+            "median": 4073.0,
+            "maximum": 4083
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "Union of uniform native points and a uniform wall-band subset.",
+        "seed": 73411
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "Velocity and pressure at sampled train nodes",
+      "entity_counts": [
+        {
+          "entity": "flow_domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 4049,
+            "median": 4073.0,
+            "maximum": 4083
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "Union of uniform native points and a uniform wall-band subset.",
+        "seed": 73411
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "used": true,
+      "representation": "Airfoil curve points used to summarize chord geometry",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 858,
+            "median": 1015.0,
+            "maximum": 1165
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "case_record_id": "airfoil-coordinates"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "Coordinates and signed distance of all native flow points",
+      "entity_counts": [
+        {
+          "entity": "flow_domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158012,
+            "median": 180346.5,
+            "maximum": 202823
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "case_record_id": "flow-coordinates"
+    },
+    "direct_outputs": [
+      {
+        "id": "predicted-flow",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "Velocity and kinematic pressure at native volume points. Each network call queries up to 32768 points, with a shorter final call per case.",
+          "entity_counts": [
+            {
+              "entity": "flow_domain_points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 158012,
+                "median": 180346.5,
+                "maximum": 202823
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 187,
+          "median": 32768,
+          "maximum": 32768
+        }
+      },
+      {
+        "id": "integrated-forces",
+        "domain": "scalar_case",
+        "representation": {
+          "used": true,
+          "representation": "Native coefficients integrated by the official evaluator",
+          "entity_counts": [
+            {
+              "entity": "force_coefficients",
+              "count": {
+                "kind": "fixed",
+                "value": 1
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 1
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "two-dimensional-domain-native",
+        "source_output_id": "predicted-flow",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Official AirfRANS participant evaluator on native support.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-curve-native",
+        "source_output_id": "predicted-flow",
+        "method": {
+          "kind": "nearest"
+        },
+        "implementation": "Official AirfRANS participant evaluator on native support.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-force-coefficients-native",
+        "source_output_id": "integrated-forces",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Official AirfRANS participant evaluator on native support.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "chord-residual-mlp-scarce-v1",
+  "dataset_id": "airfrans",
+  "split_id": "scarce",
+  "scoring_support_release_id": "airfrans-native-support-v1",
+  "scoring_support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "case_count": 200,
+    "sha256": "401b36400f569ee758ea289e64a3c006dd773d7eac4f8ca7267d2d01deb282a5"
+  }
+}
