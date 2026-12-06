@@ -1,0 +1,364 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "px-cqt-nf-ensemble-drivaerml-full-v1",
+  "dataset_id": "drivaerml",
+  "split_id": "full",
+  "scoring_support_release_id": "drivaerml-native-support-v3",
+  "scoring_support_manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "preprocessed DrivAerML face arrays (native boundary-polygon face centres, normals, areas, Gaussian and mean curvature)",
+      "entity_counts": [
+        {
+          "entity": "surface_faces_read_per_step",
+          "count": {
+            "kind": "fixed",
+            "value": 500000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Training reads a seeded 500,000-face slice of each case's native surface (the full native surface has roughly 7.7-7.9 million faces per case); the slice feeds the 32,000-face context set and the 100,000 surface query points drawn per step (CQT members 4 and 5: 32,768 context and 32,768 surface query points)."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": 0,
+        "method": "seeded subsampler: a 500,000-face slice per read, from which the context and query draws are taken"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Context and query points are point sets; no face connectivity is used by the models."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "per-face clipped pressure coefficient and wall-shear-stress coefficient targets on the same face arrays",
+      "entity_counts": [
+        {
+          "entity": "surface_query_points_per_step",
+          "count": {
+            "kind": "fixed",
+            "value": 100000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Supervision acts on the sampled surface query points (100,000 per step; CQT members 4 and 5: 32,768) and on the context faces, not on the complete native surface."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": 0,
+        "method": "drawn from the 500,000-face read slice by the seeded subsampler"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "preprocessed DrivAerML volume point set (native volume-cell centres with signed distance and signed-distance gradient)",
+      "entity_counts": [
+        {
+          "entity": "volume_query_points_per_step",
+          "count": {
+            "kind": "fixed",
+            "value": 100000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Training draws 100,000 volume query points per step (CQT members 4 and 5: 32,768) from each case's native volume point set (roughly 128-164 million cells per case)."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": 0,
+        "method": "seeded random subsample of the case's volume points"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "per-point clipped pressure coefficient and velocity-norm targets on the volume point set",
+      "entity_counts": [
+        {
+          "entity": "volume_query_points_per_step",
+          "count": {
+            "kind": "fixed",
+            "value": 100000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Supervision acts on the sampled volume query points (100,000 per step; CQT members 4 and 5: 32,768), not on the complete native volume."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": 0,
+        "method": "same seeded draw as the volume input"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "case_record_id": "native-surface-face-input",
+      "used": true,
+      "representation": "complete native boundary polygons via the preprocessed face arrays (centres, normals, curvatures), raw native order restored at export",
+      "entity_counts": [
+        {
+          "entity": "native_surface_polygons",
+          "count": {
+            "kind": "per_case",
+            "minimum": 7515248,
+            "median": 8710610.0,
+            "maximum": 10081563
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "native_surface_polygons",
+            "count": {
+              "kind": "per_case",
+              "minimum": 7515248,
+              "median": 8710610.0,
+              "maximum": 10081563
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "native_surface_polygons",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "case_record_id": "native-volume-cell-input",
+      "used": true,
+      "representation": "the case's complete native volume cells via the preprocessed volume point set (cell centres with signed distance and signed-distance gradient)",
+      "entity_counts": [
+        {
+          "entity": "native_volume_cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 127867654,
+            "median": 143765175.5,
+            "maximum": 163659811
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "native_volume_cells",
+            "count": {
+              "kind": "per_case",
+              "minimum": 127867654,
+              "median": 143765175.5,
+              "maximum": 163659811
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "native_volume_cells",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "direct_outputs": [
+      {
+        "id": "native-surface-face-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "direct per-native-polygon queries (pMeanTrim and three-component wallShearStressMeanTrim) in chunks of 300,000 query points per forward pass",
+          "entity_counts": [
+            {
+              "entity": "native_surface_polygons",
+              "count": {
+                "kind": "per_case",
+                "minimum": 7515248,
+                "median": 8710610.0,
+                "maximum": 10081563
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "native_surface_polygons",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 7515248,
+                  "median": 8710610.0,
+                  "maximum": 10081563
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "native_surface_polygons",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 300000
+        }
+      },
+      {
+        "id": "native-volume-cell-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "direct per-native-cell queries (pMeanTrim and three-component UMeanTrim) in chunks of 300,000 query points per forward pass",
+          "entity_counts": [
+            {
+              "entity": "native_volume_cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 127867654,
+                "median": 143765175.5,
+                "maximum": 163659811
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "native_volume_cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 127867654,
+                  "median": 143765175.5,
+                  "maximum": 163659811
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "native_volume_cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 300000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "surface_native_cells",
+        "source_output_id": "native-surface-face-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "the ensemble export writes one averaged prediction per native polygon in zero-based raw cell order (storage permutation un-applied at export)",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "volume_native_cells",
+        "source_output_id": "native-volume-cell-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "the ensemble export writes one averaged prediction per native volume cell in zero-based raw cell order",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "drivaerml-force-coefficients-v1",
+        "source_output_id": "native-surface-face-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "the benchmark evaluator integrates the submitted surface pressure and wall shear per case; no scalar force predictions are submitted",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "f3dda7b5d50e9b3f756fa5bfaf43d9cc00573ca1f417f63c800e9c4ece88f179",
+    "case_count": 50
+  },
+  "notes": "Training operates on the preprocessed DrivAerML face representation with per-step subsampling (a 500,000-face surface read slice feeding the context and query draws, plus a volume query draw); inference queries every native surface polygon and volume cell directly, so the mapped evaluation covers the complete original public supports with identity mappings and no extrapolation. The preprocessed surface storage order is permuted; the export inverts that permutation and writes raw zero-based native cell order. Per-case native counts are the official scoring-support counts."
+}
