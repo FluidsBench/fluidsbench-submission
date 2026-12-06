@@ -460,6 +460,11 @@ class DrivAerMLContractTests(unittest.TestCase):
             [4, 16],
         )
         expected_metrics = {item["id"] for item in self.specification["metrics"]}
+        surface_only_metrics = {
+            metric_id
+            for metric_id in expected_metrics
+            if not metric_id.startswith(("volume_", "drivaerml_volume_", "velocity_profile_"))
+        }
         self.assertEqual(len(expected_metrics), 36)
         self.assertTrue(
             REMOVED_PHYSICAL_VOLUME_METRIC_IDS.isdisjoint(expected_metrics)
@@ -491,7 +496,12 @@ class DrivAerMLContractTests(unittest.TestCase):
             submission = load_json(submission_path)
             with self.subTest(submission_id=submission["submission_id"]):
                 self.assertEqual(submission["dataset_version"], self.specification["dataset_version"])
-                self.assertEqual(set(submission["metric_values"]), expected_metrics)
+                required_metrics = (
+                    surface_only_metrics
+                    if submission.get("prediction_scope") == "surface_only"
+                    else expected_metrics
+                )
+                self.assertEqual(set(submission["metric_values"]), required_metrics)
                 self.assertGreater(submission["metric_values"]["overall_score"], 0.0)
                 self.assertLessEqual(submission["metric_values"]["overall_score"], 100.0)
 
