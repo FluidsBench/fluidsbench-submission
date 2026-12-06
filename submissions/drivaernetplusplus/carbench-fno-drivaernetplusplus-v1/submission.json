@@ -1,0 +1,262 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "carbench-fno-drivaernetplusplus-v1",
+  "result_revision": {
+    "series_id": "carbench-fno-drivaernetplusplus",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial FluidsBench result for the published CarBench checkpoint."
+  },
+  "model": "FNO (CarBench release)",
+  "model_type": "Neural operator",
+  "model_types": [
+    "Neural operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Released CarBench checkpoint (carbench-weights-v1.0, fno.pth) run unchanged; every native surface point of all 1,154 official_test designs is predicted directly. Training compute is from the recorded run. These are the predictions first produced for the CarBench paper; inference was rerun on 2026-12-03 only to measure inference compute, and it reproduced them (see inference_compute).",
+    "architecture": {
+      "description": "Fourier neural operator on a 32^3 grid with 8 retained modes, mapping sampled surface points to per-point pressure.",
+      "total_parameter_count": 2098498,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 2098498,
+      "components": [
+        {
+          "id": "fno",
+          "family": "Fourier neural operator",
+          "role": "Surface-pressure predictor.",
+          "description": "Fourier neural operator on a 32^3 grid with 8 retained modes, mapping sampled surface points to per-point pressure.",
+          "parameter_count": 2098498
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "grid",
+          "name": "grid_size",
+          "value": 32,
+          "description": "Grid resolution per axis.",
+          "component_ids": [
+            "fno"
+          ]
+        },
+        {
+          "id": "modes",
+          "name": "modes",
+          "value": 8,
+          "description": "Retained Fourier modes.",
+          "component_ids": [
+            "fno"
+          ]
+        }
+      ],
+      "input_features": [
+        {
+          "id": "surface-coordinates",
+          "name": "surface_coordinates",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Native surface-point x/y/z in metres, passed to the model without dataset-level normalization; inside the model each pass's points are min-max scaled per axis onto the 32^3 grid.",
+          "component_ids": [
+            "fno"
+          ]
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "fno"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge pressure (m^2/s^2) at every native surface point, denormalized with training-set mean and standard deviation."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Pressure standardized with training-split mean -94.5 and standard deviation 117.25 m^2/s^2; predictions are de-standardized before writing.",
+      "preprocessing": "Native surface read unchanged; no remeshing.",
+      "sampling": "Training: one fixed 10,000-point random subsample of native surface points per design, preprocessed once and cached. Inference: ceil(N/10000) disjoint seeded random 10,000-point passes cover every native point once; the final pass is padded with already-predicted points for context and only new points are kept."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "fno-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "fno"
+          ],
+          "description": "Supervised training on the official DrivAerNet++ training split with model selection on the official validation split.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean-squared error on standardized pressure at the sampled surface points.",
+              "weighting": "Equal weight per sampled point."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.002,
+                "schedule": "Cosine; weight decay 1e-4."
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "designs",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 100,
+              "description": "100 epochs run; the released checkpoint is the lowest validation-loss epoch (100)."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "hardware": "NVIDIA A100-SXM4-80GB",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 0.22,
+            "aggregate_device_hours": 0.88,
+            "measurement_notes": "Recorded run NeuralOperator_results_20250924_103402 (best epoch 100, batch 16): 0.22 h total training wall time. Single run with PyTorch DataParallel (multi_gpu enabled) on a 4 x A100-SXM4-80GB machine; the visible device count was not recorded and is assumed to be all four. Aggregate GPU-hours are estimated because the device count was assumed; any recorded wall time remains submitter-reported.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-80GB"
+            },
+            "devices_per_job": null
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "carbench-fno",
+        "component_ids": [
+          "fno"
+        ],
+        "sha256": "69573ec2b41ef111d2fa8d86517b993dcea329440587764fd9a6757357a1a55c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of fno.pth from the CarBench v1.0 weights release, loaded unchanged.",
+        "role": "Exact loaded checkpoint for every prediction.",
+        "selection_rule": "Lowest official-validation loss, selected before any test-case inference."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 x NVIDIA A100-SXM4-80GB shared with other training jobs",
+      "max_concurrent_device_count": 1,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 239.7,
+      "aggregate_device_time_seconds": 239.7,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "One complete campaign over all 1,154 official_test designs, run sequentially on one A100 that was simultaneously used by unrelated training jobs and by two other timing processes on sibling GPUs, so throughput is a conservative, contended measurement. Timed: surface extraction and normals, every 10,000-point patch pass, inverse normalisation, mapping to native points and transfer to host, with a CUDA synchronise per design. Untimed: checkpoint load, reading VTK inputs into host memory, one warm-up validation design, output writing and scoring. Re-run predictions matched the submitted ones (max abs diff 0 Pa, 1154/1154 bit-identical). Per-design median 0.197 s, max 0.407 s.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "A100-SXM4-80GB"
+      },
+      "devices_per_job": 1,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "machine_recorded",
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "10,000-point patch (one forward pass)",
+        "warmup_cases": 1,
+        "software": "Python 3.10.20, PyTorch 2.4.0+cu121, CUDA 12.1, cuDNN 90100, PyVista 0.48.4, NumPy 1.26.4",
+        "notes": "FP32 weights and activations; PyTorch defaults (TF32 off for matmul, allowed for cuDNN convolutions). Inputs reside in host memory before the timer starts; no model-specific preprocessing is cached between designs. Peak device memory is torch.cuda.max_memory_allocated over the timed campaign. Each design needs ceil(N/10,000) sequential patch passes (37-55 for official_test); campaign case_count is still 1,154 designs."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 239.7,
+          "aggregate_device_time_seconds": 239.7
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": 1.6,
+      "peak_device_memory_bytes": 35524608
+    }
+  },
+  "submitter_name": "Mohamed Elrefaie",
+  "institution": "MIT",
+  "paper_url": "https://www.nature.com/articles/s44172-026-00805-2",
+  "submitted_at": "2026-12-03",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "CarBench reference result (Elrefaie, Shu, Klenk and Ahmed, Communications Engineering, 2026), submitted by the DrivAerNet++ dataset authors from genuine inference of the published checkpoint.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 2.098498,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry carbench-fno-drivaernetplusplus-v1 --output work/carbench-fno-drivaernetplusplus-v1 --support-root support/drivaernetplusplus --resume --workers 48 && python scripts/drivaernetplusplus.py package --evaluation-root work/carbench-fno-drivaernetplusplus-v1/evaluation --config carbench-fno-drivaernetplusplus-v1/package-config.json --discretization-cases carbench-fno-drivaernetplusplus-v1/discretization-cases.jsonl --checkpoint carbench-fno=CarBench/checkpoints/fno.pth --output submissions/drivaernetplusplus/carbench-fno-drivaernetplusplus-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "4b8badc8fdbb94ed7f24fae241fef01f2f7e8b5328f0d768642ba739ee752380"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "a2fbea2006dce169012fdc5302eb0bb2f23a0780e7917d766299f73fdd46f639"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "48925206c76d033e657da4814434fc28c353456649357cc3b97bff74048efb12",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 70.04303459216835,
+    "surface_pressure_rel_l2": 29.95696540783165,
+    "surface_pressure_equal_entity_rel_l2": 30.359872393816865,
+    "surface_pressure_rel_l1": 20.8357413128256,
+    "surface_pressure_r2": 0.8469135255811314
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "approval": {
+    "status": "approved",
+    "approved_by": "Emanuele Tamburini",
+    "approved_at": "2026-12-06",
+    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/320",
+    "validation": {
+      "evidence_file": "maintainer-validation.json",
+      "evidence_sha256": "0486dcb69dc86e7fab85fd7eb4b227275d14b6c2d31b161859ec4d5e3c917596"
+    }
+  }
+}
