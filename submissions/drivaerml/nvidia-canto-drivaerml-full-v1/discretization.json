@@ -1,0 +1,316 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "nvidia-canto-drivaerml-full-v1",
+  "dataset_id": "drivaerml",
+  "split_id": "full",
+  "scoring_support_release_id": "drivaerml-native-support-v3",
+  "scoring_support_manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "CAD B-rep (NURBS faces, edges, loops), every face cut into 2 x 2 trimmed sub-surfaces, one surface anchor each",
+      "entity_counts": [
+        {
+          "entity": "brep_faces",
+          "count": {
+            "kind": "fixed",
+            "value": 8516
+          }
+        },
+        {
+          "entity": "brep_subsurfaces",
+          "count": {
+            "kind": "per_case",
+            "minimum": 33944,
+            "median": 33957.0,
+            "maximum": 33978
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "75% of the sub-surface anchors dropped at random at every optimizer step",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "The B-rep topology (face, edge and loop adjacency) is that of the STEP CAD file."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native boundary cells (vtkCellCenters of the boundary_N.vtp polygons) with their pMeanTrim and wallShearStressMeanTrim",
+      "entity_counts": [
+        {
+          "entity": "native_boundary_cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random contiguous window of 16,384 rows of the car's once-shuffled table of all its cells, redrawn every step",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "volume anchors: native volume cells (means of the cell vertices)",
+      "entity_counts": [
+        {
+          "entity": "volume_anchors",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random contiguous window of 16,384 rows of the car's once-shuffled table of all its cells, redrawn every step",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native volume cells (means of the cell vertices) with their CptMeanTrim and UMeanTrim",
+      "entity_counts": [
+        {
+          "entity": "native_volume_cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random contiguous window of 16,384 rows of the car's once-shuffled table of all its cells, redrawn every step, independent of the anchors",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "The geometry enters as the CAD B-rep; the query points are the native cells, and the 16,384 volume anchors are native volume cells.",
+    "surface_input": {
+      "used": true,
+      "case_record_id": "cad-brep-and-native-surface-queries",
+      "representation": "CAD B-rep (NURBS faces, edges, loops; 2 x 2 trimmed sub-surfaces per face, one anchor each) and every native boundary cell as a query",
+      "entity_counts": [
+        {
+          "entity": "brep_faces",
+          "count": {
+            "kind": "fixed",
+            "value": 8516
+          }
+        },
+        {
+          "entity": "brep_subsurfaces",
+          "count": {
+            "kind": "per_case",
+            "minimum": 33944,
+            "median": 33957.0,
+            "maximum": 33978
+          }
+        },
+        {
+          "entity": "native_boundary_cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 7515248,
+            "median": 8710610.0,
+            "maximum": 10081563
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "All sub-surfaces are anchors at inference (no anchor dropout)."
+    },
+    "volume_input": {
+      "used": true,
+      "case_record_id": "native-volume-queries-and-anchors",
+      "representation": "every native volume cell as a query point (mean of its vertices), 16,384 of them also as volume anchors",
+      "entity_counts": [
+        {
+          "entity": "native_volume_cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 127867654,
+            "median": 143765175.5,
+            "maximum": 163659811
+          }
+        },
+        {
+          "entity": "volume_anchors",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "16,384 anchors drawn uniformly without replacement from the native volume cells of each car (torch.randperm after torch.manual_seed(0))",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "direct_outputs": [
+      {
+        "id": "native-surface-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "pMeanTrim and wallShearStressMeanTrim at every native boundary cell",
+          "entity_counts": [
+            {
+              "entity": "native_boundary_cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 7515248,
+                "median": 8710610.0,
+                "maximum": 10081563
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 500000
+        }
+      },
+      {
+        "id": "native-volume-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "CptMeanTrim and UMeanTrim at every native volume cell; pMeanTrim derived from them",
+          "entity_counts": [
+            {
+              "entity": "native_volume_cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 127867654,
+                "median": 143765175.5,
+                "maximum": 163659811
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 500000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "surface_native_cells",
+        "source_output_id": "native-surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "aie-cfd scripts/fluidsbench_drivaerml.py (queries are the native cells, in raw VTK cell order)",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "volume_native_cells",
+        "source_output_id": "native-volume-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "aie-cfd scripts/fluidsbench_drivaerml.py (queries are the native cells, in raw VTK cell order)",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "drivaerml-force-coefficients-v1",
+        "source_output_id": "native-surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "FluidsBench reference evaluator: integration of the predicted native surface fields",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "65bf7082b0b3906937337df5339f1d711825601e18f920bea9a5418bdf1d6ba0",
+    "case_count": 50
+  },
+  "notes": "CANTO queries the native cells directly: the last of the at most 500,000 surface and 500,000 volume queries of each forward pass may be fewer."
+}
