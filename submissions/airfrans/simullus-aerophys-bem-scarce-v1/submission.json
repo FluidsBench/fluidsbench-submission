@@ -1,0 +1,917 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "simullus-aerophys-bem-scarce-v1",
+  "result_revision": {
+    "series_id": "simullus-aerophys-bem-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial Simullus-AeroPhys BEM (SE(2)-equivariant Boundary-Element Green's-Function Operator) series submission."
+  },
+  "model": "Simullus-AeroPhys BEM (5x SE(2)-BEM + 4x FiLMv2 + 3x TransolverV2 + ARD-GP)",
+  "model_type": "Physics-guided",
+  "model_types": [
+    "Transformer neural operator",
+    "Coordinate network",
+    "Physics-guided",
+    "Deep ensemble"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 45.378979,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Simullus-AeroPhys BEM (v2) trained strictly from scratch on official_scarce_train; recipe frozen on zero-leakage internal CV prior to test evaluation.",
+    "architecture": {
+      "description": "12-member tri-family heterogeneous SE(2)-equivariant physics-guided neural operator ensemble trained strictly from scratch in FP32/TF32 with Muon+AdamW: (1) 5x SimullusAeroBEM (boundary-element Green's-function + Oseen viscous wake integral operator over 128 exact-length airfoil panels with 3 boundary-to-boundary communication hyperlayers), (2) 4x SimullusAeroFiLMv2 (2 boundary communication hyperlayers + local FiLM residual MLP), and (3) 3x SimullusAeroTransolverV2 (2 boundary communication hyperlayers + 32-slice global physics attention). All members share strictly smooth, coordinate-free, angle-free wind-frame inputs (19 query features, 11 panel features, 3 universal scalars [log10(Re), Cl_pot, log1p(-Cp_min)]), rational near-wall scaling s(d)=d/(d+1e-4) residual on Hess-Smith potential flow, Bernoulli total-pressure conservation loss (with Cpt>1.02 singularity masking), exact VTK WSS/Sp/Force Smooth-RelL2 loss, exact y-mirror TTA, CV-optimal field-specific family weighting (U: 0.45 BEM / 0.25 FiLMv2 / 0.30 TransolverV2; P: 0.25 BEM / 0.35 FiLMv2 / 0.40 TransolverV2), and Clean-17-orig ARD-GP 2x2 dual-length drag projection (blend=0.80, preserving Cl identically).",
+      "total_parameter_count": 45378979,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 45378979,
+      "components": [
+        {
+          "id": "bem-w320-s0",
+          "family": "SimullusAeroBEM",
+          "role": "Ensemble member bem-w320-s0 (arch=bem, d0=1e-04, weight_u=0.09, weight_p=0.05)",
+          "description": "SimullusAeroBEM (seed=0, steps=25000, width=320, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 2764744
+        },
+        {
+          "id": "bem-w320-s1",
+          "family": "SimullusAeroBEM",
+          "role": "Ensemble member bem-w320-s1 (arch=bem, d0=1e-04, weight_u=0.09, weight_p=0.05)",
+          "description": "SimullusAeroBEM (seed=1, steps=25000, width=320, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 2764744
+        },
+        {
+          "id": "bem-w320-s2",
+          "family": "SimullusAeroBEM",
+          "role": "Ensemble member bem-w320-s2 (arch=bem, d0=1e-04, weight_u=0.09, weight_p=0.05)",
+          "description": "SimullusAeroBEM (seed=2, steps=25000, width=320, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 2764744
+        },
+        {
+          "id": "bem-w384-s3",
+          "family": "SimullusAeroBEM",
+          "role": "Ensemble member bem-w384-s3 (arch=bem, d0=1e-04, weight_u=0.09, weight_p=0.05)",
+          "description": "SimullusAeroBEM (seed=3, steps=25000, width=384, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 3643288
+        },
+        {
+          "id": "bem-w384-s4",
+          "family": "SimullusAeroBEM",
+          "role": "Ensemble member bem-w384-s4 (arch=bem, d0=1e-04, weight_u=0.09, weight_p=0.05)",
+          "description": "SimullusAeroBEM (seed=4, steps=25000, width=384, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 3643288
+        },
+        {
+          "id": "film2-w384-s10",
+          "family": "SimullusAeroFiLMv2",
+          "role": "Ensemble member film2-w384-s10 (arch=film2, d0=1e-04, weight_u=0.0625, weight_p=0.0875)",
+          "description": "SimullusAeroFiLMv2 (seed=10, steps=30000, width=384, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 3299812
+        },
+        {
+          "id": "film2-w384-s11",
+          "family": "SimullusAeroFiLMv2",
+          "role": "Ensemble member film2-w384-s11 (arch=film2, d0=1e-04, weight_u=0.0625, weight_p=0.0875)",
+          "description": "SimullusAeroFiLMv2 (seed=11, steps=30000, width=384, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 3299812
+        },
+        {
+          "id": "film2-w448-s12",
+          "family": "SimullusAeroFiLMv2",
+          "role": "Ensemble member film2-w448-s12 (arch=film2, d0=1e-04, weight_u=0.0625, weight_p=0.0875)",
+          "description": "SimullusAeroFiLMv2 (seed=12, steps=30000, width=448, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 4231124
+        },
+        {
+          "id": "film2-w448-s13",
+          "family": "SimullusAeroFiLMv2",
+          "role": "Ensemble member film2-w448-s13 (arch=film2, d0=1e-04, weight_u=0.0625, weight_p=0.0875)",
+          "description": "SimullusAeroFiLMv2 (seed=13, steps=30000, width=448, depth=6, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 4231124
+        },
+        {
+          "id": "tr2-w256-s20",
+          "family": "SimullusAeroTransolverV2",
+          "role": "Ensemble member tr2-w256-s20 (arch=tr2, d0=1e-04, weight_u=0.1, weight_p=0.1333333)",
+          "description": "SimullusAeroTransolverV2 (seed=20, steps=20000, width=256, depth=8, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 4912020
+        },
+        {
+          "id": "tr2-w256-s21",
+          "family": "SimullusAeroTransolverV2",
+          "role": "Ensemble member tr2-w256-s21 (arch=tr2, d0=1e-04, weight_u=0.1, weight_p=0.1333333)",
+          "description": "SimullusAeroTransolverV2 (seed=21, steps=20000, width=256, depth=8, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 4912020
+        },
+        {
+          "id": "tr2-w256-s22",
+          "family": "SimullusAeroTransolverV2",
+          "role": "Ensemble member tr2-w256-s22 (arch=tr2, d0=1e-04, weight_u=0.1, weight_p=0.1333333)",
+          "description": "SimullusAeroTransolverV2 (seed=22, steps=20000, width=256, depth=8, d0=1e-04) trained from scratch in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, and exact VTK WSS/Sp/Force Smooth-RelL2 loss.",
+          "parameter_count": 4912020
+        },
+        {
+          "id": "cd-gp",
+          "family": "ARD Gaussian Process",
+          "role": "Minimum dual-length-weighted 2x2 wall-pressure drag projection (mode=clean17_orig, blend=0.80, Cl preserved identically).",
+          "description": "Exact marginal-likelihood ARD-RBF+Linear GP on log(Cd) fitted strictly on official scarce train split.",
+          "parameter_count": 239
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "rational-wall-scaling",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "name": "Rational no-slip wall scaling",
+          "value": "s(d) = d / (d + d0), d0 = 1e-04 m",
+          "description": "Smooth rational wall-distance scaling enforcing exact zero wall velocity while keeping first-layer off-wall velocity gradient well-conditioned."
+        },
+        {
+          "id": "muon-optimizer",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "name": "Muon + decoupled AdamW optimizer",
+          "value": "Muon (2D matrices, lr=3.5e-3, wd=5e-4) + AdamW (1D/head/norm, lr=1.0e-3)",
+          "description": "5-step Newton-Schulz orthogonalized momentum on hidden 2D matrices paired with decoupled AdamW on biases, norms, and output heads."
+        },
+        {
+          "id": "bernoulli-conservation",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "name": "Bernoulli total-pressure conservation & singularity mask",
+          "value": "Huber(Cp_pred + |U_pred/U_inf|^2, Cpt_true), w=0.25; Cpt>1.02 masked",
+          "description": "Couples predicted velocity and static pressure via physical Bernoulli total-pressure conservation while masking non-physical OpenFOAM Cpt>1.02 nodes."
+        },
+        {
+          "id": "field-split-mirror-tta",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "name": "Field-specific tri-family ensemble blend & exact Mirror-TTA",
+          "value": "Exact y-mirror TTA + CV-frozen field-specific (w_u, w_p) float64 ensemble weights",
+          "description": "Averages original and y-reflected predictions per member and combines BEM, FiLMv2, and TransolverV2 with CV-optimal velocity and pressure weights."
+        },
+        {
+          "id": "cd-projection-blend",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "name": "Wall-pressure Cd projection blend",
+          "value": 0.8,
+          "description": "Minimum dual-length-weighted 2x2 wall-pressure drag shift toward clean17_orig ARD-GP Cd target preserving Cl identically."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "se2-query-physics",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "name": "SE(2)-invariant wind-frame query physics (19 dims, ZERO raw coords/alpha)",
+          "domain": "domain",
+          "component_count": 19,
+          "description": "Wall distance d, multi-scale log(d), rational wall scale s(d)=d/(d+d0), local Re_d, wind-frame wall normal, Hess-Smith potential flow (u_pot_w, Cp_pot), and nearest-panel wall-foot geometry/potential descriptors."
+        },
+        {
+          "id": "boundary-panels-128",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "name": "128 exact-length canonical airfoil boundary panels",
+          "domain": "curve",
+          "component_count": 11,
+          "description": "Cosine-clustered boundary panels with exact physical quadrature lengths, wind-frame normals/tangents, Hess-Smith potential flow, streamwise dUe/ds, and curvature for boundary-to-boundary and boundary-to-interior Green's-function + Oseen wake integration."
+        },
+        {
+          "id": "universal-operating-scalars",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "name": "3 universal operating scalars",
+          "domain": "case",
+          "component_count": 3,
+          "description": "Only [log10(Re), Cl_pot, log1p(max(0, -Cp_min))] \u2014 zero NACA/case-ID memorization fingerprints."
+        },
+        {
+          "id": "clean17-cd-gp",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "name": "Clean-17 aerodynamic & geometry descriptors for ARD-GP",
+          "domain": "case",
+          "component_count": 17,
+          "description": "Smooth geometry & Hess-Smith potential descriptors strictly for log(Cd) universal kriging."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) at every native 2D flow-domain node with exact rational no-slip s(d)=d/(d+d0) (0 on wall), weighted float64 ensemble of SE(2)-equivariant SimullusAeroBEM and upgraded L1 backbones with exact y-mirror TTA."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22",
+            "cd-gp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Kinematic pressure at every native 2D flow-domain node: float64 ensemble residual Cp on Hess-Smith potential flow with exact y-mirror TTA, followed on wall nodes only by minimum dual-length-weighted 2x2 drag projection (clean17_orig, blend=0.80) preserving Cl identically."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22",
+            "cd-gp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure selected from the domain pressure prediction at the native surface points by the evaluator reference rule."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Dimensionless rational-wall-scaled wind-frame residual targets dV=(U_w/U_inf)/s(d) - u_pot_w, dCp=Cp - Cp_pot, and auxiliary log1p(nut/nu). All inputs/targets z-scored strictly over official training cases (with mirror symmetry) and stored as checkpoint buffers.",
+      "preprocessing": "Deterministic geometry-only preprocessing per case: native .vtu/.vtp geometry read, Hess-Smith panel basis (u0, u90), nearest-panel projection, and 128 exact-length cosine-clustered airfoil boundary panels. Training masks non-physical OpenFOAM Cpt>1.02 nodes.",
+      "sampling": "Per step: 8-16 cases x (768-1536 uniform interior + 160-192 first-layer adj_offwall + 96-128 surface nodes) + 3 full wall+stencil physics cases. Inference: 100% native nodes."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-bem-ensemble",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4"
+          ],
+          "description": "Trained 5 bem members from scratch on 100% of official_scarce_train (200 cases) in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, Cpt>1.02 singularity masking, dense wall+adj_offwall sampling, and exact VTK WSS/Sp/Force Smooth-RelL2.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case macro-averaged Huber(delta=2.0) / MSE + Smooth-RMSE on rational-wall-scaled velocity residual, Cp residual, and auxiliary log1p(nut/nu) + Bernoulli total-pressure conservation Huber(Cpt_pred, Cpt_true) + exact sparse bilinear-quad VTK WSS Smooth-RelL2 + dual-length Sp Smooth-RelL2 + (Cd, Cl) force Smooth-L1.",
+              "weighting": "Uniform interior + boundary-layer + 4x first-layer adj_offwall + 10x wall Cp; non-physical Cpt>1.02 nodes masked to 0."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2D hidden matrices) + decoupled AdamW (1D/head/norm)",
+                "learning_rate": 0.0035,
+                "schedule": "Cosine decay over 25000 steps with 4% linear warmup (wd=0.0005)."
+              }
+            ],
+            "batch": {
+              "value": 8192,
+              "unit": "mesh nodes (8 cases x interior + adj_offwall + surf) plus 3 full wall+stencil physics query cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 25000,
+              "description": "Fixed 25000 steps per member; final step kept with zero test-set monitoring."
+            }
+          },
+          "run_count": 5,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM), AMD Ryzen 7 9700X, 31.1 GB RAM",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 3.0128,
+            "aggregate_device_hours": 3.0128,
+            "measurement_notes": "Sequential wall-clock training time measured directly by Python time.time() per member on single RTX 5070 Ti.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 8192,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.13.7, PyTorch 2.8.0+cu128, NumPy 2.2.6, SciPy 1.16.1",
+              "notes": "100% FP32 feature bank and activations with TF32 matmul enabled; Muon 5-step Newton-Schulz orthogonalization on 2D hidden matrices."
+            }
+          }
+        },
+        {
+          "id": "train-film2-ensemble",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13"
+          ],
+          "description": "Trained 4 film2 members from scratch on 100% of official_scarce_train (200 cases) in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, Cpt>1.02 singularity masking, dense wall+adj_offwall sampling, and exact VTK WSS/Sp/Force Smooth-RelL2.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case macro-averaged Huber(delta=2.0) / MSE + Smooth-RMSE on rational-wall-scaled velocity residual, Cp residual, and auxiliary log1p(nut/nu) + Bernoulli total-pressure conservation Huber(Cpt_pred, Cpt_true) + exact sparse bilinear-quad VTK WSS Smooth-RelL2 + dual-length Sp Smooth-RelL2 + (Cd, Cl) force Smooth-L1.",
+              "weighting": "Uniform interior + boundary-layer + 4x first-layer adj_offwall + 10x wall Cp; non-physical Cpt>1.02 nodes masked to 0."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2D hidden matrices) + decoupled AdamW (1D/head/norm)",
+                "learning_rate": 0.004,
+                "schedule": "Cosine decay over 30000 steps with 4% linear warmup (wd=0.0005)."
+              }
+            ],
+            "batch": {
+              "value": 21504,
+              "unit": "mesh nodes (16 cases x interior + adj_offwall + surf) plus 3 full wall+stencil physics query cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 30000,
+              "description": "Fixed 30000 steps per member; final step kept with zero test-set monitoring."
+            }
+          },
+          "run_count": 4,
+          "stochastic": true,
+          "random_seeds": [
+            10,
+            11,
+            12,
+            13
+          ],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM), AMD Ryzen 7 9700X, 31.1 GB RAM",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.1201,
+            "aggregate_device_hours": 2.1201,
+            "measurement_notes": "Sequential wall-clock training time measured directly by Python time.time() per member on single RTX 5070 Ti.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 21504,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.13.7, PyTorch 2.8.0+cu128, NumPy 2.2.6, SciPy 1.16.1",
+              "notes": "100% FP32 feature bank and activations with TF32 matmul enabled; Muon 5-step Newton-Schulz orthogonalization on 2D hidden matrices."
+            }
+          }
+        },
+        {
+          "id": "train-tr2-ensemble",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22"
+          ],
+          "description": "Trained 3 tr2 members from scratch on 100% of official_scarce_train (200 cases) in FP32/TF32 with Muon+AdamW, Bernoulli Cpt conservation, Cpt>1.02 singularity masking, dense wall+adj_offwall sampling, and exact VTK WSS/Sp/Force Smooth-RelL2.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case macro-averaged Huber(delta=2.0) / MSE + Smooth-RMSE on rational-wall-scaled velocity residual, Cp residual, and auxiliary log1p(nut/nu) + Bernoulli total-pressure conservation Huber(Cpt_pred, Cpt_true) + exact sparse bilinear-quad VTK WSS Smooth-RelL2 + dual-length Sp Smooth-RelL2 + (Cd, Cl) force Smooth-L1.",
+              "weighting": "Uniform interior + boundary-layer + 4x first-layer adj_offwall + 10x wall Cp; non-physical Cpt>1.02 nodes masked to 0."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2D hidden matrices) + decoupled AdamW (1D/head/norm)",
+                "learning_rate": 0.0035,
+                "schedule": "Cosine decay over 20000 steps with 4% linear warmup (wd=0.0005)."
+              }
+            ],
+            "batch": {
+              "value": 18560,
+              "unit": "mesh nodes (10 cases x interior + adj_offwall + surf) plus 3 full wall+stencil physics query cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 20000,
+              "description": "Fixed 20000 steps per member; final step kept with zero test-set monitoring."
+            }
+          },
+          "run_count": 3,
+          "stochastic": true,
+          "random_seeds": [
+            20,
+            21,
+            22
+          ],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM), AMD Ryzen 7 9700X, 31.1 GB RAM",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.6718,
+            "aggregate_device_hours": 2.6718,
+            "measurement_notes": "Sequential wall-clock training time measured directly by Python time.time() per member on single RTX 5070 Ti.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 18560,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.13.7, PyTorch 2.8.0+cu128, NumPy 2.2.6, SciPy 1.16.1",
+              "notes": "100% FP32 feature bank and activations with TF32 matmul enabled; Muon 5-step Newton-Schulz orthogonalization on 2D hidden matrices."
+            }
+          }
+        },
+        {
+          "id": "fit-cd-gp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "description": "Exact float64 marginal log-likelihood fit of clean17_orig ARD-RBF+Linear GP on log(Cd) strictly on official_scarce_train (200 cases).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Exact restricted negative marginal log-likelihood with mild lengthscale prior.",
+              "weighting": "Unweighted."
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.05,
+                "schedule": "Constant 0.05 for 500 steps."
+              }
+            ],
+            "batch": {
+              "value": 200,
+              "unit": "training cases (full exact covariance matrix)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 500,
+              "description": "500 exact Cholesky MLL steps."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.00086,
+            "aggregate_device_hours": 0.00086,
+            "measurement_notes": "Measured wall-clock time for exact GP marginal likelihood fitting.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "internal-cv-selection",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "bem-w320-s0",
+            "bem-w320-s1",
+            "bem-w320-s2",
+            "bem-w384-s3",
+            "bem-w384-s4",
+            "film2-w384-s10",
+            "film2-w384-s11",
+            "film2-w448-s12",
+            "film2-w448-s13",
+            "tr2-w256-s20",
+            "tr2-w256-s21",
+            "tr2-w256-s22",
+            "cd-gp"
+          ],
+          "description": "Zero-leakage internal CV selection of SE(2)-equivariant BEM architecture, rational wall scaling d0, Bernoulli Cpt conservation, Muon optimizer, field-specific family blend weights, and Cd projection blend strictly on official_scarce_train internal validation split (official test targets were never accessed).",
+          "procedure": {
+            "kind": "other",
+            "description": "Controlled ablations over SimullusAeroBEM, SimullusAeroFiLMv2, SimullusAeroTransolverV2 (and SimullusWorldModelAD on aoa) scored with exact local airfrans-scoring-v2.",
+            "duration": {
+              "description": "~2.40 GPU hours across internal CV ablations."
+            }
+          },
+          "run_count": 6,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            0,
+            1,
+            0
+          ],
+          "compute": {
+            "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM)",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.4,
+            "aggregate_device_hours": 2.4,
+            "measurement_notes": "Measured internal zero-leakage CV ablation GPU hours prior to recipe freeze.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5070 Ti 16GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "hyperparameter_search",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-bem-w320-s0",
+        "component_ids": [
+          "bem-w320-s0"
+        ],
+        "sha256": "43020eca7c610ddcad43ab6180d5926b39c470c5347d80f29365b262dab27197",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/bem-w320-s0.pt (11110719 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of bem-w320-s0.",
+        "selection_rule": "Fixed cosine schedule (25000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-bem-w320-s1",
+        "component_ids": [
+          "bem-w320-s1"
+        ],
+        "sha256": "14a10446cb64dc6e3cb43cf588459780bb3bee8b60ec1b8b812c0fbc4bcac1e0",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/bem-w320-s1.pt (11110719 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of bem-w320-s1.",
+        "selection_rule": "Fixed cosine schedule (25000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-bem-w320-s2",
+        "component_ids": [
+          "bem-w320-s2"
+        ],
+        "sha256": "c083b03d481c9bd8d2ecbad2c8d3d72e7c67df1c0a9b43771423553f7c7cf167",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/bem-w320-s2.pt (11110719 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of bem-w320-s2.",
+        "selection_rule": "Fixed cosine schedule (25000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-bem-w384-s3",
+        "component_ids": [
+          "bem-w384-s3"
+        ],
+        "sha256": "01f1d7823fb741c15873aa54ae0eb81fe2a43d667f04ce95b75674219fa0205a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/bem-w384-s3.pt (14624895 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of bem-w384-s3.",
+        "selection_rule": "Fixed cosine schedule (25000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-bem-w384-s4",
+        "component_ids": [
+          "bem-w384-s4"
+        ],
+        "sha256": "c3b39ed1be43b8d2dcc1ea11136205bfff4024653730baa21105b42b4b441e1f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/bem-w384-s4.pt (14624895 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of bem-w384-s4.",
+        "selection_rule": "Fixed cosine schedule (25000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film2-w384-s10",
+        "component_ids": [
+          "film2-w384-s10"
+        ],
+        "sha256": "a8f6dab195a71b10a1083584c560a7c627f6e4b5b3474f3fa15ccd0fdf7cd2ab",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film2-w384-s10.pt (13240887 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film2-w384-s10.",
+        "selection_rule": "Fixed cosine schedule (30000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film2-w384-s11",
+        "component_ids": [
+          "film2-w384-s11"
+        ],
+        "sha256": "85228f6aa0c397432064a1889ebc3109bd8b215f6282f7b797102517a32baba6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film2-w384-s11.pt (13240887 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film2-w384-s11.",
+        "selection_rule": "Fixed cosine schedule (30000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film2-w448-s12",
+        "component_ids": [
+          "film2-w448-s12"
+        ],
+        "sha256": "b4f136262a385868864f6376f351c87192447b1ddef4fbd5b745e5d98627216f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film2-w448-s12.pt (16966135 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film2-w448-s12.",
+        "selection_rule": "Fixed cosine schedule (30000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-film2-w448-s13",
+        "component_ids": [
+          "film2-w448-s13"
+        ],
+        "sha256": "f487e568110c37a63afcee72a6e618f13a602630d9833f5bd1882fd941c27f30",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/film2-w448-s13.pt (16966135 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of film2-w448-s13.",
+        "selection_rule": "Fixed cosine schedule (30000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-tr2-w256-s20",
+        "component_ids": [
+          "tr2-w256-s20"
+        ],
+        "sha256": "464663a2a1b4271d2dc53606e399f7980b5e97b54d5b5191eae55fe4b94f647e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/tr2-w256-s20.pt (19734591 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of tr2-w256-s20.",
+        "selection_rule": "Fixed cosine schedule (20000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-tr2-w256-s21",
+        "component_ids": [
+          "tr2-w256-s21"
+        ],
+        "sha256": "2c511256d1ab07958682a1f8f141f125e4f3f621f3736861d0e01cc6bda5a3c3",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/tr2-w256-s21.pt (19734591 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of tr2-w256-s21.",
+        "selection_rule": "Fixed cosine schedule (20000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-tr2-w256-s22",
+        "component_ids": [
+          "tr2-w256-s22"
+        ],
+        "sha256": "7905f6c383907874ff302c51b94d984c82cfb4200f196e6be38ec880a3646a79",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/tr2-w256-s22.pt (19734591 bytes) loaded via torch.load: final weights, training-only normalization buffers, and member config.",
+        "role": "Weights and normalization statistics of tr2-w256-s22.",
+        "selection_rule": "Fixed cosine schedule (20000 steps); final step kept with zero test-set monitoring."
+      },
+      {
+        "id": "ckpt-cd-gp",
+        "component_ids": [
+          "cd-gp"
+        ],
+        "sha256": "79c65cc6e075c2ece37bb6183c7c7624006fedc3bb5a4067de48e677fa502ca6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of checkpoints/cd_gp_clean17_orig.pt (58543 bytes) containing fitted ARD-GP dual weights and normalization buffers.",
+        "role": "Exact MLL ARD-GP drag target predictor.",
+        "selection_rule": "Exact MLL optimization (500 Adam steps) strictly on official_train split."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1x NVIDIA GeForce RTX 5070 Ti (16 GB VRAM) with AMD Ryzen 7 9700X (8C/16T) and 31.1 GB host RAM",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 5070 Ti 16GB"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_device_count": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "setup_wall_time_seconds": null,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 874.56,
+      "aggregate_device_time_seconds": 874.56,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "Single timed end-to-end full-mesh inference across all 200 official scarce test cases (Mirror-TTA=True, 12 neural members + clean17_orig Cd projection).",
+      "execution": {
+        "precision": "tf32",
+        "batch_size": 1,
+        "batch_unit": "case: all native internal nodes, chunked full-mesh passes over all ensemble members with optional exact y-mirror TTA",
+        "warmup_cases": 0,
+        "software": "Python 3.13, PyTorch 2.8.0+cu128, NumPy 2.x, SciPy 1.16.1, PyVista 0.48.4 (inference); WSL Python 3.12.3, airfrans 0.1.5.1, NumPy 2.5.2 (official evaluation)",
+        "notes": "Full FP32 activations with TF32 matmul on RTX 5070 Ti (zero bfloat16 quantization floor near wall); float64 physical reconstruction, ensemble distance-adaptive blending, and exact 2x2 Cd projection."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Simullus Research Team",
+  "institution": "Simullus",
+  "paper_url": "",
+  "submitted_at": "2026-12-06",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/simullus-aerophys-bem-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "43c47fb8f5c67e0f265c691c6bf20fdb673836964b62c9cc4e1186e8b5a9db4f"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "9ea6fa651209ed40fae1cb85b231a3b70a2afe3f9e0583a9d84b07eecaac0f23"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "20282a8f47f753738dd6dc1cd4d2e8e9acb44c91b8c09edf2e41c3ab1e8cbe00",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.28386600802162465,
+    "flow_domain_velocity_physical_rel_l2": 0.04869737000306003,
+    "flow_domain_velocity_rel_l1": 0.19567489886166278,
+    "flow_domain_pressure_rel_l2": 0.5197171092179876,
+    "flow_domain_pressure_physical_rel_l2": 0.42176014418276303,
+    "flow_domain_pressure_rel_l1": 0.439051132764485,
+    "surface_pressure_rel_l2": 0.46230890080318365,
+    "surface_pressure_equal_entity_rel_l2": 0.5644353676030711,
+    "surface_pressure_rel_l1": 0.3999936285508413,
+    "surface_wall_shear_rel_l2": 0.9333683887494117,
+    "surface_wall_shear_equal_entity_rel_l2": 1.6698468317378559,
+    "surface_wall_shear_rel_l1": 0.5125821244929718,
+    "cd_r2": 0.9940863230295426,
+    "cl_r2": 0.9999347086802329,
+    "c_drag_mae": 9.782007409561384e-05,
+    "c_lift_mae": 0.002017710169781125,
+    "velocity_profile_r2": 0.9995498160043658,
+    "overall_score": 98.2690836543377,
+    "field_score": 96.73939264396617,
+    "force_score": 99.64256772898187,
+    "diagnostic_score": 99.95498160043658
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
