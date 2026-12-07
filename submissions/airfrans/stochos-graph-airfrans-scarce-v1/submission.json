@@ -1,0 +1,298 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "stochos-graph-airfrans-scarce-v1",
+  "result_revision": {
+    "series_id": "stochos-graph-airfrans-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "First submission of this result series."
+  },
+  "model": "Stochos Point Transformer",
+  "model_type": "point_transformer",
+  "model_types": [
+    "point_transformer"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 17.726726,
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "One self-developed point transformer from the Stochos package (PI Probaligence), product default settings, single model (no ensemble), trained from scratch on the official training cases of this split only.",
+    "architecture": {
+      "description": "Self-developed point-transformer model from the Stochos package (PI Probaligence): attention-based, working directly on the native mesh points (no voxelisation, remeshing or interpolation); one model for all mesh points of a case, conditioned on the case parameters; settings chosen automatically from the data and the available GPU memory, identical product defaults for all datasets (no per-dataset tuning); built-in uncertainty quantification switched off.",
+      "total_parameter_count": 17726726,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 17726726,
+      "components": [
+        {
+          "id": "field-model",
+          "family": "point transformer (Stochos package)",
+          "role": "Predicts all required fields at every native node of a case, conditioned on the case parameters.",
+          "description": "Self-developed point-transformer model from the Stochos package (PI Probaligence): attention-based, working directly on the native mesh points (no voxelisation, remeshing or interpolation); one model for all mesh points of a case, conditioned on the case parameters; settings chosen automatically from the data and the available GPU memory, identical product defaults for all datasets (no per-dataset tuning); built-in uncertainty quantification switched off.",
+          "parameter_count": 17726726
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "settings",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "settings",
+          "value": "Stochos product defaults",
+          "description": "Identical settings for all datasets and splits; no per-dataset tuning."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "coordinates",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "coordinates",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Node coordinates (x, y and the constant z of the 2D mesh), normalised per case."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "wall-distance",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Distance of the node to the airfoil surface."
+        },
+        {
+          "id": "case-parameters",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "case-parameters",
+          "domain": "case",
+          "component_count": 7,
+          "description": "Inflow speed, angle of attack and the NACA parameters of the case."
+        },
+        {
+          "id": "cloud-size",
+          "component_ids": [
+            "field-model"
+          ],
+          "name": "cloud-size",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Automatic per-case cloud-size feature."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "field-model"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity on every official two-dimensional flow-domain point."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "field-model"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every official two-dimensional flow-domain point."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "field-model"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure: the domain pressure prediction at the native wall points, reorganised into the curve's native point order."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Inputs and targets standardised with statistics of the training cases (stored in the model file); coordinates normalised per case. Velocity divided by the inflow speed times a wall-distance factor, pressure by the squared inflow speed, before standardisation.",
+      "preprocessing": "Native mesh nodes read directly; wall distance per node.",
+      "sampling": "Training: each optimizer step takes 4 cases and draws random nodes per case from all native nodes. Prediction: every native node of every test case."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-field-model",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-model"
+          ],
+          "description": "Supervised training from scratch on 180 official training cases of this split (no pretraining, no external data). Validation: a random 10 % of the supplied training cases (20 of 200), used for the learning-rate schedule, early stopping and keeping the best checkpoint.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Relative L2 error per case and output field on standardised targets, plus gradient and peak-error terms.",
+              "weighting": "Output fields and cases weighted equally; auxiliary terms with fixed product-default weights."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden weight matrices) + AdamW (all other parameters), one optimizer",
+                "learning_rate": 0.0003,
+                "schedule": "AdamW initial learning rate 3e-4, Muon 5e-3; reduced by 0.8 after 5 validation checks without improvement (validation every 2 epochs), early stop after 20 checks without improvement; best validation checkpoint kept."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per forward pass (random points per case); 4 cases per optimizer step",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 436,
+              "description": "436 epochs over the fitted training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA GeForce RTX 4090 (24 GB) in a workstation with an Intel Core i9-13900KS",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 3.19,
+            "aggregate_device_hours": 3.19,
+            "measurement_notes": "Wall time of the training run.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "field-model-weights",
+        "component_ids": [
+          "field-model"
+        ],
+        "sha256": "b2d80c5c6e9adc52777f96a2fee08864dc6032a0badbe38426eade49acf6f0a0",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the saved Stochos graph model file (weights, normalisation statistics and settings), loaded by the prediction script.",
+        "role": "Model weights and settings.",
+        "selection_rule": "Weights of the best validation check of the training run (validation cases as stated in the training stage); no test data."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA GeForce RTX 4090 (24 GB) in a workstation with an Intel Core i9-13900KS",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 294.4,
+      "aggregate_device_time_seconds": 294.4,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Test cases one after another; preprocessing = everything computed from the native raw files of a case before the model call. Preprocessing 106 s (reading the native meshes together with the wall distance, which this code computes while reading, 0.531 s per case measured on all 196 AirfRANS aoa test cases). Model 188 s. Prediction and writing 0.941 s per case, measured on all 196 AirfRANS aoa test cases. bf16 autocast.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 4090"
+      },
+      "devices_per_job": 1,
+      "hardware_identity_basis": "machine_recorded",
+      "timing_protocol": "legacy_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "one test case per model call",
+        "warmup_cases": 0,
+        "software": "Python 3.12, PyTorch 2.x (CUDA), Stochos package (PI Probaligence), NumPy/SciPy/pykdtree"
+      }
+    }
+  },
+  "submitter_name": "Kevin Cremanns",
+  "institution": "PI Probaligence",
+  "paper_url": "",
+  "submitted_at": "2026-12-04",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/stochos-graph-airfrans-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "e4ebe8bcc32dfbb5700d6eeaad0e6d84463a9d160fa6e8374dcd9b9e89d7af27"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "f8a808c0fc364b9200cb842b5f85b46842494ea754367cb038135fc74c603a30"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "417cabf321835a2ce3aa6452adc58d34557843aaacf856051afa82201339c958",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.0876337398142502,
+    "flow_domain_velocity_physical_rel_l2": 0.1993121235943366,
+    "flow_domain_velocity_rel_l1": 0.7809064912861686,
+    "flow_domain_pressure_rel_l2": 3.1338689871783534,
+    "flow_domain_pressure_physical_rel_l2": 2.3722616320047756,
+    "flow_domain_pressure_rel_l1": 2.5335966630748525,
+    "surface_pressure_rel_l2": 2.5885559393847926,
+    "surface_pressure_equal_entity_rel_l2": 3.599714762017216,
+    "surface_pressure_rel_l1": 2.028454735443462,
+    "surface_wall_shear_rel_l2": 2.4339616750867155,
+    "surface_wall_shear_equal_entity_rel_l2": 3.80965433269988,
+    "surface_wall_shear_rel_l1": 1.5696741409093051,
+    "cd_r2": 0.11263859473850868,
+    "cl_r2": 0.9995123147936168,
+    "c_drag_mae": 0.0020577329364334946,
+    "c_lift_mae": 0.008809630113768974,
+    "velocity_profile_r2": 0.9979773243036163,
+    "overall_score": 79.37981023345601,
+    "field_score": 85.4913501137036,
+    "force_score": 46.738808276055195,
+    "diagnostic_score": 99.79773243036163
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
