@@ -1,0 +1,175 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "polygon-geometry-mlp-super-scarce-surface-v1",
+  "dataset_id": "drivaerml",
+  "split_id": "super_scarce",
+  "scoring_support_release_id": "drivaerml-native-support-v3",
+  "scoring_support_manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "Native polygon-coordinate features at sampled cells",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 47918,
+            "median": 47929,
+            "maximum": 47952
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "Union of uniform and area-proportional native-cell draws.",
+        "seed": 4271
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "Pressure and wall shear sampled at matching native cells",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 47918,
+            "median": 47929,
+            "maximum": 47952
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "Union of uniform and area-proportional native-cell draws.",
+        "seed": 4271
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "volume_supervision": {
+      "used": false
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "used": true,
+      "representation": "Native polygons in original VTK cell order. Polygon connectivity is used to reduce vertices to input features.",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 7515248,
+            "median": 8710610.0,
+            "maximum": 10081563
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "case_record_id": "native-surface-input"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "direct_outputs": [
+      {
+        "id": "native-surface-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "Kinematic pressure and wall shear in native cell order",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 7515248,
+                "median": 8710610.0,
+                "maximum": 10081563
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 19,
+          "median": 65536.0,
+          "maximum": 65536
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "surface_native_cells",
+        "source_output_id": "native-surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Writer retains native row order and IDs.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "drivaerml-force-coefficients-v1",
+        "source_output_id": "native-surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "drivaerml-force-coefficients-v1",
+          "rule_version": "1.0"
+        },
+        "implementation": "Official participant evaluator integrates pressure and wall shear over the native surfaces.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "f3cd662d733dd189b1ca99c8f06a3bb5f0b108554b313fc4c28702d98eb1442c",
+    "case_count": 50
+  },
+  "notes": "The candidate supplies only the allowed surface_only predictions. Forces and Cp cuts come from the reference evaluator."
+}
