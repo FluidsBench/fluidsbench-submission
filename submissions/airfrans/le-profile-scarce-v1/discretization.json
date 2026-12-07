@@ -1,0 +1,258 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "Native airfoil curve points and line connectivity",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 862,
+            "median": 1015.0,
+            "maximum": 1151
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "All curve points define shape, surface normals and native chart registration."
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "Native two-dimensional flow nodes and quad connectivity",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158276,
+            "median": 180296.0,
+            "maximum": 200695
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "All native points and quad topology define the body-fitted chart. Inputs also include inlet speed and incidence."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "Native wall pressure and near-wall velocity projected to surface stencils",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 862,
+            "median": 1015.0,
+            "maximum": 1151
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Wall pressure plus interior velocity at wall-normal stencils supervise the load, reversal and reattachment model."
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "Native velocity and kinematic pressure projected to two body-fitted charts",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158276,
+            "median": 180296.0,
+            "maximum": 200695
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Read the native labelled domain; resample to two 392 x 156 charts, train the modal networks on radial bins and the residual kernel on 197 x 53 per side. Batches are selected by simulation."
+    }
+  },
+  "inference": {
+    "surface_input": {
+      "used": true,
+      "representation": "Native airfoil curve points and line connectivity",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 858,
+            "median": 1015.0,
+            "maximum": 1165
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "All curve points define shape, surface normals and native chart registration.",
+      "case_record_id": "curve-geometry"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "Native two-dimensional flow nodes and quad connectivity",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158012,
+            "median": 180346.5,
+            "maximum": 202823
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "All native points and quad topology define the body-fitted chart. Inputs also include inlet speed and incidence.",
+      "case_record_id": "domain-geometry"
+    },
+    "geometry_dependency": "native_cfd_mesh",
+    "direct_outputs": [
+      {
+        "id": "native-corrected-field",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "Native reconstructed velocity and pressure after field corrections",
+          "entity_counts": [
+            {
+              "entity": "domain_points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 158012,
+                "median": 180346.5,
+                "maximum": 202823
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native",
+          "notes": "The predictor first decodes modal values on body-fitted charts; it interpolates along the chord and logarithmic wall-normal coordinate, averages shared rays, and applies native wall and load-conserving corrections. Every final output is at its native node."
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 158012,
+          "median": 180346.5,
+          "maximum": 202823
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "two-dimensional-domain-native",
+        "source_output_id": "native-corrected-field",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Final corrected native field, followed by the published AirfRANS support extraction or force integration.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-curve-native",
+        "source_output_id": "native-corrected-field",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-surface-subset-reorganize-v1",
+          "rule_version": "1"
+        },
+        "implementation": "Final corrected native field, followed by the published AirfRANS support extraction or force integration.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-force-coefficients-native",
+        "source_output_id": "native-corrected-field",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-force-integration-v1",
+          "rule_version": "1"
+        },
+        "implementation": "Final corrected native field, followed by the published AirfRANS support extraction or force integration.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "le-profile-scarce-v1",
+  "dataset_id": "airfrans",
+  "split_id": "scarce",
+  "scoring_support_release_id": "airfrans-native-support-v1",
+  "scoring_support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "case_count": 200,
+    "sha256": "6c493cbeb63e595379fa2406ed961d0eca749fa664725efd30ba6d271d5fab00"
+  }
+}
