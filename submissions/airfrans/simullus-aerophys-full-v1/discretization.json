@@ -1,0 +1,264 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native airfoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 843,
+            "median": 1017.0,
+            "maximum": 1217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Used for Hess-Smith panel basis, outward normals, and 128-point contour ring."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native wall nodes and adjacent first-layer stencil nodes of 2D domain mesh",
+      "entity_counts": [
+        {
+          "entity": "wall_nodes",
+          "count": {
+            "kind": "per_case",
+            "minimum": 843,
+            "median": 1017.0,
+            "maximum": 1217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "Full wall + first-layer stencil evaluated on 3 random training cases per step during physics phase"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Exact sparse VTK bilinear-quad wall-shear stencil loss, length-weighted surface pressure loss, and exact linear force integration loss."
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native 2D domain mesh nodes",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 155727,
+            "median": 180596.0,
+            "maximum": 210412
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "24,576 nodes per step across 12 cases (Transolver) or 36,864 nodes across 24 cases (FiLM)"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Transolver operates over node sets via learned 32-slice physics attention; FiLM operates pointwise conditioned on 1D surface contour context."
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native 2D domain mesh nodes",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 155727,
+            "median": 180596.0,
+            "maximum": 210412
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "Uniform + boundary-layer + first-layer weighted macro-averaged supervision over sampled nodes per step"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Supervises dimensionless velocity residual, pressure residual, and auxiliary log1p(nut/nu)."
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "case_record_id": "native-curve-points",
+      "used": true,
+      "representation": "native airfoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 858,
+            "median": 1015.0,
+            "maximum": 1165
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Exact native polygon used for Hess-Smith panel basis, outward normals, and 128-point contour ring."
+    },
+    "volume_input": {
+      "case_record_id": "native-domain-points",
+      "used": true,
+      "representation": "native 2D domain mesh nodes in unchanged native point order",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158012,
+            "median": 180346.5,
+            "maximum": 202823
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "All native internal nodes evaluated directly with exact full-mesh slice accumulation (Transolver) and pointwise passes (FiLM); zero remeshing."
+    },
+    "direct_outputs": [
+      {
+        "id": "native-domain-velocity-pressure",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "native 2D domain mesh nodes, native order",
+          "entity_counts": [
+            {
+              "entity": "domain_points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 158012,
+                "median": 180346.5,
+                "maximum": 202823
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native",
+          "notes": "Exact native-order Cartesian velocity (m/s) and kinematic pressure (m2/s2) across all native internal points."
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 158012,
+          "median": 180346.5,
+          "maximum": 202823
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "two-dimensional-domain-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-curve-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-surface-subset-reorganize-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-force-coefficients-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-force-integration-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/derive_airfrans_predicted_fields.py",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "simullus-aerophys-full-v1",
+  "dataset_id": "airfrans",
+  "split_id": "full",
+  "scoring_support_release_id": "airfrans-native-support-v1",
+  "scoring_support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "case_count": 200,
+    "sha256": "376cbc04799a4f32aaf6a3a18f0408bec3fb6b133432ab588fba2a561eaf92bb"
+  }
+}
