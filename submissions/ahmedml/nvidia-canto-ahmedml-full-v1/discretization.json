@@ -1,0 +1,417 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "nvidia-canto-ahmedml-full-v1",
+  "dataset_id": "ahmedml",
+  "split_id": "full",
+  "scoring_support_release_id": "ahmedml-native-support-v1",
+  "scoring_support_manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "B-rep of the body (13 NURBS faces, 27 edges) and its 3328 sub-surfaces",
+      "entity_counts": [
+        {
+          "entity": "brep_faces",
+          "count": {
+            "kind": "fixed",
+            "value": 13
+          }
+        },
+        {
+          "entity": "brep_edges",
+          "count": {
+            "kind": "fixed",
+            "value": 27
+          }
+        },
+        {
+          "entity": "control_points",
+          "count": {
+            "kind": "fixed",
+            "value": 130
+          }
+        },
+        {
+          "entity": "subsurfaces",
+          "count": {
+            "kind": "fixed",
+            "value": 3328
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "regular",
+      "notes": "Parametric geometry, not a mesh: 13 untrimmed NURBS faces, 27 edges and their coedge loops, with 72 face and 58 edge control points, plus 3328 sub-surfaces (16 x 16 per face, 18432 net control points). 10% of the 3328 sub-surface anchors are dropped at random at each step."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native surface cell centroids with pressure and wall-shear-stress targets",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Each step draws this many of the training case's native surface cells; per-case native cell counts of the 400 training cases are not tabulated in this record."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random contiguous window of a once-shuffled table of the case's cells at every visit of the case",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native volume cell centroids used as volume anchor positions",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Each step draws this many of the training case's native volume cells as anchors; per-case native counts of the 400 training cases are not tabulated in this record."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random contiguous window of a once-shuffled table of the case's cells at every visit of the case",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native volume cell centroids with pressure, velocity, vorticity and total-pressure-coefficient targets",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Each step draws this many further native volume cells as supervised queries; per-case native counts of the 400 training cases are not tabulated in this record."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random contiguous window of a once-shuffled table of the case's cells at every visit of the case",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "Geometry enters the model through the B-rep and its sub-surfaces. The native surface and volume meshes supply cell-centroid positions alone: every native cell is decoded as a query, and 16,384 native volume cell centroids per case serve as volume anchor positions. No native field value is read.",
+    "surface_input": {
+      "used": true,
+      "case_record_id": "brep-geometry",
+      "representation": "B-rep of the body (13 NURBS faces, 27 edges) and its 3328 sub-surfaces",
+      "entity_counts": [
+        {
+          "entity": "brep_faces",
+          "count": {
+            "kind": "fixed",
+            "value": 13
+          }
+        },
+        {
+          "entity": "brep_edges",
+          "count": {
+            "kind": "fixed",
+            "value": 27
+          }
+        },
+        {
+          "entity": "control_points",
+          "count": {
+            "kind": "fixed",
+            "value": 130
+          }
+        },
+        {
+          "entity": "subsurfaces",
+          "count": {
+            "kind": "fixed",
+            "value": 3328
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "regular",
+      "notes": "Parametric geometry, not a mesh: 13 untrimmed NURBS faces, 27 edges and their coedge loops, with 72 face and 58 edge control points, plus 3328 sub-surfaces (16 x 16 per face, 18432 net control points). All 3328 sub-surfaces are anchors for every case."
+    },
+    "volume_input": {
+      "used": true,
+      "case_record_id": "volume-anchor-cells",
+      "representation": "native volume cell centroids used as volume anchor positions",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "cells",
+            "count": {
+              "kind": "per_case",
+              "minimum": 19461878,
+              "median": 21252206.5,
+              "maximum": 22773261
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "cells",
+            "fraction": {
+              "kind": "per_case",
+              "minimum": 0.0007194402242173398,
+              "median": 0.0007709317756301498,
+              "maximum": 0.0008418509251779299
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "uniform random draw without replacement, once per case, seeded with N for case run_N",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-native-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "every native surface cell centroid decoded directly",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 721602,
+                "median": 1094776.0,
+                "maximum": 1404826
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 721602,
+                  "median": 1094776.0,
+                  "maximum": 1404826
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 721602,
+          "median": 1094776.0,
+          "maximum": 1404826
+        }
+      },
+      {
+        "id": "volume-native-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "every native volume cell centroid decoded directly",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 19461878,
+                "median": 21252206.5,
+                "maximum": 22773261
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 19461878,
+                  "median": 21252206.5,
+                  "maximum": 22773261
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 2000000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "ahmedml-surface-native-cells-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions are written in the exact native CellData entity order.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-volume-native-cells-v1",
+        "source_output_id": "volume-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions are written in the exact native CellData entity order.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-force-coefficients-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "candidate-v1"
+        },
+        "implementation": "Dataset evaluator derives force or profile values from the same complete native prediction fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-surface-cp-profiles-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "candidate-v1"
+        },
+        "implementation": "Dataset evaluator derives force or profile values from the same complete native prediction fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-volume-velocity-profiles-v1",
+        "source_output_id": "volume-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "candidate-v1"
+        },
+        "implementation": "Dataset evaluator derives force or profile values from the same complete native prediction fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "1ebab1626980c9a8906b5a9a390986f16b8370103087ed0f7851d039b4e74b77",
+    "case_count": 50
+  },
+  "notes": "Geometry enters only through the B-rep and its sub-surfaces; the native meshes contribute cell-centroid positions alone, as query points and as volume anchor positions. Every native cell is decoded directly, so every mapping is the identity with coverage 1.0 and no interpolation, nearest-neighbour assignment or extrapolation is applied. Volume queries are decoded in chunks of 2,000,000, the last chunk of each case holding the remainder, and all surface queries of a case fit in its first chunk. Each chunk is decoded against the same geometry and anchor context, and query points are never attention keys, so chunking does not change the result."
+}
