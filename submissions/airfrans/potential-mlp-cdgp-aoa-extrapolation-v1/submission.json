@@ -1,0 +1,917 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "potential-mlp-cdgp-aoa-extrapolation-v1",
+  "result_revision": {
+    "series_id": "potential-mlp-cdgp-aoa-extrapolation",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submission."
+  },
+  "model": "Potential-flow MLP ensemble + GP drag correction",
+  "model_type": "MLP ensemble + Gaussian process",
+  "model_types": [
+    "MLP ensemble + Gaussian process",
+    "MLP",
+    "Ensemble",
+    "Gaussian process",
+    "Physics-informed inputs"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "AoA extrapolation",
+  "split_id": "aoa_extrapolation",
+  "case_set_id": "aoa_extrapolation",
+  "split_sha256": "58621bbd012d3d14f45f49783696ddb4f03766bd2db144624c2d77711b17961b",
+  "parameter_count_millions": 8.00572,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Ensemble of 12 pointwise MLPs with an inviscid panel-method input and a Gaussian-process teacher at unseen angles, trained from scratch on the official aoa training cases only, plus a Gaussian-process drag correction fitted on the same cases. Configuration selected on validation cases of aoa_train (the 5 % lowest and 5 % highest angles) and on a train-only nested extrapolation check; the final members were then retrained once on all official training cases (train + validation) and the last weights kept. Test-set evaluations, all with the official evaluator and none used for training, normalisation statistics, model, checkpoint or hyperparameter selection: (1) 2026-11-09, a training-free uniform-flow field on full_test, to check the pipeline and calibrate our local scorer; (2) 2026-11-11, an earlier, different full model (4 pointwise MLPs without the potential-flow input) on full_test (95.54): its drag R2 was lower than on validation, and drag stayed the focus of later development, all of which was decided on validation data of the official training sets; (3) 2026-12-01, the three final entries, frozen before evaluation (the retraining on train + validation had been decided before), then re-evaluated unchanged under these submission ids after the inference was re-run on one A100 for timing (identical predictions, relative L2 difference <= 2e-7). Parameter counts are exact.",
+    "architecture": {
+      "description": "12 pointwise MLPs: 4 configurations x 3 seeds (width 256 or 512; body-frame velocity, or wind-frame velocity with wind-frame coordinates and alpha as extra inputs; EMA weights for one family), all with the body-fitted wall-foot position and the panel-method potential flow as inputs, trained with a Gaussian-process teacher on the wall Cp at angles outside the training range; equal-weight mean in float64, followed by a Gaussian-process drag correction of the wall pressure (weight 0.75). Built-in no-slip: velocity outputs multiplied by f(d) = 1 - exp(-d/1e-4), 0 on wall nodes.",
+      "total_parameter_count": 8005720,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 8005720,
+      "components": [
+        {
+          "id": "mlp-tcpv-s0",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 1 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; 21 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle), output [N_x, N_y, Cp]; training seed 0.",
+          "parameter_count": 269571
+        },
+        {
+          "id": "mlp-tcpv-s1",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 2 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; 21 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle), output [N_x, N_y, Cp]; training seed 1.",
+          "parameter_count": 269571
+        },
+        {
+          "id": "mlp-tcpv-s2",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 3 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; 21 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle), output [N_x, N_y, Cp]; training seed 2.",
+          "parameter_count": 269571
+        },
+        {
+          "id": "mlp-w512-ema-tcpv-s0",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 4 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 512, GELU; 21 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle), output [N_x, N_y, Cp]; training seed 0; EMA of the weights (decay 0.999) used for the checkpoint.",
+          "parameter_count": 1063427
+        },
+        {
+          "id": "mlp-w512-ema-tcpv-s1",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 5 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 512, GELU; 21 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle), output [N_x, N_y, Cp]; training seed 1; EMA of the weights (decay 0.999) used for the checkpoint.",
+          "parameter_count": 1063427
+        },
+        {
+          "id": "mlp-w512-ema-tcpv-s2",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 6 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 512, GELU; 21 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle), output [N_x, N_y, Cp]; training seed 2; EMA of the weights (decay 0.999) used for the checkpoint.",
+          "parameter_count": 1063427
+        },
+        {
+          "id": "mlp-rotw-tcpv-s0",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 7 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; 24 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle + wind-frame x', y' + alpha), output [N_x, N_y, Cp]; training seed 0; velocity predicted in the wind frame, + wind-frame coordinates and alpha as inputs.",
+          "parameter_count": 270339
+        },
+        {
+          "id": "mlp-rotw-tcpv-s1",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 8 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; 24 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle + wind-frame x', y' + alpha), output [N_x, N_y, Cp]; training seed 1; velocity predicted in the wind frame, + wind-frame coordinates and alpha as inputs.",
+          "parameter_count": 270339
+        },
+        {
+          "id": "mlp-rotw-tcpv-s2",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 9 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 256, GELU; 24 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle + wind-frame x', y' + alpha), output [N_x, N_y, Cp]; training seed 2; velocity predicted in the wind frame, + wind-frame coordinates and alpha as inputs.",
+          "parameter_count": 270339
+        },
+        {
+          "id": "mlp-w512-rotw-tcpv-s0",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 10 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 512, GELU; 24 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle + wind-frame x', y' + alpha), output [N_x, N_y, Cp]; training seed 0; velocity predicted in the wind frame, + wind-frame coordinates and alpha as inputs.",
+          "parameter_count": 1064963
+        },
+        {
+          "id": "mlp-w512-rotw-tcpv-s1",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 11 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 512, GELU; 24 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle + wind-frame x', y' + alpha), output [N_x, N_y, Cp]; training seed 1; velocity predicted in the wind frame, + wind-frame coordinates and alpha as inputs.",
+          "parameter_count": 1064963
+        },
+        {
+          "id": "mlp-w512-rotw-tcpv-s2",
+          "family": "Pointwise MLP",
+          "role": "Ensemble member 12 of 12 (weight 1/12 in the MLP mean): velocity and pressure at every native internal node.",
+          "description": "Pointwise MLP, 5 hidden layers of width 512, GELU; 24 inputs (16 base + body-fitted wall-foot position + panel-method potential flow rebuilt at the case angle + wind-frame x', y' + alpha), output [N_x, N_y, Cp]; training seed 2; velocity predicted in the wind frame, + wind-frame coordinates and alpha as inputs.",
+          "parameter_count": 1064963
+        },
+        {
+          "id": "cd-gp",
+          "family": "Gaussian process regression (drag coefficient)",
+          "role": "Per-case total drag coefficient target for the deterministic wall-pressure drag correction applied after the ensemble mean (weight 0.75).",
+          "description": "Gaussian process on log(Cd) (total drag coefficient) of a case, from 13 case inputs only: U_inf, log U_inf, alpha, 7 NACA parameters, panel-method pressure lift, panel-method minimum wall Cp, signed arc length of the panel stagnation point. ARD squared-exponential kernel + linear term, hyperparameters by marginal likelihood (PyTorch, 300 Adam steps), exact solve. Fitted on the reference Cd of the training cases only. Stored: 13 length scales, amplitude, linear-term weight, 804 dual coefficients, mean of log Cd (parameter_count); the standardised training inputs and standardisation constants are also stored. Per test case, the ensemble's total Cd is computed from its own predicted fields (official derive_airfrans_predicted_fields: pressure + friction), then the wall-node pressure is moved by the smallest dual-length-weighted change that sets the integrated pressure drag to Cd_model + 0.75 (Cd_GP - Cd_model) while keeping the pressure lift; velocity (hence friction) is unchanged.",
+          "parameter_count": 820
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "mlp-batch",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "Nodes per optimizer step",
+          "value": 65536,
+          "description": "Uniform random nodes (with replacement) pooled over all training cases."
+        },
+        {
+          "id": "mlp-steps",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "Optimizer steps",
+          "value": 40000,
+          "description": "Fixed; last step kept (cosine learning-rate decay to 0)."
+        },
+        {
+          "id": "mlp-lr",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "Initial learning rate (cosine)",
+          "value": 0.001,
+          "description": "Adam (no weight decay)."
+        },
+        {
+          "id": "wall-weight",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "Wall-node loss weight",
+          "value": 10,
+          "description": "Squared errors at wall nodes (d = 0, where Cp is the only free target) count 10 times."
+        },
+        {
+          "id": "teacher-cp",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "GP-teacher wall Cp loss weight",
+          "value": 0.005,
+          "description": "Wall Cp of 16 random training geometries per step at angles drawn up to 3 deg outside the training range, target from a Gaussian process fitted on the training cases (signed edge velocity on a 2 x 400 arc-length grid), ramp length 3e-4 of the arc, same target on the first node layer."
+        },
+        {
+          "id": "ensemble-mean",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "Ensemble aggregation",
+          "value": "equal-weight mean",
+          "description": "Velocity and pressure averaged per node in float64."
+        },
+        {
+          "id": "cd-correction-weight",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "name": "Drag-correction weight lambda",
+          "value": 0.75,
+          "description": "Fraction of the gap to the GP drag applied; chosen on validation data (scarce cross-validation, aoa validation + train-only nested extrapolation check)."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "node-xy",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Coordinates of the native internal node (m, chord 1 m)."
+        },
+        {
+          "id": "inflow-direction",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "cos(alpha), sin(alpha)",
+          "domain": "case",
+          "component_count": 2,
+          "description": "Inflow direction from the official inputs (U_inf vector)."
+        },
+        {
+          "id": "u-inf",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "U_inf",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Freestream speed (m/s); the Reynolds number follows (chord and viscosity fixed)."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "d, log10(d + 1e-7)",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "d = -implicit_distance of the native .vtu (0 on wall nodes)."
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "n_x, n_y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Wall normal of the native .vtp at wall nodes, 0 elsewhere."
+        },
+        {
+          "id": "naca",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "NACA parameters",
+          "domain": "case",
+          "component_count": 7,
+          "description": "From the case name: thickness, 5-digit flag, camber M, position P (4-digit), L, P, Q (5-digit); other family's slots 0."
+        },
+        {
+          "id": "potential-flow",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "Panel-method u/U_inf, v/U_inf, Cp",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Inviscid Hess-Smith solution (constant-strength source panels + one uniform vortex, Kutta condition) on the native airfoil polygon at the case angle, evaluated at every node (wall nodes 1e-7 m outside). Geometry and angle only."
+        },
+        {
+          "id": "wall-foot-arc",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "cos(pi r), sin(pi r)",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "r = sign(s) sqrt(|s|), s = signed normalized arc length (lower TE -1, LE 0, upper TE +1) of the node's foot on the wall: body-fitted position, geometry only."
+        },
+        {
+          "id": "wind-frame-xy",
+          "component_ids": [
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "x', y'",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Node coordinates rotated into the wind frame: x' = x cos a + y sin a, y' = -x sin a + y cos a."
+        },
+        {
+          "id": "alpha",
+          "component_ids": [
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "name": "alpha (rad)",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Angle of attack in radians."
+        },
+        {
+          "id": "gp-case-inputs",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "name": "GP case inputs",
+          "domain": "case",
+          "component_count": 13,
+          "description": "U_inf, log U_inf, alpha, 7 NACA parameters, panel-method pressure lift, panel-method minimum wall Cp, signed arc length of the panel stagnation point."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point: ensemble output (mean)."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2",
+            "cd-gp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point: ensemble mean, then the GP drag correction on wall nodes only. Per test case, the ensemble's total Cd is computed from its own predicted fields (official derive_airfrans_predicted_fields: pressure + friction), then the wall-node pressure is moved by the smallest dual-length-weighted change that sets the integrated pressure drag to Cd_model + 0.75 (Cd_GP - Cd_model) while keeping the pressure lift; velocity (hence friction) is unchanged."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2",
+            "cd-gp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Every member z-scores its inputs and targets with the mean and standard deviation over all nodes of its own training cases (stored as buffers in the checkpoint; constant inputs get std 1). Targets are dimensionless: N_x, N_y = (U/U_inf)/f(d) with f(d) = 1 - exp(-d/delta), and Cp = p/(U_inf^2/2); U is set to exactly 0 on wall nodes (d = 0). Members marked 'rot'/'rotw' predict the velocity in the wind frame and rotate it back. Outputs are converted back to m/s and kinematic pressure m2/s2 in native point order; ensemble means are taken in float64.",
+      "preprocessing": "Once per case, inputs only: the native .vtu/.vtp are read into a cache (node positions, U_inf vector from the case name, d = -implicit_distance, wall normals from the .vtp mapped by exact position, wall mask d == 0). The Hess-Smith panel method is solved on the native airfoil polygon (.vtp line order) at the case angle as an angle-free basis (solutions at 0 and 90 deg; any angle = cos a * u0 + sin a * u90, which the network rebuilds), and the signed arc length of each node's foot on the wall is computed from the geometry. NACA parameters are parsed from the case name. No flow field (U, p, nut) of any test case is ever read; test cases only receive these geometry/angle inputs.",
+      "sampling": "Training: 65,536 nodes per step, uniform with replacement over all nodes of all training cases; wall nodes are not oversampled but weighted 10 in the loss. GP-teacher terms add 16 random training geometries per step at extrapolated angles. Inference: all native nodes of every test case, no sampling."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "final-training-mlp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "mlp-tcpv-s0",
+            "mlp-tcpv-s1",
+            "mlp-tcpv-s2",
+            "mlp-w512-ema-tcpv-s0",
+            "mlp-w512-ema-tcpv-s1",
+            "mlp-w512-ema-tcpv-s2",
+            "mlp-rotw-tcpv-s0",
+            "mlp-rotw-tcpv-s1",
+            "mlp-rotw-tcpv-s2",
+            "mlp-w512-rotw-tcpv-s0",
+            "mlp-w512-rotw-tcpv-s1",
+            "mlp-w512-rotw-tcpv-s2"
+          ],
+          "description": "From-scratch training of each MLP member on all 804 official aoa training cases (train + validation); 4 Slurm jobs on Narval, one per configuration, the 3 seeds one after the other (jobs 11238894, 11238896, 11238898, 11238899). Teacher: a Gaussian process of the wall signed edge velocity (2 x 400 arc-length grid) of a case from alpha, U_inf and the NACA parameters, fitted beforehand on the same 804 training cases (runs/surfacegp-aoa-v-tv.npz, sha256 f94fad1030b10aa2739b462bddee5c0b3dc84e40d0e530103ed9dea42d601111; ARD kernel by marginal likelihood, length scales x1.25; 50.3 s on the local workstation CPU (Intel Xeon w7-2595X, 26 worker processes), no GPU, re-run bit-identically for timing); used only in the training loss, not at inference.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the z-scored targets [N_x, N_y, Cp] over the sampled nodes, wall nodes weighted 10 (their velocity error is 0 by construction). Plus a teacher term: z-scored squared error between the predicted wall Cp (and the first node layer above the wall) and the GP-teacher Cp, for 16 random training geometries per step at angles drawn up to 3 deg outside the training range, weighted by dual length x (1 - exp(-t/3e-4)).",
+              "weighting": "Fixed: wall nodes x10; teacher term x0.005."
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 40,000 steps."
+              }
+            ],
+            "batch": {
+              "value": 65536,
+              "unit": "random nodes per step, pooled over all training cases (+ teacher wall nodes)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 40000,
+              "description": "Fixed schedule; last step kept."
+            }
+          },
+          "run_count": 12,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            2,
+            0,
+            1,
+            2
+          ],
+          "compute": {
+            "hardware": "One NVIDIA A100-SXM4-40GB per Slurm job on the Narval cluster (Digital Research Alliance of Canada), 12 CPU cores, 100 GB host RAM.",
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 0.6675,
+            "aggregate_device_hours": 2.2636,
+            "measurement_notes": "Sum (aggregate) and union (campaign) of the Slurm elapsed times of the listed jobs (sacct), queue time excluded; one job = data loading, training, then predictions of the validation and test inputs. Duplicate jobs queued on two other clusters were cancelled before starting (0 s). The teacher GP fit (CPU) is not included in these totals.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-40GB"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "tf32",
+              "batch_size": 65536,
+              "batch_unit": "nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.12.4, PyTorch 2.14.1 (CUDA), NumPy 2.5.3 (Digital Research Alliance of Canada wheels)",
+              "notes": null
+            }
+          }
+        },
+        {
+          "id": "fit-cd-gp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "cd-gp"
+          ],
+          "description": "Deterministic fit of the drag-coefficient GP on the reference total Cd of all 804 official training cases (src/cd_gp.py fit); no gradient training of a network.",
+          "procedure": {
+            "kind": "other",
+            "description": "Marginal-likelihood optimisation of the ARD kernel hyperparameters (Adam, 300 steps), then exact linear solve for the dual coefficients.",
+            "duration": {
+              "optimizer_steps": 300,
+              "description": "300 hyperparameter steps, one solve."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "local workstation CPU (Intel Xeon w7-2595X, 26 worker processes), no GPU",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.01178,
+            "aggregate_device_hours": 0.01178,
+            "measurement_notes": "42.4 s wall clock, measured by re-running the fit on the same machine; the re-run output is bit-identical to the file used (same sha256 content).",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "Intel",
+              "model": "Xeon w7-2595X"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "fp64",
+              "batch_size": 804,
+              "batch_unit": "training cases",
+              "warmup_cases": null,
+              "software": "Python 3.12.14, NumPy 2.5.2, PyTorch 2.15.0 (CPU), airfrans 0.1.5.1, PyVista 0.48.4, VTK 9.6.2",
+              "notes": null
+            }
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-mlp-tcpv-s0",
+        "component_ids": [
+          "mlp-tcpv-s0"
+        ],
+        "sha256": "1da46ed92ef810db8ebd4980cac18f52c7c807d27db2c1015bde0762d561f7d1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_tcpv_t3e-4_40k-aoa-tv/final.pt (1083714 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-tcpv-s0.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-tcpv-s1",
+        "component_ids": [
+          "mlp-tcpv-s1"
+        ],
+        "sha256": "898acf598d3ae1342488cb3b472f5cd757a615b33ab672f0379c24d17f4811fa",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_tcpv_t3e-4_40k-s1-aoa-tv/final.pt (1083714 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-tcpv-s1.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-tcpv-s2",
+        "component_ids": [
+          "mlp-tcpv-s2"
+        ],
+        "sha256": "c4dcbde166160afadf2fed0bf5f5ad36dd3c1ed679ddd99380988ace9aea2828",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_tcpv_t3e-4_40k-s2-aoa-tv/final.pt (1083714 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-tcpv-s2.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-w512-ema-tcpv-s0",
+        "component_ids": [
+          "mlp-w512-ema-tcpv-s0"
+        ],
+        "sha256": "37853fabefc50701b8b2e1711a26e86feaa07ce22df21b025a54f237cf7a369d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_w512_ema_tcpv_t3e-4_40k-aoa-tv/final.pt (4259138 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-w512-ema-tcpv-s0.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-w512-ema-tcpv-s1",
+        "component_ids": [
+          "mlp-w512-ema-tcpv-s1"
+        ],
+        "sha256": "e7e57f78f21bd9cd494d4ee98ec2f9870aa2d5a8ac6906f64c82a955dec16e7a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_w512_ema_tcpv_t3e-4_40k-s1-aoa-tv/final.pt (4259138 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-w512-ema-tcpv-s1.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-w512-ema-tcpv-s2",
+        "component_ids": [
+          "mlp-w512-ema-tcpv-s2"
+        ],
+        "sha256": "156e4b6c4e423310f1dd9e437f6ceb06460029c2864f35db264fce89be73f461",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_w512_ema_tcpv_t3e-4_40k-s2-aoa-tv/final.pt (4259138 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-w512-ema-tcpv-s2.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-rotw-tcpv-s0",
+        "component_ids": [
+          "mlp-rotw-tcpv-s0"
+        ],
+        "sha256": "fc931bea9bffb345d1e39cfa70a1bc9bc93dfd1edd2eb7bbf7dc17ad6762f610",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_rotw_tcpv_t3e-4_40k-aoa-tv/final.pt (1086786 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-rotw-tcpv-s0.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-rotw-tcpv-s1",
+        "component_ids": [
+          "mlp-rotw-tcpv-s1"
+        ],
+        "sha256": "21f76533ca3f017a83f3e78722fada5e22f5d09392f36063376b9361ad5365b6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_rotw_tcpv_t3e-4_40k-s1-aoa-tv/final.pt (1086786 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-rotw-tcpv-s1.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-rotw-tcpv-s2",
+        "component_ids": [
+          "mlp-rotw-tcpv-s2"
+        ],
+        "sha256": "bccb8677ce4ab329d8ef0742d46c097cc08c6acb72bc6774baec1614f40e84c1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_rotw_tcpv_t3e-4_40k-s2-aoa-tv/final.pt (1086786 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-rotw-tcpv-s2.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-w512-rotw-tcpv-s0",
+        "component_ids": [
+          "mlp-w512-rotw-tcpv-s0"
+        ],
+        "sha256": "e50f8e96eabeb24ca11d909b27f86d3ae64e24f040ad196a566dea1dd2a74da4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_w512_rotw_tcpv_t3e-4_40k-aoa-tv/final.pt (4265282 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-w512-rotw-tcpv-s0.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-w512-rotw-tcpv-s1",
+        "component_ids": [
+          "mlp-w512-rotw-tcpv-s1"
+        ],
+        "sha256": "61756821981bc1d483c5b735b7724132b05ab075264bf037ae08e198ccdcfee2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_w512_rotw_tcpv_t3e-4_40k-s1-aoa-tv/final.pt (4265282 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-w512-rotw-tcpv-s1.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-mlp-w512-rotw-tcpv-s2",
+        "component_ids": [
+          "mlp-w512-rotw-tcpv-s2"
+        ],
+        "sha256": "7102b2bdd4b32e95a217ba128db428a2f031c5e01242cdf7687c42df5d40df04",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/aoa_arc_pot_w512_rotw_tcpv_t3e-4_40k-s2-aoa-tv/final.pt (4265282 bytes) as read by torch.load in src/infer.py: network state_dict including the z-score statistics buffers.",
+        "role": "Weights and normalisation statistics of member mlp-w512-rotw-tcpv-s2.",
+        "selection_rule": "Last optimizer step (40,000) of the fixed schedule of the final retraining on all official training cases (train + validation); no validation- or test-based checkpoint selection."
+      },
+      {
+        "id": "ckpt-cd-gp",
+        "component_ids": [
+          "cd-gp"
+        ],
+        "sha256": "c65ec56bec38593e71a19354d3365145917ec8b70a52b8cf1eaf965babcabd6f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/cdgp-aoa-tv.npz (253340 bytes) as read by numpy.load in src/cd_gp.py: kernel hyperparameters, dual coefficients, standardised training inputs, standardisation constants, mean of log Cd, training case names.",
+        "role": "Drag-coefficient Gaussian process of the correction step.",
+        "selection_rule": "Single deterministic fit on all official training cases (train + validation); kernel hyperparameters by maximum marginal likelihood; the correction weight 0.75 was chosen on validation data."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA A100-SXM4-40GB on Narval (AMD EPYC 7543, 8 cores allocated) for the network stage; drag correction on a local workstation CPU (Intel Xeon w7-2595X, 26 worker processes), no GPU.",
+      "max_concurrent_device_count": 1,
+      "case_count": 196,
+      "campaign_wall_time_seconds": 195.19,
+      "aggregate_device_time_seconds": 176.59,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "src/infer.py aoa in Slurm job 11260812 (one A100): 176.59 s from after the Python/PyTorch imports to the last written case, including CUDA initialisation, reading, sha256-hashing and loading the 12 checkpoints (3.71 s), then per case: reading the cached native inputs and geometry-only features, every member forward pass on all native nodes, the float64 mean and writing the fields (0.882 s per case on average). Then src/cd_gp.py apply on the local workstation CPU (Intel Xeon w7-2595X, 26 worker processes), no GPU: 18.6 s wall clock including Python start-up (GP prediction, predicted-field Cd with the official derivation script, wall-pressure correction, writing); aggregate_device_time_seconds counts the A100 only. Excluded: the per-case preprocessing done once before inference (reading the .vtu/.vtp into the input cache, panel-method solution, wall-foot arc length) and the final export of native-order arrays. Mapping to the scoring supports is the identity (native nodes, native order).",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "A100-SXM4-40GB"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "setup_wall_time_seconds": null,
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "case: all native nodes, one forward pass per member",
+        "warmup_cases": 0,
+        "software": "Python 3.12.4, PyTorch 2.14.1 (CUDA), NumPy 2.5.3 (Digital Research Alliance of Canada wheels); correction step: Python 3.12.14, NumPy 2.5.2, PyTorch 2.15.0 (CPU), airfrans 0.1.5.1, PyVista 0.48.4, VTK 9.6.2",
+        "notes": "float32 forward passes (no TF32); mean and correction in float64."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Baptiste Arnould",
+  "institution": "Polytechnique Montr\u00e9al",
+  "paper_url": "",
+  "submitted_at": "2026-12-02",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/potential-mlp-cdgp-aoa-extrapolation-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "51f413bedde5c84dc28de02c8a038b2c78ae910b9af0d12a3b2713529368cffd"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "483cccc679c019aaa1a4de8265be21523645151747ded635430070cd2a9753b5"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "48964d65d493d42c9e74c4cafbdd915d7a52b68dee81bd259dfb7d8ddbfe4f8c",
+    "case_count": 196
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.376442112400581,
+    "flow_domain_velocity_physical_rel_l2": 0.2574924088913563,
+    "flow_domain_velocity_rel_l1": 0.8954527676000159,
+    "flow_domain_pressure_rel_l2": 4.437173833177835,
+    "flow_domain_pressure_physical_rel_l2": 2.29936163279198,
+    "flow_domain_pressure_rel_l1": 2.8932630121033114,
+    "surface_pressure_rel_l2": 2.6180646204214226,
+    "surface_pressure_equal_entity_rel_l2": 6.453391240262144,
+    "surface_pressure_rel_l1": 1.6546996020777565,
+    "surface_wall_shear_rel_l2": 3.1987610186901754,
+    "surface_wall_shear_equal_entity_rel_l2": 4.522008202266633,
+    "surface_wall_shear_rel_l1": 2.0203246510426673,
+    "cd_r2": 0.8225647853174817,
+    "cl_r2": 0.9998709343175368,
+    "c_drag_mae": 0.0007393469042300155,
+    "c_lift_mae": 0.0053260960457277365,
+    "velocity_profile_r2": 0.99803896933108,
+    "overall_score": 88.39204169716214,
+    "field_score": 82.20777268189508,
+    "force_score": 89.34872449175037,
+    "diagnostic_score": 99.803896933108
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 196,
+    "case_set_id": "aoa_extrapolation",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
