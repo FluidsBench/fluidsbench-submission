@@ -1,0 +1,366 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "fluidflow-p8-h128-d12-tta4-v1",
+  "result_revision": {
+    "series_id": "fluidflow-p8-h128-d12-tta4",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "FluidFlow: PointViT p8 (width 128, 12 blocks) with 4-view test-time augmentation",
+  "model_type": "Transformer",
+  "model_types": [
+    "Transformer",
+    "Point cloud",
+    "Vision Transformer"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record of a single point-cloud Vision Transformer trained from scratch on the official train split only, evaluated once on official_test with 4-view test-time augmentation. Parameter counts are exact sums of numel() over model.parameters(). Inference timing and checkpoint bytes are from the run that produced the submitted predictions; training compute from Slurm accounting.",
+    "architecture": {
+      "description": "PointViT, a Vision Transformer on the native surface point cloud of a design. The points are sorted along a Morton (Z-order) curve and split into patches of 8 consecutive points (one token each, ~45k-68k tokens per design). Every point carries its standardised x, y, z, 6 Fourier frequencies of them (sin, cos) and 7 local-geometry features (unsigned normal n n^T and surface variation, from the PCA of the 16 nearest points); a PointNet patch embedder (per-point MLP of width 128 on the point features and its offset / RMS radius in the patch, max + mean pooling) maps each patch to a 128-wide token; 12 pre-norm transformer blocks (2 heads, SwiGLU MLP ratio 2.5, QK norm) with 3-D rotary position embedding of the patch centroids attend over all the tokens of the design (padding masked); a per-point MLP decoder of width 128 (token feature + the point's own features and position in its patch) predicts the standardised pressure p at every point. Each network uses the EMA of its weights at the last checkpoint. Test-time augmentation: the prediction is the mean over 4 views of every design (the design and its mirror image y -> -y, each with the Morton order of the points and with 1 fixed random Morton order(s), i.e. other partitions into patches), each mapped back to the points exactly.",
+      "total_parameter_count": 1897337,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 1897337,
+      "components": [
+        {
+          "id": "pointvit-p8_h128_d12_s6",
+          "family": "Transformer (point-cloud Vision Transformer)",
+          "role": "Predicts the pressure p at every native surface point",
+          "description": "p8_h128_d12_s6: patch 8, width 128, 12 blocks, 2 heads; exact parameter count = sum of numel() over model.parameters().",
+          "parameter_count": 1897337
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "patch-size",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "patch_size",
+          "value": 8,
+          "description": "Consecutive Morton-sorted points per token."
+        },
+        {
+          "id": "hidden-size",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "hidden_size",
+          "value": 128,
+          "description": "Token width."
+        },
+        {
+          "id": "depth",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "depth",
+          "value": 12,
+          "description": "Transformer blocks."
+        },
+        {
+          "id": "heads",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "num_heads",
+          "value": 2,
+          "description": "Attention heads."
+        },
+        {
+          "id": "mlp-ratio",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "mlp_ratio",
+          "value": 2.5,
+          "description": "SwiGLU hidden width = 2/3 x ratio x token width."
+        },
+        {
+          "id": "fourier",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "num_frequencies",
+          "value": 6,
+          "description": "Fourier frequencies of x, y, z per point."
+        },
+        {
+          "id": "embed-width",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "embed_width",
+          "value": 128,
+          "description": "Width of the PointNet patch embedder."
+        },
+        {
+          "id": "decoder-width",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "decoder_width",
+          "value": 128,
+          "description": "Width of the per-point decoder MLP."
+        },
+        {
+          "id": "rope",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "rope_freqs",
+          "value": "(0.5, 64.0) rad per standardised unit",
+          "description": "3-D rotary embedding of patch centroids: min / max frequencies."
+        },
+        {
+          "id": "lr",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "peak learning rate (Muon and AdamW)",
+          "value": 0.0024,
+          "description": "See the training stage."
+        },
+        {
+          "id": "ema",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "EMA decay / update interval",
+          "value": "0.999 / 12 steps",
+          "description": "EMA of the weights used for inference."
+        },
+        {
+          "id": "tta-views",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "test-time augmentation views",
+          "value": 4,
+          "description": "Views averaged per design (mirror x Morton orders), see the architecture description."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "point-xyz",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "x, y, z",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Coordinates (m) of every native surface point, standardised with the train-split mean and standard deviation per axis (mirrored y -> -y in the mirror views); the network adds 6 Fourier frequencies (sin, cos) of them."
+        },
+        {
+          "id": "point-geometry",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "name": "local surface geometry",
+          "domain": "surface",
+          "component_count": 7,
+          "description": "Per point, from the PCA of its 16 nearest points (scipy cKDTree): the 6 entries of n n^T for the unsigned normal n (eigenvector of the smallest eigenvalue) and the surface variation sqrt(3 l0 / (l0 + l1 + l2)); rounded to float16. Computed from the point coordinates only."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge pressure (m^2/s^2) at every native surface point of every official_test design."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Coordinates: per-axis mean and standard deviation over all points of the train split (x 1.5370 / 1.3970 m, y -0.0081 / 0.6441 m, z 0.5935 / 0.3882 m). Pressure: mean -93.4105 and standard deviation 120.7879 m^2/s^2 over all points of the train split; predictions are de-standardised. Geometry features are not rescaled.",
+      "preprocessing": "Per design, from the native points only: Morton (Z-order) sort of the points (21 bits per axis over the design's bounding cube), local geometry from the PCA of the 16 nearest points, padding to a multiple of the patch size (masked). No mesh connectivity, CAD or other modality is used. Predictions are permuted back to the native order exactly.",
+      "sampling": "No subsampling: training and inference use every native point of every design. Training augmentation: each time a design is drawn, a random Morton order (random grid shift and axis interleaving, i.e. another partition into patches) and, half of the time, the mirror image y -> -y. Inference: the fixed views of the test-time augmentation (random orders seeded by the view and the design's position in the DrivAerNet++ test.txt list)."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-p8_h128_d12_s6",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "pointvit-p8_h128_d12_s6"
+          ],
+          "description": "Training from scratch of p8_h128_d12_s6 on the official train split (5,816 designs; excluded: E_S_WWC_WM_078, a training design whose rear wheels are missing), validation held out (MSE on 200 validation designs at every checkpoint, monitoring only). 18,000 optimizer steps; EMA of the weights (decay 0.999, update every 12 steps); checkpoints every 1,200 steps; the last one is used.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error of the standardised pressure over every real (non-padding) point of the designs of the batch.",
+              "weighting": "Equal weight per point; single loss term."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices)",
+                "learning_rate": 0.0024,
+                "schedule": "Cosine annealing from 0.0024 to 1e-06 over 18,000 steps, no warm-up; update RMS matched to AdamW (match_rms_adamw), weight decay 0.01; gradient norm clipped to 1."
+              },
+              {
+                "name": "AdamW (biases, norms, other 1-D parameters)",
+                "learning_rate": 0.0024,
+                "schedule": "Cosine annealing from 0.0024 to 1e-06 over 18,000 steps, no warm-up."
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "designs (all their native points) per optimizer step, one design per GPU",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 49.52,
+              "optimizer_steps": 18000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            6
+          ],
+          "compute": {
+            "hardware": "MareNostrum 5 accelerated partition (Barcelona Supercomputing Center): 16 GPUs per job (4 nodes x 4 GPUs, 80 CPU cores per node); GPUs: NVIDIA H100, 65247 MiB",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 16,
+            "campaign_wall_time_hours": 1.260278,
+            "aggregate_device_hours": 20.164444,
+            "measurement_notes": "Slurm jobs / job steps 49668909.1 (COMPLETED; a JOB.STEP is the training step of a job whose other nodes ran unrelated work, counted alone). aggregate_device_hours = sum of sacct ElapsedRaw x allocated GPUs (gres/gpu) over these: allocated time including start-up, data loading, monitoring validation, checkpointing and the final prediction of the validation split. Campaign wall time from the first job start to the last job end. GPU model from nvidia-smi in the job output. Development runs (architecture and hyperparameter search) are not included.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "H100 64GB"
+            },
+            "devices_per_job": 16
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-p8_h128_d12_s6",
+        "component_ids": [
+          "pointvit-p8_h128_d12_s6"
+        ],
+        "sha256": "166f153918f0111db5b41cd773ed539a2c2794759491fcbc3db3b23335f049f8",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of model-15.pt (23,170,892 bytes) written by the training script at step 18,000 (torch.save dict: training weights, EMA weights, optimizer and scheduler states, loss histories); the EMA weights are loaded. The train-split standardisation statistics come from norm_stats.pt of the same run folder.",
+        "role": "Weights of pointvit-p8_h128_d12_s6.",
+        "selection_rule": "The last checkpoint (step 18,000) of the fixed-length schedule, fixed before training; no early stopping, no validation- or test-based checkpoint selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One MareNostrum 5 ACC node (as03r1b24, Slurm job 49674867): 4 x NVIDIA H100 (64804 MiB), Intel(R) Xeon(R) Platinum 8460Y+, 160 CPU cores; 39 CPU worker processes per GPU for the preprocessing.",
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 4,
+      "max_concurrent_jobs": 1,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 84.584,
+      "aggregate_device_time_seconds": 338.336,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 90.808,
+          "aggregate_device_time_seconds": 363.232
+        },
+        {
+          "wall_time_seconds": 84.2,
+          "aggregate_device_time_seconds": 336.8
+        },
+        {
+          "wall_time_seconds": 84.584,
+          "aggregate_device_time_seconds": 338.336
+        }
+      ],
+      "setup_wall_time_seconds": 26.3,
+      "peak_device_memory_bytes": 2841043968,
+      "execution": {
+        "precision": "mixed",
+        "batch_size": 4,
+        "batch_unit": "views of one design (all its native points, padded to a multiple of the patch size) per forward pass of each network",
+        "warmup_cases": 4,
+        "software": "Python 3.12.12, PyTorch 2.14.1+cu132 (CUDA 13.2), flash-attn-4 4.0.0b33, NumPy 2.4.3, SciPy 1.17.0",
+        "notes": "float32 weights and outputs, bf16 autocast for matrix products and attention (flash attention with a key padding mask)."
+      },
+      "measurement_notes": "scripts/fluidsbench_predict.py, one process per GPU (torchrun), each predicting every 4th design of the official order. Timer (time.perf_counter after a barrier of all processes) starts with the native float32 points of every design already in host memory (read from the VTK files before) and stops after a final barrier once every process has its predictions in host memory (CUDA synchronised). Inside: Morton sort, 16-nearest-neighbour geometry, standardisation, 4 views x 1 network(s) on the GPU, de-standardisation, averaging, the inverse permutations to the native order and the device-to-host copies; CPU preprocessing runs in process pools overlapped with the GPU. aggregate_device_time_seconds = wall time x 4 allocated GPUs (idle time included). Outside: model loading and 4 warm-up design(s) (26.3 s, setup_wall_time_seconds), VTK reading (19.1 s), writing the prediction files. 3 complete run(s); the lower-median-wall-time run is reported. Peak device memory: torch.cuda.max_memory_allocated, max over GPUs.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "H100 64GB"
+      },
+      "devices_per_job": 4
+    }
+  },
+  "submitter_name": "David Ramos Archilla",
+  "institution": "Universidad Politécnica de Madrid",
+  "paper_url": "https://arxiv.org/abs/2604.08586",
+  "submitted_at": "2026-12-03",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 1.897337,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry entries/fluidflow-p8-h128-d12-tta4-v1 --output work/fluidflow-p8-h128-d12-tta4-v1 --support-root support/drivaernetplusplus --resume && python scripts/drivaernetplusplus.py package --evaluation-root work/fluidflow-p8-h128-d12-tta4-v1/evaluation --config package-config.json --discretization-cases discretization-cases.jsonl --checkpoint ckpt-p8_h128_d12_s6=results/drivaernet/trainonly/p8_h128_d12_s6/model-15.pt --output submissions/drivaernetplusplus/fluidflow-p8-h128-d12-tta4-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "a71c6946edd792393f77bac60fd24d2016a30b00b1ecb38e249edbae76337c33"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "f69299a74d3c0a819b114254feab0a975639e4f48f01faf3646c22db9c9015b6"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "7f911f79fe674b917744dc91bdf01ab88b3a1ba1b85041b9b9831290139ef0ea",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 86.3667378132361,
+    "surface_pressure_rel_l2": 13.633262186763897,
+    "surface_pressure_equal_entity_rel_l2": 14.04934020459886,
+    "surface_pressure_rel_l1": 9.597961779634263,
+    "surface_pressure_r2": 0.9662872854868865
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
