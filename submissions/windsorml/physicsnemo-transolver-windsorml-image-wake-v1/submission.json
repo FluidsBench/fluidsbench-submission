@@ -1,0 +1,1635 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "physicsnemo-transolver-windsorml-image-wake-v1",
+  "result_revision": {
+    "series_id": "physicsnemo-transolver-windsorml-image-wake",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial version."
+  },
+  "model": "Transolver",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "PhysicsNeMo Transolver (physicsnemo.models.transolver.Transolver, unmodified), trained from scratch with the PhysicsNeMo unified external-aerodynamics recipe on the WindsorML image_wake split's 239 official training cases (WindsorML v2 split lists) only: no pretraining and no external data. A six-member surface ensemble and a six-member volume ensemble, equal weights. The starting configuration is the PhysicsNeMo recipe's default for Transolver, which was developed on DrivAerML; every WindsorML-specific choice (model size, inputs, optimizer settings) was made on WindsorML validation cases of the Full split, and the ensemble on this split's own validation cases. Every checkpoint is the final epoch of a fixed schedule.",
+    "architecture": {
+      "description": "12 Transolver models (physicsnemo.models.transolver.Transolver, unmodified; 8 heads, 256 slices, width 256): six surface models (8 layers; seeds 42, 43, 44, 45, 46, 47) and six volume models (12 layers; two configurations, which differ only in the peak learning rate, with seeds 42, 43 and 44 each), the schedules described in the training stages; each part's fields are the equal-weight mean of its models' predictions at every native entity. Surface: inputs boundary-point coordinates and published normals, global input the unit freestream direction; outputs Cp and the Cf vector. Volume: inputs cell centroids, signed distance to the case's STL and its direction, the unit freestream direction; outputs U and raw mean pressure.",
+      "total_parameter_count": 89918448,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 89918448,
+      "components": [
+        {
+          "id": "transolver-surface-s42",
+          "family": "Transolver",
+          "role": "Member s42 of the 6-model surface ensemble, weight 0.166667: predicts every surface field at every native surface entity.",
+          "description": "Transolver surface model: predicts cpavg and cfx/y/zavg at every native boundary point.",
+          "parameter_count": 6021956
+        },
+        {
+          "id": "transolver-surface-s43",
+          "family": "Transolver",
+          "role": "Member s43 of the 6-model surface ensemble, weight 0.166667: predicts every surface field at every native surface entity.",
+          "description": "Transolver surface model: predicts cpavg and cfx/y/zavg at every native boundary point.",
+          "parameter_count": 6021956
+        },
+        {
+          "id": "transolver-surface-s44",
+          "family": "Transolver",
+          "role": "Member s44 of the 6-model surface ensemble, weight 0.166667: predicts every surface field at every native surface entity.",
+          "description": "Transolver surface model: predicts cpavg and cfx/y/zavg at every native boundary point.",
+          "parameter_count": 6021956
+        },
+        {
+          "id": "transolver-surface-s45",
+          "family": "Transolver",
+          "role": "Member s45 of the 6-model surface ensemble, weight 0.166667: predicts every surface field at every native surface entity.",
+          "description": "Transolver surface model: predicts cpavg and cfx/y/zavg at every native boundary point.",
+          "parameter_count": 6021956
+        },
+        {
+          "id": "transolver-surface-s46",
+          "family": "Transolver",
+          "role": "Member s46 of the 6-model surface ensemble, weight 0.166667: predicts every surface field at every native surface entity.",
+          "description": "Transolver surface model: predicts cpavg and cfx/y/zavg at every native boundary point.",
+          "parameter_count": 6021956
+        },
+        {
+          "id": "transolver-surface-s47",
+          "family": "Transolver",
+          "role": "Member s47 of the 6-model surface ensemble, weight 0.166667: predicts every surface field at every native surface entity.",
+          "description": "Transolver surface model: predicts cpavg and cfx/y/zavg at every native boundary point.",
+          "parameter_count": 6021956
+        },
+        {
+          "id": "transolver-volume-s42",
+          "family": "Transolver",
+          "role": "Member s42 of the 6-model volume ensemble, weight 0.166667: predicts every volume field at every native volume entity.",
+          "description": "Transolver volume model: predicts velocityx/y/zavg and raw pressureavg at every native volume cell (queried at its centroid).",
+          "parameter_count": 8964452
+        },
+        {
+          "id": "transolver-volume-s43",
+          "family": "Transolver",
+          "role": "Member s43 of the 6-model volume ensemble, weight 0.166667: predicts every volume field at every native volume entity.",
+          "description": "Transolver volume model: predicts velocityx/y/zavg and raw pressureavg at every native volume cell (queried at its centroid).",
+          "parameter_count": 8964452
+        },
+        {
+          "id": "transolver-volume-s44",
+          "family": "Transolver",
+          "role": "Member s44 of the 6-model volume ensemble, weight 0.166667: predicts every volume field at every native volume entity.",
+          "description": "Transolver volume model: predicts velocityx/y/zavg and raw pressureavg at every native volume cell (queried at its centroid).",
+          "parameter_count": 8964452
+        },
+        {
+          "id": "transolver-volume-lr0.002-s42",
+          "family": "Transolver",
+          "role": "Member lr0.002-s42 of the 6-model volume ensemble, weight 0.166667: predicts every volume field at every native volume entity.",
+          "description": "Transolver volume model: predicts velocityx/y/zavg and raw pressureavg at every native volume cell (queried at its centroid).",
+          "parameter_count": 8964452
+        },
+        {
+          "id": "transolver-volume-lr0.002-s43",
+          "family": "Transolver",
+          "role": "Member lr0.002-s43 of the 6-model volume ensemble, weight 0.166667: predicts every volume field at every native volume entity.",
+          "description": "Transolver volume model: predicts velocityx/y/zavg and raw pressureavg at every native volume cell (queried at its centroid).",
+          "parameter_count": 8964452
+        },
+        {
+          "id": "transolver-volume-lr0.002-s44",
+          "family": "Transolver",
+          "role": "Member lr0.002-s44 of the 6-model volume ensemble, weight 0.166667: predicts every volume field at every native volume entity.",
+          "description": "Transolver volume model: predicts velocityx/y/zavg and raw pressureavg at every native volume cell (queried at its centroid).",
+          "parameter_count": 8964452
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "transolver-act",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "act",
+          "value": "gelu",
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-activation-checkpointing",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "activation_checkpointing",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-checkpointing-ratio",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "checkpointing_ratio",
+          "value": 1.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-dropout",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "dropout",
+          "value": 0.0,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-embedding-dim",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "name": "embedding_dim",
+          "value": 6,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-functional-dim",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "functional_dim",
+          "value": 3,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-mlp-ratio",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "mlp_ratio",
+          "value": 4,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-n-head",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "n_head",
+          "value": 8,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-n-hidden",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "n_hidden",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-n-layers",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "name": "n_layers",
+          "value": 8,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-out-dim",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "out_dim",
+          "value": 4,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-plus",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "plus",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-slice-num",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "slice_num",
+          "value": 256,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-unified-pos",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "unified_pos",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-use-te",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "use_te",
+          "value": false,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-embedding-dim-2",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "embedding_dim",
+          "value": 7,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "transolver-n-layers-2",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "n_layers",
+          "value": 12,
+          "description": "Model configuration value."
+        },
+        {
+          "id": "ensemble-surface-member-count",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "name": "ensemble.surface.member_count",
+          "value": 6,
+          "description": "Distinct trained models averaged for the surface fields."
+        },
+        {
+          "id": "ensemble-surface-weights",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "name": "ensemble.surface.weights",
+          "value": "{\"transolver-surface-s42\": 0.166666666667, \"transolver-surface-s43\": 0.166666666667, \"transolver-surface-s44\": 0.166666666667, \"transolver-surface-s45\": 0.166666666667, \"transolver-surface-s46\": 0.166666666667, \"transolver-surface-s47\": 0.166666666667}",
+          "description": "Weight of each component in the surface ensemble mean, normalized to sum 1."
+        },
+        {
+          "id": "ensemble-surface-combination",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "name": "ensemble.surface.combination",
+          "value": "weighted_mean",
+          "description": "Each native surface entity's fields are the weighted arithmetic mean of the members' predictions (accumulated in float64, stored as float32), computed by the submitter's averaging tool after each member's complete-split inference."
+        },
+        {
+          "id": "ensemble-volume-member-count",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "ensemble.volume.member_count",
+          "value": 6,
+          "description": "Distinct trained models averaged for the volume fields."
+        },
+        {
+          "id": "ensemble-volume-weights",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "ensemble.volume.weights",
+          "value": "{\"transolver-volume-s42\": 0.166666666667, \"transolver-volume-s43\": 0.166666666667, \"transolver-volume-s44\": 0.166666666667, \"transolver-volume-lr0.002-s42\": 0.166666666667, \"transolver-volume-lr0.002-s43\": 0.166666666667, \"transolver-volume-lr0.002-s44\": 0.166666666667}",
+          "description": "Weight of each component in the volume ensemble mean, normalized to sum 1."
+        },
+        {
+          "id": "ensemble-volume-combination",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "ensemble.volume.combination",
+          "value": "weighted_mean",
+          "description": "Each native volume entity's fields are the weighted arithmetic mean of the members' predictions (accumulated in float64, stored as float32), computed by the submitter's averaging tool after each member's complete-split inference."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "transolver-interior-points",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "interior.points",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Query point coordinates in metres, WindsorML data frame (y up, floor y = 0); for the surface, the native boundary points; for the volume, the cell centroids."
+        },
+        {
+          "id": "transolver-interior-point-data-normals",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "name": "interior.point_data.normals",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Published unit surface normal at the boundary point (out of the body)."
+        },
+        {
+          "id": "transolver-global-data-u-inf-dir",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47",
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "global_data.U_inf_dir",
+          "domain": "global",
+          "component_count": 3,
+          "description": "Unit freestream direction of the yawed tunnel (cos 2.5 deg, 0, -sin 2.5 deg), the same for every case."
+        },
+        {
+          "id": "transolver-interior-point-data-sdf",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "interior.point_data.sdf",
+          "domain": "mesh",
+          "component_count": 1,
+          "description": "Signed distance from the query point to the case's published STL."
+        },
+        {
+          "id": "transolver-interior-point-data-sdf-normals",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "name": "interior.point_data.sdf_normals",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "Unit direction from the closest STL point to the query point."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.cpavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean surface pressure coefficient on every official WindsorML boundary point.",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "production": "derived_from_model_output"
+        },
+        {
+          "field_id": "surface-native.cfxavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean x skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "production": "derived_from_model_output"
+        },
+        {
+          "field_id": "surface-native.cfyavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean y skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "production": "derived_from_model_output"
+        },
+        {
+          "field_id": "surface-native.cfzavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean z skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "transolver-surface-s42",
+            "transolver-surface-s43",
+            "transolver-surface-s44",
+            "transolver-surface-s45",
+            "transolver-surface-s46",
+            "transolver-surface-s47"
+          ],
+          "production": "derived_from_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityxavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean x velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "production": "derived_from_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityyavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean y velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "production": "derived_from_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityzavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean z velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "production": "derived_from_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.pressureavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean pressure on every official WindsorML volume cell.",
+          "component_ids": [
+            "transolver-volume-s42",
+            "transolver-volume-s43",
+            "transolver-volume-s44",
+            "transolver-volume-lr0.002-s42",
+            "transolver-volume-lr0.002-s43",
+            "transolver-volume-lr0.002-s44"
+          ],
+          "production": "derived_from_model_output"
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Surface: Cp kept raw, Cf z-scored (zero mean, one shared std); volume: velocity divided by |U_inf| = 40 m/s, raw pressureavg z-scored; all statistics from the split's training cases only.",
+      "preprocessing": "Each case's boundary_N.vtu points (with published dual areas and normals) and a fixed uniform random subset of 16 M volume cells (centroids = vertex means, with their cell fields) are stored as PhysicsNeMo DomainMesh files.",
+      "sampling": "Training: 200,000 boundary points per step drawn uniformly with dual-area loss weights; 200,000 volume cells per step drawn uniformly. Inference: every native boundary point and volume cell, in uniform random partitions of 200,000 points."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-transolver-surface-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-surface-s42"
+          ],
+          "description": "Supervised training from scratch (no pretraining), surface member s42 (seed 42), on the split's 239 official training cases; 200,000 boundary points per case and step, bfloat16 autocast; final epoch 1,187 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on Cp and standardized Cf (channel-averaged)",
+              "weighting": "Per-point published dual-area weights; points drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 1187 epochs, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1187,
+              "description": "1,187 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.704,
+            "aggregate_device_hours": 6.81,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-surface-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-surface-s43"
+          ],
+          "description": "Supervised training from scratch (no pretraining), surface member s43 (seed 43), on the split's 239 official training cases; 200,000 boundary points per case and step, bfloat16 autocast; final epoch 1,187 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on Cp and standardized Cf (channel-averaged)",
+              "weighting": "Per-point published dual-area weights; points drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 1187 epochs, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1187,
+              "description": "1,187 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.695,
+            "aggregate_device_hours": 6.77,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-surface-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-surface-s44"
+          ],
+          "description": "Supervised training from scratch (no pretraining), surface member s44 (seed 44), on the split's 239 official training cases; 200,000 boundary points per case and step, bfloat16 autocast; final epoch 1,187 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on Cp and standardized Cf (channel-averaged)",
+              "weighting": "Per-point published dual-area weights; points drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 1187 epochs, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1187,
+              "description": "1,187 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.706,
+            "aggregate_device_hours": 6.82,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-surface-s45",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-surface-s45"
+          ],
+          "description": "Supervised training from scratch (no pretraining), surface member s45 (seed 45), on the split's 239 official training cases; 200,000 boundary points per case and step, bfloat16 autocast; final epoch 1,187 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on Cp and standardized Cf (channel-averaged)",
+              "weighting": "Per-point published dual-area weights; points drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 1187 epochs, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1187,
+              "description": "1,187 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            45
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.68,
+            "aggregate_device_hours": 6.72,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-surface-s46",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-surface-s46"
+          ],
+          "description": "Supervised training from scratch (no pretraining), surface member s46 (seed 46), on the split's 239 official training cases; 200,000 boundary points per case and step, bfloat16 autocast; final epoch 1,187 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on Cp and standardized Cf (channel-averaged)",
+              "weighting": "Per-point published dual-area weights; points drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 1187 epochs, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1187,
+              "description": "1,187 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            46
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.684,
+            "aggregate_device_hours": 6.73,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-surface-s47",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-surface-s47"
+          ],
+          "description": "Supervised training from scratch (no pretraining), surface member s47 (seed 47), on the split's 239 official training cases; 200,000 boundary points per case and step, bfloat16 autocast; final epoch 1,187 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on Cp and standardized Cf (channel-averaged)",
+              "weighting": "Per-point published dual-area weights; points drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 1187 epochs, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1187,
+              "description": "1,187 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            47
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.692,
+            "aggregate_device_hours": 6.76,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-volume-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-volume-s42"
+          ],
+          "description": "Supervised training from scratch (no pretraining), volume member s42 (peak learning rate 0.001, seed 42), on the split's 239 official training cases; 200,000 volume cells per case and step, bfloat16 autocast; final epoch 848 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on velocity / |U_inf| and standardized raw mean pressure (channel-averaged)",
+              "weighting": "Equal cell weights; cells drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 848 epochs to 1e-06, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "description": "848 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.81,
+            "aggregate_device_hours": 7.24,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-volume-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-volume-s43"
+          ],
+          "description": "Supervised training from scratch (no pretraining), volume member s43 (peak learning rate 0.001, seed 43), on the split's 239 official training cases; 200,000 volume cells per case and step, bfloat16 autocast; final epoch 848 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on velocity / |U_inf| and standardized raw mean pressure (channel-averaged)",
+              "weighting": "Equal cell weights; cells drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 848 epochs to 1e-06, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "description": "848 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.811,
+            "aggregate_device_hours": 7.24,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-volume-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-volume-s44"
+          ],
+          "description": "Supervised training from scratch (no pretraining), volume member s44 (peak learning rate 0.001, seed 44), on the split's 239 official training cases; 200,000 volume cells per case and step, bfloat16 autocast; final epoch 848 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on velocity / |U_inf| and standardized raw mean pressure (channel-averaged)",
+              "weighting": "Equal cell weights; cells drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.001,
+                "schedule": "CosineAnnealingLR over 848 epochs to 1e-06, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "description": "848 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.809,
+            "aggregate_device_hours": 7.23,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-volume-lr0.002-s42",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-volume-lr0.002-s42"
+          ],
+          "description": "Supervised training from scratch (no pretraining), volume member lr0.002-s42 (peak learning rate 0.002, seed 42), on the split's 239 official training cases; 200,000 volume cells per case and step, bfloat16 autocast; final epoch 848 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on velocity / |U_inf| and standardized raw mean pressure (channel-averaged)",
+              "weighting": "Equal cell weights; cells drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.002,
+                "schedule": "CosineAnnealingLR over 848 epochs to 1e-06, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "description": "848 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            42
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.82,
+            "aggregate_device_hours": 7.28,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-volume-lr0.002-s43",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-volume-lr0.002-s43"
+          ],
+          "description": "Supervised training from scratch (no pretraining), volume member lr0.002-s43 (peak learning rate 0.002, seed 43), on the split's 239 official training cases; 200,000 volume cells per case and step, bfloat16 autocast; final epoch 848 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on velocity / |U_inf| and standardized raw mean pressure (channel-averaged)",
+              "weighting": "Equal cell weights; cells drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.002,
+                "schedule": "CosineAnnealingLR over 848 epochs to 1e-06, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "description": "848 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            43
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.832,
+            "aggregate_device_hours": 7.32,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        },
+        {
+          "id": "train-transolver-volume-lr0.002-s44",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "transolver-volume-lr0.002-s44"
+          ],
+          "description": "Supervised training from scratch (no pretraining), volume member lr0.002-s44 (peak learning rate 0.002, seed 44), on the split's 239 official training cases; 200,000 volume cells per case and step, bfloat16 autocast; final epoch 848 kept.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss on velocity / |U_inf| and standardized raw mean pressure (channel-averaged)",
+              "weighting": "Equal cell weights; cells drawn uniformly"
+            },
+            "optimizers": [
+              {
+                "name": "Muon (2-D weight matrices) + AdamW (other parameters), weight decay 0.0001",
+                "learning_rate": 0.002,
+                "schedule": "CosineAnnealingLR over 848 epochs to 1e-06, stepped per epoch"
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "case per GPU (4 GPUs, data parallel)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 848,
+              "description": "848 epochs over the split's 239 training cases."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            44
+          ],
+          "compute": {
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 1.83,
+            "aggregate_device_hours": 7.31,
+            "hardware": "1 node x 4 NVIDIA GB300",
+            "measurement_notes": "Device-hours of the final training run (allocated GPUs x elapsed time).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB300"
+            },
+            "devices_per_job": 4,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "transolver-surface-s42-weights",
+        "component_ids": [
+          "transolver-surface-s42"
+        ],
+        "sha256": "ead2b7744a5dc3bc1086d3a0b6d5a6d752653031f09806599e6694a8ffb59d1b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 1187), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-surface-norm-stats",
+        "component_ids": [
+          "transolver-surface-s42",
+          "transolver-surface-s43",
+          "transolver-surface-s44",
+          "transolver-surface-s45",
+          "transolver-surface-s46",
+          "transolver-surface-s47"
+        ],
+        "sha256": "47d32f964f347f4c168a87751d0ab4073b0f4bb151111daf94eb67421d5caf76",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-surface-s43-weights",
+        "component_ids": [
+          "transolver-surface-s43"
+        ],
+        "sha256": "ebd5e93811de176fcb4eeda4e17cfc04d90e02ac41e57eb38592813cd479b7f8",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 1187), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-surface-s44-weights",
+        "component_ids": [
+          "transolver-surface-s44"
+        ],
+        "sha256": "c9a413aa031db2a56a1e62b860c4551e988fb23dd4f118ab1143b1cfa3ba1219",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 1187), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-surface-s45-weights",
+        "component_ids": [
+          "transolver-surface-s45"
+        ],
+        "sha256": "b39bcf793eb824743eb5e6a8471782c2fc6de92b148fc63cccbd1616cd56a054",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 1187), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-surface-s46-weights",
+        "component_ids": [
+          "transolver-surface-s46"
+        ],
+        "sha256": "55f0c5ef3c908af79bca3e76f288c59220f4e722d66b99b0c35c1bf664b5e13f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 1187), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-surface-s47-weights",
+        "component_ids": [
+          "transolver-surface-s47"
+        ],
+        "sha256": "a05ed5be41a2f6a9df1841a7fb722df4281c778dfdc2c3a0b01b6d81df7153f8",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 1187), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-volume-s42-weights",
+        "component_ids": [
+          "transolver-volume-s42"
+        ],
+        "sha256": "9b545d168310c728f53e049809a31ad6c2891c5a74b7338722990a8b81b0d2ee",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-volume-norm-stats",
+        "component_ids": [
+          "transolver-volume-s42",
+          "transolver-volume-s43",
+          "transolver-volume-s44",
+          "transolver-volume-lr0.002-s42",
+          "transolver-volume-lr0.002-s43",
+          "transolver-volume-lr0.002-s44"
+        ],
+        "sha256": "8aaf566e5c4bfc8150bc420d8bc090d62faedae60999f10f5af91e0d67308668",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the normalization-statistics file, loaded by the inference program. The same bytes are loaded by every listed component.",
+        "role": "Training-set normalization statistics.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-volume-s43-weights",
+        "component_ids": [
+          "transolver-volume-s43"
+        ],
+        "sha256": "4e5b4120b02287e78dee93121f383a2639e2f553e2e14e9b24ed575354d04d34",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-volume-s44-weights",
+        "component_ids": [
+          "transolver-volume-s44"
+        ],
+        "sha256": "58cc562d1b3c403c4674490896856e2ec783b4d87020a109974cb51e3503da68",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-volume-lr0.002-s42-weights",
+        "component_ids": [
+          "transolver-volume-lr0.002-s42"
+        ],
+        "sha256": "d8eb241e24317e619d34db8e04b3d80bcd2b8bc1d83c22bb7230d4ca63c00b07",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-volume-lr0.002-s43-weights",
+        "component_ids": [
+          "transolver-volume-lr0.002-s43"
+        ],
+        "sha256": "7267e7d03cc6ccfca0452ffca585869e7572d54f36a34d8c3742f5cbebb54f41",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      },
+      {
+        "id": "transolver-volume-lr0.002-s44-weights",
+        "component_ids": [
+          "transolver-volume-lr0.002-s44"
+        ],
+        "sha256": "82ddfe5f60ff1c827ef380fbb936542c749e0e5e45f8d0abe7c6098d593e2ecf",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of this component's weights file (epoch 848), loaded by the inference program.",
+        "role": "Model weights.",
+        "selection_rule": "Every member: the final epoch of a fixed schedule. The equal-weight ensemble was chosen on the split's validation cases. The recipe and the model inputs were chosen on the Full split's official validation cases and reused here."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 node x 4 NVIDIA GB300",
+      "max_concurrent_device_count": 4,
+      "case_count": 71,
+      "campaign_wall_time_seconds": 20781.998118955577,
+      "aggregate_device_time_seconds": 83127.9924758223,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Ensemble of 6 member inference campaigns, each timed so: One process per device, each on its own shard of the cases. Per case the timer starts with the case's model inputs and native query points in host memory and stops when the complete native-order predictions are back in host memory with the device synchronized; file reads and writes are outside. Wall time is the longest shard; device time counts every allocated device for that wall time. The members' campaigns count as run one after another: the campaign wall time is the sum of their wall times plus the wall time of the averaging (the submitter's averaging tool on the host, including its file reads and writes), and the device time sums every member campaign's device time and the devices allocated during averaging.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB300"
+      },
+      "devices_per_job": 4,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware_identity_basis": "submitter_reported",
+      "execution": {
+        "precision": "bf16",
+        "batch_size": 1,
+        "batch_unit": "query chunk of one case",
+        "warmup_cases": 0,
+        "software": "PhysicsNeMo models trained with PhysicsNeMo's unified external-aerodynamics recipe. The FluidsBench data loaders, training configurations, and inference scripts are not yet published, but we anticipate including them in an upcoming NVIDIA PhysicsNeMo release. Runtime: Python 3.13.18, PyTorch 2.13.0+cu130, CUDA 13.0, NVIDIA PhysicsNeMo 2.3.0a0.",
+        "notes": "surface (all 6 members): each forward pass gets a seeded random partition chunk of about 200000 native query points, the training point count; volume (all 6 members): each forward pass gets a seeded random partition chunk of about 200000 native query points, the training point count. Ensemble parts: every member predicts every native entity, then the members' predictions are averaged per entity with the ensemble weights (the submitter's averaging tool)."
+      },
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 20781.998118955577,
+          "aggregate_device_time_seconds": 83127.9924758223
+        }
+      ],
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": null,
+      "peak_device_memory_bytes": null
+    }
+  },
+  "submitter_name": "Peter Sharpe",
+  "institution": "NVIDIA PhysicsNeMo",
+  "paper_url": "https://arxiv.org/abs/2402.02366",
+  "submitted_at": "2026-11-23",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "windsorml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 89.918448,
+  "dataset": "WindsorML",
+  "dataset_version": "windsorml-native-v2",
+  "split": "Image wake",
+  "split_id": "image_wake",
+  "case_set_id": "image_wake-test",
+  "split_sha256": "96bc499973ca0bb4003f3793db7968b32967f6eb527adbbad50b5b569f3718fc",
+  "evaluation": {
+    "reference_version": "windsorml-evaluator-v0.1-candidate",
+    "command": "python scripts/windsorml.py evaluate-entry <entry> --dataset-root <data> --offline --output <out>",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "27bd97af70581b29023949371517c5b804dd338055ccbfa7a1667f3cd02bcf95"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "windsorml-native-support-v2",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/windsorml-native-support-v2/manifest.json",
+    "manifest_sha256": "cb864b9eda36697b387cdabadc34202ae9d7f10342de91ffbc0ec615e347df6e"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "0624baa0115b8af14f700c7ed51edfd28bbefbd4a07f0160799f3e557e3f303f"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "aba1fbdbc3faf07955c621c6167f607d4b316310d81eabfc02e6f500304db1c8",
+    "case_count": 71
+  },
+  "metric_values": {
+    "overall_score": 59.17863300585378,
+    "field_score": 57.542186024574505,
+    "force_score": 27.086061393320474,
+    "surface_pressure_rel_l2": 8.297606127193376,
+    "surface_pressure_equal_entity_rel_l2": 7.993642029180175,
+    "surface_wall_shear_rel_l2": 7.356537664752145,
+    "surface_wall_shear_equal_entity_rel_l2": 7.667546488821952,
+    "volume_velocity_rel_l2": 7.367227221291674,
+    "volume_pressure_rel_l2": 0.06599700229306571,
+    "diagnostic_score": 94.54409858094567,
+    "cd_r2": -0.09176870468703746,
+    "cl_r2": 0.6771515348330118,
+    "velocity_profile_r2": 0.9593001759095946,
+    "cp_cut_r2": 0.9246522006592495,
+    "velocity_profile_relative_r2": 0.9640654258702416,
+    "cp_cut_relative_r2": 0.9307961821397266,
+    "c_drag_mae": 0.012135163542828726,
+    "c_lift_mae": 0.06524170521566433
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 71,
+    "case_set_id": "image_wake-test",
+    "profile_ground_truth_release_id": "fluidsbench-profile-ground-truth-windsorml-v2",
+    "profile_ground_truth_manifest_sha256": "2cd44e175f8bcbc1adc19f967140cf341b30c250a613ac68d0ab33a2eae3b204"
+  }
+}
