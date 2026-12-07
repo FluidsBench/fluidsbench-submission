@@ -1,0 +1,321 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "itri-surfens5-high-drag-v1",
+  "dataset_id": "ahmedml",
+  "split_id": "high_drag",
+  "scoring_support_release_id": "ahmedml-native-support-v1",
+  "scoring_support_manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native surface cell centres, normals and area vectors (boundary_N.vtp)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 721602,
+            "median": 1053292.0,
+            "maximum": 1449545
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Every native surface cell of the 350 high_drag_train cases is cached and available to training."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native surface cells",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 721602,
+            "median": 1053292.0,
+            "maximum": 1449545
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "Every optimizer step draws a new uniform random batch of cells from all 350 cases (seeded per run)."
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Supervises pMean and wallShearStressMean."
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native volume cell centres (pointwise features)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 2000000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "seed": null,
+        "method": "2,000,000 uniformly random volume cells per training case without replacement (numpy default_rng seeded with the case number), cached once."
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Pointwise MLP: every cell is processed independently."
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native volume cells",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 2000000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "seed": null,
+        "method": "Every optimizer step draws 262,144 rows uniformly from the cached subsets."
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Supervises pMean and UMean."
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "used": true,
+      "representation": "native surface cell centres and normals (boundary_N.vtp)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 782638,
+            "median": 1168355.0,
+            "maximum": 1482543
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "All native surface cells.",
+      "case_record_id": "native-surface-input"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native volume cell centres (pointwise features)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 19856344,
+            "median": 21559704.5,
+            "maximum": 23051893
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "All native volume cells; mesh connectivity is not used by the model.",
+      "case_record_id": "native-volume-input"
+    },
+    "direct_outputs": [
+      {
+        "id": "native-surface-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "native surface cells, native order",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 782638,
+                "median": 1168355.0,
+                "maximum": 1482543
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native",
+          "notes": "pMean and wallShearStressMean at every native surface cell: equal-weight mean of five members; the Transolver member sees the whole native surface in one pass."
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 782638,
+          "median": 1168355.0,
+          "maximum": 1482543
+        }
+      },
+      {
+        "id": "native-volume-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "native volume cells, native order",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 19856344,
+                "median": 21559704.5,
+                "maximum": 23051893
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none",
+          "notes": "pMean and UMean at every native volume cell from the volume MLP."
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 500000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "ahmedml-surface-native-cells-v1",
+        "source_output_id": "native-surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "predict_entry.py writes predictions in native cell order (entry_io.write_prediction).",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-volume-native-cells-v1",
+        "source_output_id": "native-volume-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "predict_entry.py writes predictions in native cell order (entry_io.write_prediction).",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-force-coefficients-v1",
+        "source_output_id": "native-surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "candidate-v1"
+        },
+        "implementation": "The dataset evaluator derives these values from the same complete native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-surface-cp-profiles-v1",
+        "source_output_id": "native-surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "candidate-v1"
+        },
+        "implementation": "The dataset evaluator derives these values from the same complete native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-volume-velocity-profiles-v1",
+        "source_output_id": "native-volume-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "candidate-v1"
+        },
+        "implementation": "The dataset evaluator derives these values from the same complete native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "556cd7ab29e6fc3e6b473bdddfcddb2e46e513fbb1db6f67e0513b67c22cb396",
+    "case_count": 100
+  },
+  "notes": "Pointwise models on native cell centres. Inference predicts every native cell in native order; forces, Cp cuts and wake profiles are derived by the evaluator."
+}
