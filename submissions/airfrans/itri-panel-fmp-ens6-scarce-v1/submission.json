@@ -1,0 +1,778 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "itri-panel-fmp-ens6-scarce-v1",
+  "result_revision": {
+    "series_id": "itri-panel-fmp-ens6-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submission."
+  },
+  "model": "Panel/BL-prior conditional flow-matching MLP ensemble (6 members)",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network",
+    "MLP",
+    "Ensemble",
+    "Physics-guided",
+    "Flow matching"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 8.10396,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Equal-weight mean of six conditional flow-matching pointwise MLPs with a panel-method/boundary-layer prior (4 trained 800 epochs, 2 trained 1600 epochs). The recipe reconstructs an internal ITRI design; every choice in this reconstruction was made on val80 (the last 10% of full_train), scored with a local re-implementation of the official scoring (val_score.py); later 5-fold CV diagnostics on the other 720 cases changed nothing. That re-implementation was checked against official values of already-scored Full test entries (metric check, not model selection). All test-set evaluations, all with the official evaluator: on the 200 full test cases (shared by Full and Scarce) the stock AirfRANS baselines (2026-11-18 to 11-20), one earlier reconstruction ensemble before the panel/BL prior was added (2026-11-21; development then continued on val80), this recipe on Full (2026-11-22) and, retrained on scarce_train with the recipe unchanged, on Scarce (2026-11-26, after the Full test score had been seen); aoa_test once with this recipe (2026-11-26). The three entries were re-evaluated unchanged under this submission id on 2026-12-02. Parameter counts are exact.",
+    "architecture": {
+      "description": "Six members, each a pointwise MLP evaluated independently at every native internal node (no mesh connectivity). Each member is a conditional flow-matching (rectified-flow) generator of the 4 near-wall-scaled targets given 48 node features: prediction = mean of 8 samples, each integrated from y0 ~ N(0, I) with 20 explicit Euler steps of the learned velocity. Targets: (Ux, Uy)/(U_inf w(d)), p/U_inf^2, nut/U_inf with w(d) = 1 - exp(-d/1e-4), so U = U_inf w(d) u_hat is exactly zero on the wall. Members FMP s0-s3 (800 epochs) and FMP3 s0-s1 (1600 epochs) share the architecture; 1,350,660 parameters each, 8,103,960 in total. Final prediction = equal-weight mean of the six members; no post-correction.",
+      "total_parameter_count": 8103960,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 8103960,
+      "components": [
+        {
+          "id": "fmp-s0",
+          "family": "Conditional flow-matching pointwise MLP with panel/boundary-layer prior",
+          "role": "Ensemble member 1 of 6 (weight 1/6): velocity, pressure (and auxiliary nut) at every native internal node.",
+          "description": "MLP Linear(68->512)+GELU, 5 x [Linear(512->512)+GELU], Linear(512->4). Input = 48 standardised node features + 4-dim flow state y_t + 16-dim sinusoidal embedding of t; output = velocity field v(y_t, t, x). 800 epochs, training seed 0.",
+          "parameter_count": 1350660
+        },
+        {
+          "id": "fmp-s1",
+          "family": "Conditional flow-matching pointwise MLP with panel/boundary-layer prior",
+          "role": "Ensemble member 2 of 6 (weight 1/6): velocity, pressure (and auxiliary nut) at every native internal node.",
+          "description": "MLP Linear(68->512)+GELU, 5 x [Linear(512->512)+GELU], Linear(512->4). Input = 48 standardised node features + 4-dim flow state y_t + 16-dim sinusoidal embedding of t; output = velocity field v(y_t, t, x). 800 epochs, training seed 1.",
+          "parameter_count": 1350660
+        },
+        {
+          "id": "fmp-s2",
+          "family": "Conditional flow-matching pointwise MLP with panel/boundary-layer prior",
+          "role": "Ensemble member 3 of 6 (weight 1/6): velocity, pressure (and auxiliary nut) at every native internal node.",
+          "description": "MLP Linear(68->512)+GELU, 5 x [Linear(512->512)+GELU], Linear(512->4). Input = 48 standardised node features + 4-dim flow state y_t + 16-dim sinusoidal embedding of t; output = velocity field v(y_t, t, x). 800 epochs, training seed 2.",
+          "parameter_count": 1350660
+        },
+        {
+          "id": "fmp-s3",
+          "family": "Conditional flow-matching pointwise MLP with panel/boundary-layer prior",
+          "role": "Ensemble member 4 of 6 (weight 1/6): velocity, pressure (and auxiliary nut) at every native internal node.",
+          "description": "MLP Linear(68->512)+GELU, 5 x [Linear(512->512)+GELU], Linear(512->4). Input = 48 standardised node features + 4-dim flow state y_t + 16-dim sinusoidal embedding of t; output = velocity field v(y_t, t, x). 800 epochs, training seed 3.",
+          "parameter_count": 1350660
+        },
+        {
+          "id": "fmp3-s0",
+          "family": "Conditional flow-matching pointwise MLP with panel/boundary-layer prior",
+          "role": "Ensemble member 5 of 6 (weight 1/6): velocity, pressure (and auxiliary nut) at every native internal node.",
+          "description": "MLP Linear(68->512)+GELU, 5 x [Linear(512->512)+GELU], Linear(512->4). Input = 48 standardised node features + 4-dim flow state y_t + 16-dim sinusoidal embedding of t; output = velocity field v(y_t, t, x). 1600 epochs, training seed 0.",
+          "parameter_count": 1350660
+        },
+        {
+          "id": "fmp3-s1",
+          "family": "Conditional flow-matching pointwise MLP with panel/boundary-layer prior",
+          "role": "Ensemble member 6 of 6 (weight 1/6): velocity, pressure (and auxiliary nut) at every native internal node.",
+          "description": "MLP Linear(68->512)+GELU, 5 x [Linear(512->512)+GELU], Linear(512->4). Input = 48 standardised node features + 4-dim flow state y_t + 16-dim sinusoidal embedding of t; output = velocity field v(y_t, t, x). 1600 epochs, training seed 1.",
+          "parameter_count": 1350660
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "ensemble-aggregation",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Ensemble aggregation",
+          "value": "equal-weight mean of 6 members",
+          "description": "Velocity and pressure averaged per node over the six members (float64)."
+        },
+        {
+          "id": "width",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Hidden width",
+          "value": 512,
+          "description": "Width of every hidden layer."
+        },
+        {
+          "id": "hidden-layers",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Hidden layers",
+          "value": 6,
+          "description": "Linear+GELU layers before the output layer."
+        },
+        {
+          "id": "time-embedding",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Time embedding size",
+          "value": 16,
+          "description": "Sinusoidal embedding of the flow time t (8 sin + 8 cos)."
+        },
+        {
+          "id": "fm-samples",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Flow-matching samples",
+          "value": 8,
+          "description": "Independent random starts averaged per member at inference."
+        },
+        {
+          "id": "euler-steps",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Euler steps",
+          "value": 20,
+          "description": "Explicit Euler steps from t = 0 to 1 per sample."
+        },
+        {
+          "id": "wall-scale",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Near-wall velocity scale delta",
+          "value": 0.0001,
+          "description": "w(d) = 1 - exp(-d/delta) (d in chords); velocity targets are divided by U_inf w(d)."
+        },
+        {
+          "id": "nodes-per-step",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Nodes per optimizer step",
+          "value": 32000,
+          "description": "Nodes from one training case per step, uniform with replacement."
+        },
+        {
+          "id": "epochs-fmp",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3"
+          ],
+          "name": "Epochs (FMP members)",
+          "value": 800,
+          "description": "One optimizer step per training case per epoch."
+        },
+        {
+          "id": "epochs-fmp3",
+          "component_ids": [
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Epochs (FMP3 members)",
+          "value": 1600,
+          "description": "One optimizer step per training case per epoch."
+        },
+        {
+          "id": "learning-rate",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Peak learning rate",
+          "value": 0.001,
+          "description": "Adam with PyTorch OneCycleLR (default 30% warm-up, cosine)."
+        },
+        {
+          "id": "inference-chunk",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Nodes per forward pass",
+          "value": 200000,
+          "description": "Inference chunk size; larger cases run in two chunks."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "node-coordinates",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Native internal node coordinates (chord 1 m), standardised."
+        },
+        {
+          "id": "log-wall-distance",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "log10(d + 1e-6)",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "d = distance to the aerofoil (airfrans sdf), standardised."
+        },
+        {
+          "id": "wall-normal",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Wall normal n_x, n_y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Aerofoil normal at wall nodes, zero elsewhere (AirfRANS data loader), standardised."
+        },
+        {
+          "id": "angle-of-attack",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "cos(alpha), sin(alpha)",
+          "domain": "case",
+          "component_count": 2,
+          "description": "Angle of attack parsed from the case name, broadcast to every node."
+        },
+        {
+          "id": "log-freestream-speed",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "log10(U_inf)",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Freestream speed parsed from the case name, broadcast to every node."
+        },
+        {
+          "id": "shape-descriptor",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Aerofoil shape descriptor",
+          "domain": "case",
+          "component_count": 32,
+          "description": "Upper and lower surface y at 16 cosine-spaced chord stations, from the native .vtp curve, broadcast to every node."
+        },
+        {
+          "id": "panel-field",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Inviscid u/U_inf, v/U_inf, Cp/2",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Hess-Smith panel solution (native curve segments as panels, Kutta condition) at the node; geometry and AoA only."
+        },
+        {
+          "id": "panel-wall-cp",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Wall Cp/2 at nearest wall node",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Panel-method wall pressure at the nearest wall node."
+        },
+        {
+          "id": "bl-wall-shear",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "cf t at nearest wall node",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Turbulent momentum-integral boundary-layer estimate (H = 1.4, Ludwieg-Tillmann Cf) times the local wall tangent."
+        },
+        {
+          "id": "bl-near-wall-guess",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "name": "Near-wall velocity guess",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "cf t U_inf d / (nu w(d)), clipped to +-3: the boundary-layer estimate in the target scaling."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Node inputs (48) and targets (4) standardised with per-feature mean/std over all nodes of the 180 training cases of this split; statistics stored in each checkpoint (coef_norm).",
+      "preprocessing": "Deterministic, per case, from geometry and the case name only: read the native _internal.vtu (coordinates, distance, normals) and _aerofoil.vtp; 32-value shape descriptor; theory.py panel method and boundary-layer estimate for the 8 prior features. CFD fields are used only as training targets. No remeshing or interpolation.",
+      "sampling": "Training: one training case per optimizer step (new random order every epoch), 32,000 of its internal nodes uniform with replacement (wall nodes included); per node t ~ U(0,1) and y0 ~ N(0,I). Inference: every native internal node, 200,000-node chunks, 8 random starts per member."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "final-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "description": "From-scratch training of the six members on scarce_train minus its last 10% (180 cases; the 10% was exported for checking only) with the frozen recipe (fm.py --theory, seeds 0-3 at 800 epochs, 0-1 at 1600 epochs). No early stopping or checkpoint selection; each checkpoint is the last step.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Rectified-flow (conditional flow-matching) loss: squared error between v(y_t, t, x) and y1 - y0 with y_t = (1 - t) y0 + t y1, y1 = standardised targets; mean over the off-wall nodes of the draw plus mean over its wall nodes.",
+              "weighting": "Equal weights (1 : 1) for the off-wall and wall-node terms; all four targets equally weighted."
+            },
+            "optimizers": [
+              {
+                "name": "Adam",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 1e-3, total steps = training cases x epochs + 1, default settings otherwise."
+              }
+            ],
+            "batch": {
+              "value": 32000,
+              "unit": "mesh nodes of one training case per optimizer step",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "description": "FMP: 800 epochs = 144,000 steps; FMP3: 1600 epochs = 288,000 steps (one step per training case per epoch); last step kept."
+            }
+          },
+          "run_count": 6,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2,
+            3,
+            0,
+            1
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 5.889,
+            "aggregate_device_hours": 7.071,
+            "measurement_notes": "START/END lines of runs_split/chain_gpu0.log and chain_gpu6.log (two GPUs, members run sequentially on each): FMP_s0 1.38 h, FMP_s1 0.99 h, FMP3_s0 1.42 h, FMP_s2 0.93 h, FMP_s3 0.91 h, FMP3_s1 1.45 h. Each job includes data loading, training and export of val/test predictions. The server was shared with other jobs, so times vary for the same recipe.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "hardware_identity_basis": "machine_recorded",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 32000,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.11, PyTorch 2.5.1+cu124, NumPy 2.1.3, PyVista; data loader from the Transolver Airfoil-Design-AirfRANS repository (dataset/dataset.py)",
+              "notes": "Training nodes held in host memory; each draw moved to the GPU."
+            }
+          }
+        },
+        {
+          "id": "development",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "fmp-s0",
+            "fmp-s1",
+            "fmp-s2",
+            "fmp-s3",
+            "fmp3-s0",
+            "fmp3-s1"
+          ],
+          "description": "Reconstruction and selection of the recipe (input scaling, shape descriptor, flow matching, panel/BL prior, epochs, ensemble composition) with models trained on full_train minus val80 and scored on val80 with val_score.py. Shared by the three tracks; includes the six Full members. About 25 GPU-hours of later CV and separation diagnostics did not change the model and are not counted here.",
+          "procedure": {
+            "kind": "other",
+            "description": "48 gradient-based training runs with a saved checkpoint (stock AirfRANS baselines and variants of this model family; smoke tests not counted), each scored on val80; ensembles were combined and scored on CPU.",
+            "duration": {
+              "description": "Development ladder 2026-11-18 to 2026-11-22."
+            }
+          },
+          "run_count": 48,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            2,
+            0,
+            0,
+            0,
+            2,
+            3,
+            0,
+            1,
+            2,
+            3,
+            0,
+            1,
+            2,
+            0,
+            1,
+            0,
+            1,
+            2,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 3,
+            "campaign_wall_time_hours": 100.0,
+            "aggregate_device_hours": 222.0,
+            "measurement_notes": "Estimated. aggregate_device_hours = GPU-hour tally kept in the reconstruction log (RECON_PLAN.md) up to the freeze; campaign_wall_time_hours = calendar span 2026-11-18 to 11-22 (about 4 days), rounded; at most 3 GPUs at a time by the project's own usage rule.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1,
+            "measurement_basis": "estimated",
+            "cost_scope": "hyperparameter_search",
+            "hardware_identity_basis": "submitter_reported"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-fmp-s0",
+        "component_ids": [
+          "fmp-s0"
+        ],
+        "sha256": "c73f7fc8adcb8eded5cc39bb32cf647307af1ff317f2f18ea3b845b0a04ef3dc",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs_split/scarce/FMP_s0/model.pt (5407880 bytes) as read by torch.load: state_dict, coef_norm (input/target mean and std), width, layers, input size.",
+        "role": "Weights and normalisation statistics of ensemble member fmp-s0.",
+        "selection_rule": "Last step of the fixed 800-epoch schedule; no early stopping or validation-based selection."
+      },
+      {
+        "id": "ckpt-fmp-s1",
+        "component_ids": [
+          "fmp-s1"
+        ],
+        "sha256": "2521cedddfadd6587c161481cf9e9324a5e163093e250b3d3ad8dc82a34d2afa",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs_split/scarce/FMP_s1/model.pt (5407880 bytes) as read by torch.load: state_dict, coef_norm (input/target mean and std), width, layers, input size.",
+        "role": "Weights and normalisation statistics of ensemble member fmp-s1.",
+        "selection_rule": "Last step of the fixed 800-epoch schedule; no early stopping or validation-based selection."
+      },
+      {
+        "id": "ckpt-fmp-s2",
+        "component_ids": [
+          "fmp-s2"
+        ],
+        "sha256": "faa6349fc61cf69e8075e40c2c864e808df61a996fa523ffae53dd12800eeec5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs_split/scarce/FMP_s2/model.pt (5407880 bytes) as read by torch.load: state_dict, coef_norm (input/target mean and std), width, layers, input size.",
+        "role": "Weights and normalisation statistics of ensemble member fmp-s2.",
+        "selection_rule": "Last step of the fixed 800-epoch schedule; no early stopping or validation-based selection."
+      },
+      {
+        "id": "ckpt-fmp-s3",
+        "component_ids": [
+          "fmp-s3"
+        ],
+        "sha256": "9b91f607e107ab8e32db21853ae7110162fbd4609405931f0a2dbaa00e305938",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs_split/scarce/FMP_s3/model.pt (5407880 bytes) as read by torch.load: state_dict, coef_norm (input/target mean and std), width, layers, input size.",
+        "role": "Weights and normalisation statistics of ensemble member fmp-s3.",
+        "selection_rule": "Last step of the fixed 800-epoch schedule; no early stopping or validation-based selection."
+      },
+      {
+        "id": "ckpt-fmp3-s0",
+        "component_ids": [
+          "fmp3-s0"
+        ],
+        "sha256": "581bf724bc78ec876aa3300018d0fc47db8331f62c7919d23a470e3dbe1d83c1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs_split/scarce/FMP3_s0/model.pt (5407880 bytes) as read by torch.load: state_dict, coef_norm (input/target mean and std), width, layers, input size.",
+        "role": "Weights and normalisation statistics of ensemble member fmp3-s0.",
+        "selection_rule": "Last step of the fixed 1600-epoch schedule; no early stopping or validation-based selection."
+      },
+      {
+        "id": "ckpt-fmp3-s1",
+        "component_ids": [
+          "fmp3-s1"
+        ],
+        "sha256": "f44db7a5e9f6e564c5c54f30a05cc98a0f90a0e34c930ae325c07e0a1663db39",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs_split/scarce/FMP3_s1/model.pt (5407880 bytes) as read by torch.load: state_dict, coef_norm (input/target mean and std), width, layers, input size.",
+        "role": "Weights and normalisation statistics of ensemble member fmp3-s1.",
+        "selection_rule": "Last step of the fixed 1600-epoch schedule; no early stopping or validation-based selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 9168.1,
+      "aggregate_device_time_seconds": 9168.1,
+      "includes_preprocessing": true,
+      "includes_mapping": false,
+      "measurement_notes": "submission_draft/time_infer.py, one process on one GPU, cases one at a time, 2026-12-03. Per case: prep = read native mesh, near-wall/shape features and panel/BL prior computed fresh (total 4561 s, median 22.5 s); model = 6 members x 8 samples x 20 Euler steps on all nodes (total 4352 s, median 21.7 s); write prediction .npz (total 118 s). Checkpoint loading (6.4 s) is setup. Not included: curve-pressure selection and force integration, done by the official evaluator. The three tracks ran at the same time on three GPUs of a shared server; prep reads a shared network file system that was under load, so prep times are pessimistic. Flow matching draws random starts, so the timed outputs differ from the submitted files by sampling noise: relative L2 velocity median 0.09% (max 1.86%), pressure median 0.20% (max 15.70%).",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "L40S"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "setup_wall_time_seconds": 6.4,
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "case: all native internal nodes, 200,000-node chunks, 6 members x 8 samples x 20 Euler steps",
+        "warmup_cases": 0,
+        "software": "Python 3.11.18, PyTorch 2.5.1+cu124, NumPy 2.1.3",
+        "notes": "float32 forward passes; members averaged in float64."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Po-Yen Chen",
+  "institution": "Industrial Technology Research Institute (Taiwan)",
+  "paper_url": "",
+  "submitted_at": "2026-12-05",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/itri-panel-fmp-ens6-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "7209beb100e86dfba0a7638b6181af13cf076f5ea52be180dd532d2598f182ca"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "a4b64dcf0f1df2e7d069dc47c45c38cc2ae44f16bd414c63f8b5995a659a65f2"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "1e3a496117702373083adbdc093a02e775f01cd5207405bbc25a4092f1a15c68",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.1060904761918777,
+    "flow_domain_velocity_physical_rel_l2": 0.24006999182345232,
+    "flow_domain_velocity_rel_l1": 0.7568360148543195,
+    "flow_domain_pressure_rel_l2": 1.3941818028372301,
+    "flow_domain_pressure_physical_rel_l2": 3.698960617754759,
+    "flow_domain_pressure_rel_l1": 1.3575611611733358,
+    "surface_pressure_rel_l2": 1.2752522985613899,
+    "surface_pressure_equal_entity_rel_l2": 1.4168432032006921,
+    "surface_pressure_rel_l1": 1.2224256950125036,
+    "surface_wall_shear_rel_l2": 2.862030102697137,
+    "surface_wall_shear_equal_entity_rel_l2": 3.5219156542256824,
+    "surface_wall_shear_rel_l1": 2.2348258974872746,
+    "cd_r2": -0.3759335284377847,
+    "cl_r2": 0.9967405592770725,
+    "c_drag_mae": 0.0013955548085805903,
+    "c_lift_mae": 0.008481105238614717,
+    "velocity_profile_r2": 0.9872801022132266,
+    "overall_score": 79.63107316772677,
+    "field_score": 89.96333003925075,
+    "force_score": 39.8696223710829,
+    "diagnostic_score": 98.72801022132266
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
