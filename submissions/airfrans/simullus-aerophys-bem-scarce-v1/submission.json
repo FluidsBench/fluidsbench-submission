@@ -32,7 +32,7 @@
     "record_kind": "submitter_reported",
     "record_note": "Simullus-AeroPhys BEM (v2) trained strictly from scratch on official_scarce_train; recipe frozen on zero-leakage internal CV prior to test evaluation.",
     "architecture": {
-      "description": "12-member tri-family heterogeneous SE(2)-equivariant physics-guided neural operator ensemble trained strictly from scratch in FP32/TF32 with Muon+AdamW: (1) 5x SimullusAeroBEM (boundary-element Green's-function + Oseen viscous wake integral operator over 128 exact-length airfoil panels with 3 boundary-to-boundary communication hyperlayers), (2) 4x SimullusAeroFiLMv2 (2 boundary communication hyperlayers + local FiLM residual MLP), and (3) 3x SimullusAeroTransolverV2 (2 boundary communication hyperlayers + 32-slice global physics attention). All members share strictly smooth, coordinate-free, angle-free wind-frame inputs (19 query features, 11 panel features, 3 universal scalars [log10(Re), Cl_pot, log1p(-Cp_min)]), rational near-wall scaling s(d)=d/(d+1e-4) residual on Hess-Smith potential flow, Bernoulli total-pressure conservation loss (with Cpt>1.02 singularity masking), exact VTK WSS/Sp/Force Smooth-RelL2 loss, exact y-mirror TTA, CV-optimal field-specific family weighting (U: 0.45 BEM / 0.25 FiLMv2 / 0.30 TransolverV2; P: 0.25 BEM / 0.35 FiLMv2 / 0.40 TransolverV2), and Clean-17-orig ARD-GP 2x2 dual-length drag projection (blend=0.80, preserving Cl identically).",
+      "description": "12-member tri-family heterogeneous SE(2)-equivariant physics-guided neural operator ensemble trained strictly from scratch in FP32/TF32 with Muon+AdamW: (1) 5x SimullusAeroBEM (boundary-element Green's-function + Oseen viscous wake integral operator over 128 exact-length airfoil panels with 3 boundary-to-boundary communication hyperlayers), (2) 4x SimullusAeroFiLMv2 (2 boundary communication hyperlayers + local FiLM residual MLP), and (3) 3x SimullusAeroTransolverV2 (2 boundary communication hyperlayers + 32-slice global physics attention). All members share strictly smooth, coordinate-free, angle-free wind-frame inputs (19 query features, 11 panel features, 3 universal scalars [log10(Re), Cl_pot, log1p(-Cp_min)]), rational near-wall scaling s(d)=d/(d+1e-4) residual on Hess-Smith potential flow, Bernoulli total-pressure conservation loss (with Cpt>1.02 singularity masking), exact VTK WSS/Sp/Force Smooth-RelL2 loss, exact y-mirror TTA, CV-optimal field-specific family weighting (U: 0.45 BEM / 0.25 FiLMv2 / 0.30 TransolverV2; P: 0.25 BEM / 0.35 FiLMv2 / 0.40 TransolverV2), and Clean-17-orig ARD-GP 2x2 dual-length drag projection (blend=0.80, preserving Cl identically). The boundary-to-boundary communication layers and learned boundary-to-interior kernel aggregation draw on architectural ideas described by Peter Sharpe in GLOBE (https://arxiv.org/abs/2511.15856, sections 2.2–2.4).",
       "total_parameter_count": 45378979,
       "parameter_count_basis": "exact",
       "submitter_trainable_parameter_count": 45378979,
@@ -282,7 +282,7 @@
           "name": "3 universal operating scalars",
           "domain": "case",
           "component_count": 3,
-          "description": "Only [log10(Re), Cl_pot, log1p(max(0, -Cp_min))] \u2014 zero NACA/case-ID memorization fingerprints."
+          "description": "Only [log10(Re), Cl_pot, log1p(max(0, -Cp_min))] — zero NACA/case-ID memorization fingerprints."
         },
         {
           "id": "clean17-cd-gp",
@@ -913,15 +913,5 @@
     "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
     "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
   },
-  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields.",
-  "approval": {
-    "status": "approved",
-    "approved_by": "Neil Ashton",
-    "approved_at": "2026-12-08",
-    "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/375",
-    "validation": {
-      "evidence_file": "maintainer-validation.json",
-      "evidence_sha256": "eca05f283187e7b477ade91b42e0ae63cbe778b53a9de7635d32831282a2e6ab"
-    }
-  }
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
 }
