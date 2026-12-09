@@ -52,7 +52,9 @@ Use this approval workflow for all five open datasets listed in the [dataset ind
    [GitHub requires](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
    a maintainer to select **Approve workflows to run** on the generated PR. Approve the checks for the latest
    commit, wait for **validate** and **history-free-source** to pass, mark the PR ready for review, and complete review and merge.
-   Approval does not publish a result while the leaderboard release is unreleased. After an official release, check the result ID, scores and profiles on the leaderboard.
+   Approve eligible packages on a rolling basis. Approved results appear when
+   included in the next applicable official snapshot. After publication, check
+   the result ID, scores and profiles on the leaderboard.
 6. Optional prediction checks are descriptive and never change approval or claim eligibility. The separate **Check optional
    prediction artifact metadata** workflow checks declarations only; it cannot award the blue badge. Follow the
    [full-split metric-verification procedure](OPTIONAL_VERIFICATION.md#maintainer-procedure) for an actual recomputation.
@@ -93,7 +95,10 @@ scientific approval record; FluidsBench's protected-branch maintainer still perf
 
 ## Generated leaderboard feeds
 
-The unreleased leaderboard remains empty. Official releases contain only validated and approved submitted-data rows:
+The submission branch accepts rolling approvals. The public leaderboard reads
+an official snapshot from an immutable release tag. Publish a new snapshot with a
+new release ID when releasing additional results. Official releases contain only
+validated and approved submitted-data rows:
 
 ```text
 leaderboard/

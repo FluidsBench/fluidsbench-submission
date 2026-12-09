@@ -160,6 +160,6 @@ Mount all required input/output locations; mount the dataset writable when using
 `fetch-data`. On a shared machine, pass `--user "$(id -u):$(id -g)"` to Docker so
 new output files belong to you. Use the same image for every resumed run.
 
-Explore the [dataset leaderboard preview](https://fluidsbench.org/leaderboard-preview/?dataset=drivaerml),
-which contains no submitted results. See [review and publication](../../SUBMITTING.md#see-the-leaderboard-and-follow-publication)
+Explore the [dataset leaderboard](https://fluidsbench.org/?dataset=drivaerml).
+See [review and publication](../../SUBMITTING.md#see-the-leaderboard-and-follow-publication)
 for how an approved result reaches an official release.

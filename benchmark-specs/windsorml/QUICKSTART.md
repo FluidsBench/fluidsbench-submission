@@ -17,6 +17,6 @@ evaluation, resume, reports and validated packaging. See [Submitting a result](.
 
 See the [methodology and package guide](../../examples/windsorml-v3-candidate/README.md).
 
-Explore the [dataset leaderboard preview](https://fluidsbench.org/leaderboard-preview/?dataset=windsorml),
-which contains no submitted results. See [review and publication](../../SUBMITTING.md#see-the-leaderboard-and-follow-publication)
+Explore the [dataset leaderboard](https://fluidsbench.org/?dataset=windsorml).
+See [review and publication](../../SUBMITTING.md#see-the-leaderboard-and-follow-publication)
 for how an approved result reaches an official release.
