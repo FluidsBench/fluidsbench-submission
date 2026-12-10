@@ -53,10 +53,15 @@ from reference.hiliftaeroml.compact_profile_evaluator import (
     COMPACT_PROFILE_CONTRACT_ID as HILIFT_PROFILE_CONTRACT_ID,
     COMPACT_PROFILE_CONTRACT_SHA256 as HILIFT_PROFILE_CONTRACT_SHA256,
     COMPACT_PROFILE_FORMAT as HILIFT_PROFILE_FORMAT,
+    REBUILT_COMPACT_SUPPORT_RELEASE_ID as HILIFT_REBUILT_SUPPORT_RELEASE_ID,
     CompactProfileEvaluationError as HiLiftProfileEvaluationError,
     score_compact_profile_directory as score_hilift_profile_directory,
     CompactSupportRelease as HiLiftCompactSupportRelease,
     open_compact_support_release as open_hilift_compact_support_release,
+)
+from reference.hiliftaeroml.rebuilt_profile_binding import (
+    candidate_profile_view as hilift_candidate_profile_view,
+    verify_rebuilt_source_binding as verify_hilift_rebuilt_source_binding,
 )
 from reference.ahmedml.regional_aggregate import (
     AGGREGATE_REGIONAL_REPORT_SCHEMA as AHMEDML_AGGREGATE_REGIONAL_REPORT_SCHEMA,
@@ -6881,6 +6886,19 @@ def validate_profiles(
             and candidate_profile_support is not None
         ):
             try:
+                if candidate_profile_support.get("release_id") == HILIFT_REBUILT_SUPPORT_RELEASE_ID:
+                    if opened_profile_support_release is None:
+                        opened_profile_support_release = open_hilift_compact_support_release(
+                            release_root=profile_support_release,
+                            expected_manifest_sha256=candidate_profile_support["manifest_sha256"],
+                            expected_case_ids=expected_case_ids,
+                            case_set_id=submission["case_set_id"],
+                        )
+                    verify_hilift_rebuilt_source_binding(
+                        opened_profile_support_release,
+                        candidate_profile_support,
+                        profile_definition.get("candidate_dry_run_profile_ground_truth"),
+                    )
                 recomputed_scores = score_hilift_profile_directory(
                     profiles_root=index_path.parent,
                     support_release_root=profile_support_release,
@@ -7247,6 +7265,16 @@ def validate_submission_file(
         add(f"missing benchmark specification: {spec_path.relative_to(ROOT)}")
         return errors, stats
     dataset_spec = load_json(spec_path)
+    if dataset["slug"] == "hiliftaeroml":
+        try:
+            dataset_spec = hilift_candidate_profile_view(
+                dataset_spec, spec_path,
+                candidate_dry_run=candidate_dry_run,
+                support_root=profile_support_release,
+            )
+        except HiLiftProfileEvaluationError as error:
+            add(f"HiLiftAeroML compact profile support binding failed: {error}")
+            return errors, stats
     if registered_airfrans:
         dataset_spec, manifest = airfrans_candidate_validation_view(
             dataset_spec, manifest, airfrans_pre_release, root=ROOT
@@ -7477,7 +7505,11 @@ def _preopened_hilift_compact_support_for_submission(
             / "hiliftaeroml"
             / "submission-spec.json"
         )
-        specification = load_json(specification_path)
+        specification = hilift_candidate_profile_view(
+            load_json(specification_path), specification_path,
+            candidate_dry_run=True,
+            support_root=support_release_root,
+        )
         specification_split = next(
             (
                 item

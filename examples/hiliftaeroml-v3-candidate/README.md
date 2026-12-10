@@ -42,6 +42,35 @@ checkpoint, timing, command, and provenance fields for your own run.
 
 ## Commands: inspect, assemble, and validate
 
+### Use the rebuilt private support
+
+Maintainers with the audited x86 review package can import all 1,355 cases with
+`requirements-hiliftaeroml-evaluator.lock.txt` installed. Use a private output
+path outside the repository and outside any participant package:
+
+```bash
+python scripts/import_hiliftaeroml_rebuilt_profile_support.py \
+  --source /private/x86-profile-package-v1/package \
+  --output /private/hiliftaeroml-compact-profile-support-v2-rebuilt-candidate
+```
+
+Use that output for `--profile-support-release`. The assembler and candidate
+validator select the rebuilt declarations only when the manifest matches the
+[private binding](../../benchmark-specs/hiliftaeroml/candidate-rebuilt-profile-binding.json).
+Copy `release_id` and `manifest_sha256` from the binding's `profile_ground_truth`
+into `config.release_bindings.profile_ground_truth`. Do not change the field or
+force release bindings. Generate native Cp and velocity products with the
+original audited stencil files and CSV reference normalization for the exact
+selected case set. Keep the velocity stencil record unchanged when relocating
+it. Assembly checks stencil provenance and compares the receipt-bound native
+reference profiles to the rebuilt CFD reference before encoding predictions.
+Candidate validation checks the packaged values and recomputes scores; it does
+not replace the native provenance checks at assembly. Archived compact
+predictions cannot be converted by replacing their hashes. The historical
+support path still selects the historical declarations.
+
+### Run the candidate tools
+
 Run from the repository root, using authorized evaluator-owned compact support:
 
 ```bash
