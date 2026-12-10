@@ -1,0 +1,423 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "nvidia-canto-windsorml-full-v1",
+  "result_revision": {
+    "series_id": "nvidia-canto-windsorml-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "CANTO",
+  "model_type": "Neural transformer operator",
+  "model_types": [
+    "Neural transformer operator",
+    "Anchored branched transformer",
+    "B-rep geometry encoder"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "CANTO predicts the complete native WindsorML surface and volume fields from the boundary representation (B-rep) of each body, converted from the case's public STEP file. The native meshes supply positions only, as query points and, for 16384 volume cells per case, as volume anchor positions, and never field data. Predictions come from actual inference with the single checkpoint declared below, decoded at every native boundary point and volume cell in source order, so no interpolation or mapping is applied before scoring. The model was trained from scratch on the 276 cases of the official v2 Full training split, none of them among the 35 test cases and none a duplicate geometry of one, and validated on the 33 official validation cases. Every normalisation statistic (field means and standard deviations, volume-coordinate and B-rep control-point bounds) was computed over the training runs alone: the statistics files previously used with this dataset had been computed over all 350 public runs, test cases included, so they were replaced with recomputed training-only files (the coordinate frame bounds are identical either way; the field statistics differ by at most 0.6 percent). The run is one of the twelve runs of a configuration ablation (face pool on or off, encoder MLP ratio 2 or 4, peak learning rate 1e-4, 2.5e-4 or 5e-4; seed 0), all trained with the training-only statistics. No checkpoint other than the one declared below is part of this submission. Code: aie-cfd ea6ccf8 and aie-core 7a33180. GPU inference runs under bf16 autocast and is not bitwise reproducible across runs.",
+    "architecture": {
+      "description": "Two-stage model. A B-rep geometry encoder turns the body's faces and edges into tokens: control-point tokens embed each NURBS face net and edge curve (weighted position, Greville abscissae, degree); in each of 3 layers faces attend to their control points, edges to theirs and to their two faces, loops of coedges exchange messages, and 2 global self-attention blocks mix all face and edge latents. The face latents (one per face) are the geometry tokens. A sub-surface encoder cuts every face into an 8 x 8 grid of trimmed sub-surfaces and encodes each from its own control net and trim curves into one surface anchor token, positioned at the sub-surface centroid. An anchored transformer then processes the surface anchors, surface queries, volume anchors and volume queries as one token sequence through 6 physics blocks (pscscs: attention to the geometry tokens, to the point's own domain anchors, or to the other domain's anchors), followed by one decoder per domain of 6 anchor-attention blocks and a linear head. Keys and values come only from geometry tokens and anchors, never from queries, so any number of queries can be decoded in chunks with no effect on the predictions. Control points and query coordinates share one min/max frame.",
+      "total_parameter_count": 20571464,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 20571464,
+      "components": [
+        {
+          "id": "brep-geometry-encoder",
+          "family": "transformer",
+          "role": "geometry_encoder",
+          "description": "Control-point embeddings of the B-rep face nets and edge curves and 3 B-rep layers (face and edge reads, coedge-loop message passing, 2 global self-attention blocks each, MLP ratio 4). Produces one geometry token per face.",
+          "parameter_count": 11496576
+        },
+        {
+          "id": "subsurface-anchor-encoder",
+          "family": "transformer",
+          "role": "surface_anchor_encoder",
+          "description": "Encodes each 8 x 8 sub-surface of every face from its control net and trim curves in 2 layers, and projects the result to one surface anchor token.",
+          "parameter_count": 1138944
+        },
+        {
+          "id": "physics-blocks",
+          "family": "transformer",
+          "role": "shared_backbone",
+          "description": "6 blocks (pscscs) over the surface and volume anchors and queries, with sin-cos position embeddings and RoPE.",
+          "parameter_count": 2596032
+        },
+        {
+          "id": "surface-decoder",
+          "family": "transformer",
+          "role": "surface_predictor",
+          "description": "6 blocks in which surface points attend to the surface anchors, then a linear head to four channels: pressure and three wall-shear components, as coefficients times 0.5 * 1.31 * 40^2 = 1048 Pa.",
+          "parameter_count": 2669956
+        },
+        {
+          "id": "volume-decoder",
+          "family": "transformer",
+          "role": "volume_predictor",
+          "description": "6 blocks in which volume points attend to the volume anchors, then a linear head to four channels: the published pressureavg and three velocity components.",
+          "parameter_count": 2669956
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "model-dim",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "subsurface-anchor-encoder",
+            "physics-blocks",
+            "surface-decoder",
+            "volume-decoder"
+          ],
+          "name": "token width and head count",
+          "value": "dim 192, 3 heads, RMS-normalised queries and keys",
+          "description": "Width of every component."
+        },
+        {
+          "id": "encoder-depth",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "subsurface-anchor-encoder"
+          ],
+          "name": "geometry encoder depth and MLP ratio",
+          "value": "3 B-rep layers of 2 global blocks, 2 sub-surface layers, encoder MLP ratio 4, no face pool, 1 latent per face",
+          "description": "The encoder MLP ratio and the face pool were two of the three factors of the configuration ablation, with the peak learning rate."
+        },
+        {
+          "id": "block-pattern",
+          "component_ids": [
+            "physics-blocks",
+            "surface-decoder",
+            "volume-decoder"
+          ],
+          "name": "physics block pattern and decoder depth",
+          "value": "pscscs, 6 blocks per decoder",
+          "description": "p: attention to geometry tokens; s: to the point's own domain anchors; c: to the other domain's anchors."
+        },
+        {
+          "id": "anchor-counts",
+          "component_ids": [
+            "physics-blocks",
+            "surface-decoder",
+            "volume-decoder"
+          ],
+          "name": "anchor and query counts",
+          "value": "one surface anchor per sub-surface (8 x 8 per face), 16384 volume anchors, 16384 surface queries and 16384 volume queries per training step",
+          "description": "Training draws new surface queries, volume anchors and volume queries at every visit of a case. Inference draws the volume anchors once per case and decodes every native entity, in chunks of 50000 queries."
+        },
+        {
+          "id": "anchor-dropout",
+          "component_ids": [
+            "subsurface-anchor-encoder"
+          ],
+          "name": "surface anchor dropout",
+          "value": "0.1",
+          "description": "Fraction of the sub-surfaces left out of the surface anchors at each training step. Inference keeps all."
+        },
+        {
+          "id": "shared-frame",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "subsurface-anchor-encoder",
+            "physics-blocks"
+          ],
+          "name": "shared control-point and query coordinate frame",
+          "value": "min/max frame scaled to 1000",
+          "description": "Control points and query coordinates are normalised in one min/max frame, the union of the training volume cell-centre bounds and the training B-rep control-point bounds."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "brep-faces-and-edges",
+          "component_ids": [
+            "brep-geometry-encoder"
+          ],
+          "name": "B-rep faces and edges",
+          "domain": "case",
+          "component_count": 4,
+          "description": "NURBS control points (x, y, z, w) in metres of every face net and edge curve of the body's B-rep, with their knots and degrees and the face-edge-loop topology, converted from the case's public STEP file (windsor_<i>.stp). Test cases have 36 to 42 faces. No native mesh entity is read as geometry."
+        },
+        {
+          "id": "subsurface-nets",
+          "component_ids": [
+            "subsurface-anchor-encoder"
+          ],
+          "name": "sub-surface nets and trims",
+          "domain": "case",
+          "component_count": 4,
+          "description": "Control nets and trim curves of the 8 x 8 sub-surfaces of every face, computed from the same B-rep; test cases have 2120 to 2598 sub-surfaces, whose centroids position the surface anchors."
+        },
+        {
+          "id": "query-coordinates",
+          "component_ids": [
+            "physics-blocks",
+            "surface-decoder",
+            "volume-decoder"
+          ],
+          "name": "native boundary points and volume cell centres",
+          "domain": "case",
+          "component_count": 3,
+          "description": "Coordinates of the native boundary points and volume cell centres, used as query positions and, for 16384 volume cells per case, as volume anchor positions. No native field value is read at inference time."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.cpavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Surface pressure channel, de-standardised and divided by 0.5 * 1.31 * 40^2 = 1048 Pa; one value per native boundary point.",
+          "component_ids": [
+            "surface-decoder"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfxavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Native x component of the de-standardised wall-shear channels, rotated from the model's z-up frame and divided by 0.5 * 1.31 * 40^2 = 1048 Pa; one value per native boundary point.",
+          "component_ids": [
+            "surface-decoder"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfyavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Native y component of the de-standardised wall-shear channels, rotated from the model's z-up frame and divided by 0.5 * 1.31 * 40^2 = 1048 Pa; one value per native boundary point.",
+          "component_ids": [
+            "surface-decoder"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfzavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Native z component of the de-standardised wall-shear channels, rotated from the model's z-up frame and divided by 0.5 * 1.31 * 40^2 = 1048 Pa; one value per native boundary point.",
+          "component_ids": [
+            "surface-decoder"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityxavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Native x component of the de-standardised velocity channels (m/s), rotated from the model's z-up frame; one value per native volume cell.",
+          "component_ids": [
+            "volume-decoder"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityyavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Native y component of the de-standardised velocity channels (m/s), rotated from the model's z-up frame; one value per native volume cell.",
+          "component_ids": [
+            "volume-decoder"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityzavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Native z component of the de-standardised velocity channels (m/s), rotated from the model's z-up frame; one value per native volume cell.",
+          "component_ids": [
+            "volume-decoder"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.pressureavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "De-standardised pressure channel, in the raw published pressureavg values; one value per native volume cell.",
+          "component_ids": [
+            "volume-decoder"
+          ],
+          "production": "direct_model_output"
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "The surface targets, the four published coefficients (cp, cf x, y, z) times 0.5 * 1.31 * 40^2 = 1048 Pa, and the volume targets (raw published pressureavg, velocity in m/s) are standardised by per-channel means and standard deviations; control points and query coordinates share one min/max frame. All of these statistics were computed over the 276 training runs of the v2 Full split only (scripts/preprocess/stats.py windsor fields and windsor brep with --run_list), replacing files that had been computed over all 350 public runs; the frame bounds are identical with either set. Predictions are de-standardised and converted back to the published coefficients and units before they are written, so the evaluator receives raw dataset units.",
+      "preprocessing": "Training reads HDF5 shards converted once from the public boundary and volume VTU files: one row per native boundary cell (its centre, the boundary point data averaged to the cell, normal and area) and per native volume cell (centre = mean of its vertices, pressureavg, velocity), rotated by Rx(+90) into a z-up frame and shuffled once. The geometry is each case's public STEP file converted to a B-rep in metres and cut into 8 x 8 sub-surfaces per face. Inference takes its queries straight from the pinned public VTU files: the boundary points themselves (the scored surface support) and the volume cell centres recomputed as the conversion computed them, which equal the training-shard positions exactly. The model, trained on boundary cell centres, is a continuous field and is queried at the native boundary points directly. No remeshing, decimation or smoothing is applied.",
+      "sampling": "Training visits each of the 276 training cases once per epoch (one case per GPU, four GPUs, 69 steps per epoch). At every visit it takes three independent contiguous blocks of 16384 rows at uniform random offsets in the case's once-shuffled arrays: surface queries (boundary cells), volume anchors and volume queries (volume cells), and leaves out 10 percent of the sub-surface anchors. Inference does not subsample: every native boundary point and volume cell is decoded exactly once in source order, in chunks of 50000 queries, each a full forward pass against the same geometry and anchors. The 16384 volume anchors are drawn once per case from the native volume cell centres by a GPU random permutation seeded with the case's run number."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "joint-surface-volume-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "brep-geometry-encoder",
+            "subsurface-anchor-encoder",
+            "physics-blocks",
+            "surface-decoder",
+            "volume-decoder"
+          ],
+          "description": "Single joint stage training all components end to end from random initialisation on the 276 cases of the official v2 Full training split, with the 33 official validation cases evaluated every five epochs (77 validations, on every surface row and the first 1,000,000 volume rows of each case's shards). No pretraining and no freezing. Torch's generators are seeded with 0 (initialisation, anchor dropout); the training blocks are drawn by an unseeded NumPy generator.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error between standardised predictions and targets at the sampled points: four surface channels (pressure and wall-shear coefficients times 1048 Pa) and four volume channels (pressureavg and velocity).",
+              "weighting": "Surface loss plus 0.25 times volume loss. Every sampled point and channel weighs equally: no area or volume weighting, and points are drawn uniformly by entity."
+            },
+            "optimizers": [
+              {
+                "name": "Lion",
+                "learning_rate": 0.0001,
+                "schedule": "Linear warmup from 0 over 1312 steps, then cosine annealing to 1e-6 at step 26250, where training stops. Betas (0.9, 0.99), weight decay 0.05, gradient-norm clipping at 1.0, bf16 mixed precision."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "geometries per optimizer step, one per GPU",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 380.43,
+              "optimizer_steps": 26250
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA GB200, four GPUs on one node per job",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GB200"
+            },
+            "devices_per_job": 4,
+            "max_concurrent_device_count": 4,
+            "campaign_wall_time_hours": 7.74,
+            "aggregate_device_hours": 29.81,
+            "measurement_notes": "One training run executed as 3 consecutive single-node scheduler jobs of four GPUs (4.01 h, 3.43 h, 0.02 h), each resuming from the previous checkpoint; the last found the run already complete. Campaign time runs from the first job's start (2026-12-08T23:21:26Z) to the last job's end (2026-12-09T07:05:51Z), queue gaps included; aggregate device time is the jobs' 7.45 hours on four GPUs. Both include job start-up, dependency installation, checkpointing and the validations. The other runs of the configuration ablation (eleven in this round and twelve in the earlier one, each of the same size) and the recomputation of the statistics are not counted."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "canto-joint-model",
+        "component_ids": [
+          "brep-geometry-encoder",
+          "subsurface-anchor-encoder",
+          "physics-blocks",
+          "surface-decoder",
+          "volume-decoder"
+        ],
+        "sha256": "1faeae35102b80237dd2329606ea81c7719763cff8ab1cf37f146903bc2d8fd8",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "The exact 82484232-byte PyTorch state dictionary (model_best.pt) loaded for every case of this submission, holding every component of the single joint model, written by the trainer at optimizer step 19320 (epoch 279).",
+        "role": "joint_surface_and_volume_model",
+        "selection_rule": "model_best.pt: the checkpoint of the validation with the lowest area-weighted surface-pressure relative L2 error over the 33 official validation cases (surface_rel_L2_areaweighted_p, 0.07091) among the run's 77 validations, saved by the trainer. The rule was fixed before the run started and reads the validation metrics alone."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA GB200, four GPUs on one node",
+      "hardware_identity_basis": "machine_recorded",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GB200"
+      },
+      "devices_per_job": 4,
+      "max_concurrent_device_count": 4,
+      "case_count": 35,
+      "campaign_wall_time_seconds": 2885,
+      "aggregate_device_time_seconds": 11540,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "One scheduler job on one node with four GPUs; the 35 cases were dealt round-robin in split order to four worker processes, one per GPU, each recording its device as NVIDIA GB200. Wall time is the job's elapsed time and includes container dependency installation, checkpoint and geometry loading, coordinate loading and writing 245 GB of prediction chunks; the workers' per-case times sum to 10856 s, of which 10659 s are forward passes with their de-standardisation. Aggregate device time is wall time times the four allocated GPUs, idle time included. Forward passes use bf16 autocast. Mapping is the identity, every native entity being decoded directly. The extraction of the native query coordinates from the published VTU files ran earlier as separate CPU jobs and is excluded."
+    }
+  },
+  "submitter_name": "Daniel Leibovici",
+  "institution": "NVIDIA",
+  "paper_url": "",
+  "submitted_at": "2026-12-09",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "windsorml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 20.571464,
+  "dataset": "WindsorML",
+  "dataset_version": "windsorml-native-v2",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "baseline-test",
+  "split_sha256": "cfb639de828d34d88d2ea9bb2aca1751fc5f3c4a0bbee692223c32902c8b6686",
+  "evaluation": {
+    "reference_version": "windsorml-evaluator-v0.1-candidate",
+    "command": "Inference: torchrun --nproc_per_node=4 export_canto_windsorml_native_predictions.py (model_best.pt of the run, its recorded training configuration, per-case anchor seed = run number, 50000 queries per forward pass, 1000000 rows per chunk). Evaluation: evaluate_cases_parallel.py runs evaluate-entry's per-case step (reference.native_participant.ParticipantWorkflow.run_case, unchanged) for the 35 cases in parallel and writes the same verified case checkpoints; then python scripts/windsorml.py evaluate-entry entry --dataset-root <windsorml> --support-root <support> --offline --output <evaluation> --resume verifies every case checkpoint and reduces the split. Packaging: python scripts/windsorml.py package --evaluation-root <evaluation>/evaluation --config package-config.json --discretization-cases discretization-cases.jsonl --checkpoint canto-joint-model=model_best.pt --output submissions/windsorml/nvidia-canto-windsorml-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "1c063e142c73c1bd9e0a87958bc3847c8e82174ee2b981f8817b7492aa210858"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "windsorml-native-support-v2",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/windsorml-native-support-v2/manifest.json",
+    "manifest_sha256": "cb864b9eda36697b387cdabadc34202ae9d7f10342de91ffbc0ec615e347df6e"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "3bd9e9e925d143607bc425547d1cfe1b9d82f2d69ce49ff3a8fab008eafe87da"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "fea195555fcec6af8e5e09ac06557784e298b48ac88e8ce5a5bd9d03ed63d462",
+    "case_count": 35
+  },
+  "metric_values": {
+    "overall_score": 77.39665680976007,
+    "field_score": 61.466458864433086,
+    "force_score": 90.41419753895589,
+    "surface_pressure_rel_l2": 8.398211677925824,
+    "surface_pressure_equal_entity_rel_l2": 9.195191521312935,
+    "surface_wall_shear_rel_l2": 6.421657155285883,
+    "surface_wall_shear_equal_entity_rel_l2": 6.866638609106088,
+    "volume_velocity_rel_l2": 6.089635949522747,
+    "volume_pressure_rel_l2": 0.06852806296688976,
+    "diagnostic_score": 96.23951197121823,
+    "cd_r2": 0.858091120279979,
+    "cl_r2": 0.9732182580539288,
+    "velocity_profile_r2": 0.9759348436600754,
+    "cp_cut_r2": 0.9420855337903428,
+    "velocity_profile_relative_r2": 0.9763585318265577,
+    "cp_cut_relative_r2": 0.9427264145181125,
+    "c_drag_mae": 0.009808414144776357,
+    "c_lift_mae": 0.04049940190664142
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 35,
+    "case_set_id": "baseline-test",
+    "profile_ground_truth_release_id": "fluidsbench-profile-ground-truth-windsorml-v2",
+    "profile_ground_truth_manifest_sha256": "2cd44e175f8bcbc1adc19f967140cf341b30c250a613ac68d0ab33a2eae3b204"
+  }
+}
