@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import gzip
 import hashlib
 import http.client
@@ -12,6 +13,7 @@ import os
 import re
 import stat
 import tarfile
+import time
 import uuid
 import zlib
 from contextlib import contextmanager, nullcontext
@@ -368,7 +370,15 @@ def staging(root):
                     for filename in os.listdir(stage):
                         os.unlink(filename, dir_fd=stage)
     finally:
-        os.rmdir(name, dir_fd=root)
+        # NFS can briefly report ENOTEMPTY after the last unlink.
+        for delay in (0.05, 0.15, 0.45, None):
+            try:
+                os.rmdir(name, dir_fd=root)
+                break
+            except OSError as error:
+                if error.errno != errno.ENOTEMPTY or delay is None:
+                    raise
+                time.sleep(delay)
 
 
 def stage_file(stage, name):

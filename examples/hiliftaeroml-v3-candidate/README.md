@@ -46,7 +46,7 @@ checkpoint, timing, command, and provenance fields for your own run.
 
 The [native stencil preview release](https://github.com/FluidsBench/fluidsbench-submission/releases/tag/hiliftaeroml-native-stencils-v1-preview)
 contains the Cp cut and velocity interpolation inputs for fresh native evaluation.
-Use the release tag's checkout to fetch just your split and its pinned normalization inputs:
+From this checkout, fetch just your split and its pinned normalization inputs:
 
 ```bash
 python scripts/fetch_hiliftaeroml_native_stencils.py \

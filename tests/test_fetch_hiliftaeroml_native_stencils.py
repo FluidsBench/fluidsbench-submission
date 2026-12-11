@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import gzip
 import hashlib
 import io
@@ -166,6 +167,25 @@ def test_split_installs_and_reuses_verified_files(release):
     assert release.installed() == release.expected_for(A, B)
     assert release.run("--split", "full", "--offline") == 0
     assert release.run("--split", "full") == 0  # online mode is a no-op on verified reuse
+
+
+def test_retries_transient_nfs_cleanup(release, monkeypatch):
+    original = fetch.os.rmdir
+    attempted = []
+
+    def rmdir(path, **kwargs):
+        if path.startswith(".native-stencils-") and not attempted:
+            attempted.append(path)
+            raise OSError(errno.ENOTEMPTY, "stale directory state")
+        return original(path, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fetch.os, "rmdir", rmdir)
+        assert release.run("--case-id", C, online=True) == 0
+
+    assert len(attempted) == 1
+    assert release.installed() == release.expected_for(C)
+    assert not list(release.destination.glob(".native-stencils-*"))
 
 
 def test_case_selectivity_and_later_all(release, capsys):
