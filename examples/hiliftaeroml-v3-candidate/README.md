@@ -42,7 +42,35 @@ checkpoint, timing, command, and provenance fields for your own run.
 
 ## Commands: inspect, assemble, and validate
 
-### Use the rebuilt private support
+### Download the audited native stencils
+
+The [native stencil preview release](https://github.com/FluidsBench/fluidsbench-submission/releases/tag/hiliftaeroml-native-stencils-v1-preview)
+contains the Cp cut and velocity interpolation inputs for fresh native evaluation.
+Use the release tag's checkout to fetch just your split and its pinned normalization inputs:
+
+```bash
+python scripts/fetch_hiliftaeroml_native_stencils.py \
+  --split single_aoa_4 --destination /path/to/native-stencils
+```
+
+Add `--dry-run` for the transfer plan, or `--offline` to verify an installed
+selection without network access. Use `--case-id geo_LHC006_AoA_4` instead of
+`--split` for a single case. Each case directory contains the native Cp and
+velocity JSON/NPZ pairs and matching `ref_values_*.csv` from the pinned Hugging
+Face revision. The destination root contains the shared `normalization.json`
+recipe. Pass the case-local records and your own original native VTUs to the
+native evaluator. Keep the velocity JSON bytes unchanged. The preview does not
+supply the native runner, predictions, evaluator receipts, or the separate
+scoring support, and it does not open submissions.
+
+<a id="use-the-rebuilt-private-support"></a>
+
+### Use the rebuilt scoring support
+
+Use the checksum-verified [scoring preview archive](https://github.com/FluidsBench/fluidsbench-submission/releases/tag/hiliftaeroml-rebuilt-profile-support-v2-preview)
+for `--profile-support-release`, passing the extracted support directory. Follow
+the asset's extraction instructions to preserve the permissions required by the
+candidate loader. This can replace the local import below, not native evaluation.
 
 Maintainers with the audited x86 review package can import all 1,355 cases with
 `requirements-hiliftaeroml-evaluator.lock.txt` installed. Use a private output
