@@ -1,58 +1,214 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "dataset_id": "ground-wing",
   "dataset_name": "Ground-Wing",
-  "dataset_version": "prototype-1",
-  "status": "prototype_dummy_data",
+  "dataset_version": "ground-wing-native-v1-candidate",
+  "status": "owner_review_required",
+  "contract_base_path": "benchmark-specs/ground-wing/",
   "scoring_support": {
     "status": "owner_review_required",
     "submissions_open": false,
-    "closed_reason": "Submissions are currently closed.",
+    "closed_reason": "The caps, the weights and the profile stations need owner review before submissions open.",
+    "owner_decisions_required": [
+      "component_caps",
+      "component_weights",
+      "profile_stations_and_families",
+      "volume_prediction_scope_training_box"
+    ],
+    "prediction_scopes": {
+      "surface_and_volume": {
+        "surface_predictions_required": true,
+        "volume_predictions_required": true
+      },
+      "surface_only": {
+        "surface_predictions_required": true,
+        "volume_predictions_forbidden": true,
+        "unavailable_component_metric_ids": [
+          "volume_velocity_rel_l2",
+          "volume_pressure_rel_l2",
+          "velocity_profile_r2"
+        ],
+        "unavailable_component_score": 0.0,
+        "component_weight_renormalization": false,
+        "maximum_overall_score": 60.0
+      }
+    },
+    "source_release": {
+      "provider": "Hugging Face Hub",
+      "repository": "andreacenzato/Ground-Wing",
+      "revision": "f47db91ed778f223d2095ac262fb7b094d3441d4",
+      "revision_status": "native_files_hashed_at_d638fc5_and_verified_unchanged_at_this_revision",
+      "native_files_hashed_at_revision": "d638fc510531cc1ae56c9adb99788b2dbbdbae01",
+      "public_run_count": 810,
+      "benchmark_run_count": 770,
+      "excluded_runs": {
+        "rule": "run_db.csv Description == New Sensitivity",
+        "count": 40,
+        "reason": "Sensitivity runs at FRH = RRH = 45 mm are not part of any split."
+      },
+      "native_source_pin": {
+        "file": "proposal/native-source-pin.json",
+        "sha256": "9f37773a892b79276169e0b733cf9dd0c1fac0c62e968b40ee75b5bc0b0590a1"
+      }
+    },
+    "candidate_manifest": {
+      "status": "candidate",
+      "release_id": "ground-wing-native-support-v1-candidate",
+      "manifest_file": "scoring-support/ground-wing-native-support-v1-candidate/manifest.json",
+      "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/ground-wing-native-support-v1/candidate-manifest.json",
+      "manifest_sha256": "04744842c84ee75b374e4fd042778a90ba6e1f7c739d1f2e4da965f869252bdd"
+    },
+    "case_support_index": {
+      "file": "proposal/case-support-index.json",
+      "sha256": "a70c1cc6fb75d6a6f99ccf342ae8c3e1945afe92692df5bca43a38817d73321d",
+      "rule": "One entry per test case: the SHA-256 and size of each support file, the native polygon count and the number of volume points in the training box. The evaluator rejects a support file that differs from this index."
+    },
+    "case_file_binding": {
+      "case_id_pattern": "^run_([0-9]{4})_([0-9]{2})([0-9]{2})$",
+      "case_id_variable": "<case_id>",
+      "tag_variable": "<tag>",
+      "files": {
+        "boundary": "runs/<case_id>/boundary_<tag>.vtp",
+        "volume": "runs/<case_id>/volume_<tag>.vtu"
+      },
+      "example": {
+        "case_id": "run_0151_3030",
+        "tag": "0151_3030",
+        "geometry": "0151",
+        "front_ride_height_mm": 30,
+        "rear_ride_height_mm": 30
+      }
+    },
     "coverage_contract": {
-      "dimensionality": "3D wing surface and 3D flow domain",
-      "rule": "complete_original_public_release_entities",
+      "dimensionality": "3D native surface and 3D native volume",
+      "rule": "every_required_native_tuple_exactly_once",
       "inference_may_be_chunked": true,
       "chunk_metrics_must_use_additive_sufficient_statistics": true,
       "complete_case_and_entity_coverage_required": true,
       "full_prediction_artifact_required": false,
-      "case_aggregation": "calculate_each_case_then_macro_average_cases_equally",
-      "public_ground_truth": "Ground-truth surface and volume fields are in the public Hugging Face release."
+      "incomplete_or_nonfinite_predictions": "fail_the_case",
+      "case_aggregation": "calculate_each_complete_case_then_macro_average_cases_equally",
+      "vector_error": "componentwise_difference_then_euclidean_norm_not_difference_of_magnitudes",
+      "unique_test_cases": 211,
+      "test_memberships": 215,
+      "shared_test_cases_note": "The stratified and drag_outlier test sets share run_0321_3030, run_0321_4545, run_0321_6060 and run_0321_7575. Each split is scored on its own list."
     },
     "public_supports": [
       {
-        "id": "surface-native",
-        "public_file": "the per-case surface VTP file in Hugging Face dataset andreacenzato/Ground-Wing",
+        "id": "surface_native_cells",
+        "public_file": "runs/<case_id>/boundary_<tag>.vtp",
         "format": "VTK XML PolyData",
-        "domain": "three_dimensional_wing_and_endplate_surface",
         "association": "CellData",
-        "entities": "all_original_surface_cells",
-        "arrays": [
-          "Cp",
-          "CpT",
-          "WallShearStress"
+        "entities": "all_native_polygons_in_raw_VTK_cell_order",
+        "stable_id": [
+          "case_id",
+          "zero_based_raw_vtk_cell_id"
         ],
-        "physical_weight": "native_surface_cell_area",
-        "verification": "documented_in_source_paper"
+        "arrays": [
+          "MeanPressureCoefficient",
+          "MeanWallShearStress"
+        ],
+        "array_components": {
+          "MeanPressureCoefficient": 1,
+          "MeanWallShearStress": 3
+        },
+        "array_units": {
+          "MeanPressureCoefficient": "",
+          "MeanWallShearStress": "Pa"
+        },
+        "physical_weight_file": "scoring-support/ground-wing-native-support-v1/cases/<case_id>/boundary_cell_area_<tag>.npy",
+        "physical_weight_dtype": "little_endian_float32",
+        "physical_weight_rule": "openfoam_face_area_magnitude_in_raw_cell_order",
+        "zero_area_rule": "A polygon with an area of exactly 0 (three collinear Float32 points) has weight 0 and no force. The prediction must still contain a finite value for it. case-support.json lists these cell IDs."
+      },
+      {
+        "id": "volume_native_points_in_box",
+        "public_file": "runs/<case_id>/volume_<tag>.vtu",
+        "format": "VTK XML UnstructuredGrid",
+        "association": "PointData",
+        "entities": "native_points_inside_the_training_box_in_raw_VTK_point_order",
+        "stable_id": [
+          "case_id",
+          "zero_based_raw_vtk_point_id"
+        ],
+        "training_box_m": [
+          [
+            -2.66,
+            -1.5,
+            -0.001
+          ],
+          [
+            7.4571,
+            1.5,
+            3.0
+          ]
+        ],
+        "training_box_rule": "closed box on raw point coordinates; x and y limits equal those of the moving belt; z starts 1 mm below z = 0 because the native ground-floor points are up to 1.1e-4 m below z = 0",
+        "selection_file": "scoring-support/ground-wing-native-support-v1/cases/<case_id>/volume_box_point_mask_<tag>.npy",
+        "selection_encoding": "numpy.packbits(bitorder='little') of the raw point order",
+        "arrays": [
+          "DimensionlessMeanVelocity",
+          "MeanPressureCoefficient"
+        ],
+        "array_components": {
+          "DimensionlessMeanVelocity": 3,
+          "MeanPressureCoefficient": 1
+        },
+        "array_units": {
+          "DimensionlessMeanVelocity": "U/U_inf",
+          "MeanPressureCoefficient": ""
+        },
+        "weighting": "one_per_native_point"
+      },
+      {
+        "id": "field_integrated_force_truth",
+        "truth_source": "native_surface_field_integration",
+        "file": "scoring-support/ground-wing-native-support-v1/force_truth.csv",
+        "exact_header": [
+          "case_id",
+          "cd",
+          "cl",
+          "c_pitch"
+        ],
+        "audit_reference": "dataset_composition/run_db.csv (Cd = SCx, Cl = -SCz)",
+        "audit_tolerance": 0.0005
       }
     ],
+    "force_integration": {
+      "participant_force_coefficients_accepted": false,
+      "rule": "the evaluator integrates forces from the predicted surface fields with the same code as the truth",
+      "u_inf_m_s": 50.0,
+      "rho_inf_kg_m3": 1.18858,
+      "reference_area_m2": 1.0,
+      "coefficient": "C = sum_i (-Cp_i n_i + tau_i / q_inf) A_i / A_ref, n outward",
+      "normals": "native polygon orientation points into the wing and is flipped",
+      "axes": {
+        "drag": "+x",
+        "lift": "+z (downforce is negative)",
+        "pitch": "+y, positive nose-up"
+      },
+      "pitching_moment": {
+        "reference_length": "centreline chord of the case",
+        "reference_point": "quarter-chord point of the centreline section of the case",
+        "definition_file": "profile-definition-v1.json"
+      }
+    },
     "relative_l2_policy": {
-      "surface_or_curve_primary": "physical_measure_weighted",
-      "surface_or_curve_secondary": "equal_native_entity",
-      "flow_domain_primary": "equal_native_entity",
-      "flow_domain_secondary": "physical_measure_weighted",
-      "point_or_vertex_physical_weights": "deterministic_mass_lumped_dual_measure_from_the_exact_public_mesh",
+      "surface_primary": "physical_measure_weighted_by_native_polygon_area",
+      "surface_secondary": "equal_native_entity",
+      "volume_primary": "equal_native_point_inside_the_training_box",
       "vector_rule": "one_entity_weight_multiplies_the_squared_vector_magnitude",
       "chunk_rule": "sum_numerators_and_denominators_across_chunks_then_take_one_square_root"
     },
-    "owner_decisions_required": [
-      "pin_exact_public_release_files_revisions_and_hashes",
-      "confirm_array_names_entity_associations_masks_and_order",
-      "publish_authoritative_physical_weights_and_stable_entity_ids",
-      "approve_public_ground_truth_case_set_and_split_bindings",
-      "approve_loader_evaluator_and_immutable_scoring_support_manifest"
-    ]
+    "profile_support": {
+      "status": "generated_pending_upload",
+      "definition_file": "profile-definition-v1.json",
+      "definition_sha256": "b17ce50726c679f6f600b6f756fa760aa96291850f43e367e9bdcddc13403dcb",
+      "unsupported_gaps_bridged": false,
+      "fallback_assignments": 0
+    }
   },
-  "evaluation_reference_version": "prototype-1",
+  "evaluation_reference_version": "ground-wing-evaluator-v0.1-candidate",
   "default_field_reduction": "per_geometry_then_macro_average",
   "ranking": {
     "metric_id": "overall_score",
@@ -64,30 +220,99 @@
   "overall_score_composite": {
     "metric_id": "overall_score",
     "operation": "weighted_component_scores",
+    "surface_only_policy": {
+      "unavailable_component_metric_ids": [
+        "volume_velocity_rel_l2",
+        "volume_pressure_rel_l2",
+        "velocity_profile_r2"
+      ],
+      "unavailable_component_score": 0.0,
+      "component_weight_renormalization": false,
+      "maximum_overall_score": 60.0
+    },
+    "score_range": [
+      0.0,
+      100.0
+    ],
     "components": [
       {
-        "metric_id": "groundwing_cp_area_rel_l2",
-        "weight": 0.25,
+        "metric_id": "surface_pressure_rel_l2",
+        "weight": 0.15,
         "transform": "bounded_error",
-        "cap": 100.0
+        "cap": 15.0
       },
       {
-        "metric_id": "groundwing_wss_area_rel_l2",
-        "weight": 0.25,
+        "metric_id": "surface_wall_shear_rel_l2",
+        "weight": 0.1,
         "transform": "bounded_error",
-        "cap": 100.0
+        "cap": 20.0
       },
       {
-        "metric_id": "groundwing_cl_rel_error",
-        "weight": 0.25,
+        "metric_id": "volume_velocity_rel_l2",
+        "weight": 0.15,
         "transform": "bounded_error",
-        "cap": 100.0
+        "cap": 12.0
       },
       {
-        "metric_id": "groundwing_cd_rel_error",
-        "weight": 0.25,
+        "metric_id": "volume_pressure_rel_l2",
+        "weight": 0.1,
         "transform": "bounded_error",
-        "cap": 100.0
+        "cap": 15.0
+      },
+      {
+        "metric_id": "cl_r2",
+        "weight": 0.15,
+        "transform": "bounded_quality"
+      },
+      {
+        "metric_id": "cd_r2",
+        "weight": 0.05,
+        "transform": "bounded_quality"
+      },
+      {
+        "metric_id": "c_pitch_r2",
+        "weight": 0.05,
+        "transform": "bounded_quality"
+      },
+      {
+        "metric_id": "velocity_profile_r2",
+        "weight": 0.15,
+        "transform": "bounded_quality"
+      },
+      {
+        "metric_id": "cp_cut_r2",
+        "weight": 0.1,
+        "transform": "bounded_quality"
+      }
+    ],
+    "tolerance": 1e-06
+  },
+  "component_score_groups": {
+    "operation": "normalized_weighted_component_scores",
+    "groups": [
+      {
+        "metric_id": "field_score",
+        "component_metric_ids": [
+          "surface_pressure_rel_l2",
+          "surface_wall_shear_rel_l2",
+          "volume_velocity_rel_l2",
+          "volume_pressure_rel_l2"
+        ]
+      },
+      {
+        "metric_id": "force_score",
+        "component_metric_ids": [
+          "cl_r2",
+          "cd_r2",
+          "c_pitch_r2"
+        ]
+      },
+      {
+        "metric_id": "diagnostic_score",
+        "component_metric_ids": [
+          "velocity_profile_r2",
+          "cp_cut_r2"
+        ]
       }
     ],
     "tolerance": 1e-06
@@ -103,121 +328,85 @@
       "weighting": "dataset_declared_component_weights"
     },
     {
-      "id": "groundwing_surface_rel_l2",
-      "unit": "%",
-      "direction": "lower",
-      "kind": "error",
-      "equation": "\\frac{1}{2}(L_{2,A}^{C_p}+L_{2,A}^{\\tau_w})",
-      "aggregation": "derived_arithmetic_mean",
-      "weighting": "source_area_metrics_equal"
+      "id": "field_score",
+      "unit": "",
+      "direction": "higher",
+      "kind": "score",
+      "equation": "\\frac{\\sum_{j\\in F}\\alpha_j S_j}{\\sum_{j\\in F}\\alpha_j}",
+      "aggregation": "derived_score_equation",
+      "weighting": "dataset_declared_component_weights"
     },
     {
-      "id": "groundwing_cp_area_rel_l2",
+      "id": "force_score",
+      "unit": "",
+      "direction": "higher",
+      "kind": "score",
+      "equation": "\\frac{\\sum_{j\\in C}\\alpha_j S_j}{\\sum_{j\\in C}\\alpha_j}",
+      "aggregation": "derived_score_equation",
+      "weighting": "dataset_declared_component_weights"
+    },
+    {
+      "id": "diagnostic_score",
+      "unit": "",
+      "direction": "higher",
+      "kind": "score",
+      "equation": "\\frac{\\sum_{j\\in D}\\alpha_j S_j}{\\sum_{j\\in D}\\alpha_j}",
+      "aggregation": "derived_score_equation",
+      "weighting": "dataset_declared_component_weights"
+    },
+    {
+      "id": "surface_pressure_rel_l2",
       "unit": "%",
       "direction": "lower",
       "kind": "error",
       "equation": "100\\,\\frac{\\sqrt{\\sum_i w_i(\\hat{y}_i-y_i)^2}}{\\sqrt{\\sum_i w_i y_i^2}}",
       "aggregation": "per_geometry_then_macro_average",
-      "weighting": "surface_cell_area"
+      "weighting": "surface_face_area"
     },
     {
-      "id": "groundwing_cp_rel_l2",
+      "id": "surface_pressure_equal_entity_rel_l2",
       "unit": "%",
       "direction": "lower",
       "kind": "error",
-      "equation": "100\\,\\frac{\\sqrt{\\sum_i(\\hat{y}_i-y_i)^2}}{\\sqrt{\\sum_i y_i^2}}",
+      "equation": "100\\sqrt{\\frac{\\sum_i\\lVert\\hat{y}_i-y_i\\rVert_2^2}{\\sum_i\\lVert y_i\\rVert_2^2}}",
       "aggregation": "per_geometry_then_macro_average",
-      "weighting": "cells_equal_within_case_cases_equal"
+      "weighting": "surface_entities_equal"
     },
     {
-      "id": "groundwing_cp_mae",
-      "unit": "",
-      "direction": "lower",
-      "kind": "error",
-      "equation": "\\frac{1}{N}\\sum_i\\lvert\\hat{y}_i-y_i\\rvert",
-      "aggregation": "per_geometry_then_macro_average",
-      "weighting": "cells_equal_within_case_cases_equal"
-    },
-    {
-      "id": "groundwing_cp_r2",
-      "unit": "",
-      "direction": "higher",
-      "kind": "r2",
-      "equation": "1-\\frac{\\sum_i(y_i-\\hat{y}_i)^2}{\\sum_i(y_i-\\bar{y})^2}",
-      "aggregation": "flatten_all_aligned_field_values",
-      "weighting": "cases_equal"
-    },
-    {
-      "id": "groundwing_wss_area_rel_l2",
+      "id": "surface_wall_shear_rel_l2",
       "unit": "%",
       "direction": "lower",
       "kind": "error",
       "equation": "100\\,\\frac{\\sqrt{\\sum_i w_i(\\hat{y}_i-y_i)^2}}{\\sqrt{\\sum_i w_i y_i^2}}",
       "aggregation": "per_geometry_then_macro_average",
-      "weighting": "surface_cell_area"
+      "weighting": "surface_face_area"
     },
     {
-      "id": "groundwing_wss_rel_l2",
+      "id": "surface_wall_shear_equal_entity_rel_l2",
       "unit": "%",
       "direction": "lower",
       "kind": "error",
-      "equation": "100\\,\\frac{\\sqrt{\\sum_i(\\hat{y}_i-y_i)^2}}{\\sqrt{\\sum_i y_i^2}}",
+      "equation": "100\\sqrt{\\frac{\\sum_i\\lVert\\hat{y}_i-y_i\\rVert_2^2}{\\sum_i\\lVert y_i\\rVert_2^2}}",
       "aggregation": "per_geometry_then_macro_average",
-      "weighting": "cells_equal_within_case_cases_equal"
+      "weighting": "surface_entities_equal"
     },
     {
-      "id": "groundwing_wss_mae",
-      "unit": "",
+      "id": "volume_velocity_rel_l2",
+      "unit": "%",
       "direction": "lower",
       "kind": "error",
-      "equation": "\\frac{1}{N}\\sum_i\\lvert\\hat{y}_i-y_i\\rvert",
+      "equation": "100\\sqrt{\\frac{\\sum_i\\lVert\\hat{y}_i-y_i\\rVert_2^2}{\\sum_i\\lVert y_i\\rVert_2^2}}",
       "aggregation": "per_geometry_then_macro_average",
-      "weighting": "cells_equal_within_case_cases_equal"
+      "weighting": "volume_points_equal"
     },
     {
-      "id": "groundwing_wss_r2",
-      "unit": "",
-      "direction": "higher",
-      "kind": "r2",
-      "equation": "1-\\frac{\\sum_i(y_i-\\hat{y}_i)^2}{\\sum_i(y_i-\\bar{y})^2}",
-      "aggregation": "flatten_all_aligned_field_values",
-      "weighting": "cases_equal"
-    },
-    {
-      "id": "groundwing_cl_rel_error",
+      "id": "volume_pressure_rel_l2",
       "unit": "%",
       "direction": "lower",
       "kind": "error",
-      "equation": "100\\,\\frac{1}{N}\\sum_i\\frac{\\lvert\\hat{C}_i-C_i\\rvert}{\\lvert C_i\\rvert}",
-      "aggregation": "all_test_cases",
-      "weighting": "cases_equal"
-    },
-    {
-      "id": "groundwing_cd_rel_error",
-      "unit": "%",
-      "direction": "lower",
-      "kind": "error",
-      "equation": "100\\,\\frac{1}{N}\\sum_i\\frac{\\lvert\\hat{C}_i-C_i\\rvert}{\\lvert C_i\\rvert}",
-      "aggregation": "all_test_cases",
-      "weighting": "cases_equal"
-    },
-    {
-      "id": "c_lift_mae",
-      "unit": "",
-      "direction": "lower",
-      "kind": "error",
-      "equation": "\\frac{1}{N}\\sum_i\\lvert\\hat{y}_i-y_i\\rvert",
-      "aggregation": "all_test_cases",
-      "weighting": "cases_equal"
-    },
-    {
-      "id": "c_drag_mae",
-      "unit": "",
-      "direction": "lower",
-      "kind": "error",
-      "equation": "\\frac{1}{N}\\sum_i\\lvert\\hat{y}_i-y_i\\rvert",
-      "aggregation": "all_test_cases",
-      "weighting": "cases_equal"
+      "equation": "100\\sqrt{\\frac{\\sum_i\\lVert\\hat{y}_i-y_i\\rVert_2^2}{\\sum_i\\lVert y_i\\rVert_2^2}}",
+      "aggregation": "per_geometry_then_macro_average",
+      "weighting": "volume_points_equal"
     },
     {
       "id": "cl_r2",
@@ -226,7 +415,8 @@
       "kind": "r2",
       "equation": "1-\\frac{\\sum_i(y_i-\\hat{y}_i)^2}{\\sum_i(y_i-\\bar{y})^2}",
       "aggregation": "all_test_cases",
-      "weighting": "cases_equal"
+      "weighting": "cases_equal",
+      "fit": "identity_line_not_squared_correlation"
     },
     {
       "id": "cd_r2",
@@ -235,53 +425,161 @@
       "kind": "r2",
       "equation": "1-\\frac{\\sum_i(y_i-\\hat{y}_i)^2}{\\sum_i(y_i-\\bar{y})^2}",
       "aggregation": "all_test_cases",
-      "weighting": "cases_equal"
+      "weighting": "cases_equal",
+      "fit": "identity_line_not_squared_correlation"
+    },
+    {
+      "id": "c_pitch_r2",
+      "unit": "",
+      "direction": "higher",
+      "kind": "r2",
+      "equation": "1-\\frac{\\sum_i(y_i-\\hat{y}_i)^2}{\\sum_i(y_i-\\bar{y})^2}",
+      "aggregation": "all_test_cases",
+      "weighting": "cases_equal",
+      "fit": "identity_line_not_squared_correlation"
+    },
+    {
+      "id": "velocity_profile_r2",
+      "unit": "",
+      "direction": "higher",
+      "kind": "r2",
+      "equation": "1-\\frac{\\sum_i(y_i-\\hat{y}_i)^2}{\\sum_i(y_i-\\bar{y})^2}",
+      "aggregation": "flatten_all_required_profile_samples",
+      "weighting": "segment_trapezoid_weights_normalised_per_series",
+      "profile_family_ids": [
+        "ground_gap_velocity",
+        "endplate_wake"
+      ],
+      "scoring_role": "ranked_candidate",
+      "fit": "identity_line_not_squared_correlation"
+    },
+    {
+      "id": "cp_cut_r2",
+      "unit": "",
+      "direction": "higher",
+      "kind": "r2",
+      "equation": "1-\\frac{\\sum_i(y_i-\\hat{y}_i)^2}{\\sum_i(y_i-\\bar{y})^2}",
+      "aggregation": "flatten_all_required_profile_samples",
+      "weighting": "segment_trapezoid_weights_normalised_per_series",
+      "profile_family_ids": [
+        "cp_cut"
+      ],
+      "scoring_role": "ranked_candidate",
+      "fit": "identity_line_not_squared_correlation"
+    },
+    {
+      "id": "c_drag_mae",
+      "unit": "",
+      "direction": "lower",
+      "kind": "error",
+      "equation": "\\frac{1}{N}\\sum_i\\lvert\\hat{y}_i-y_i\\rvert",
+      "aggregation": "all_test_cases",
+      "weighting": "cases_equal",
+      "scoring_role": "report_only"
+    },
+    {
+      "id": "c_lift_mae",
+      "unit": "",
+      "direction": "lower",
+      "kind": "error",
+      "equation": "\\frac{1}{N}\\sum_i\\lvert\\hat{y}_i-y_i\\rvert",
+      "aggregation": "all_test_cases",
+      "weighting": "cases_equal",
+      "scoring_role": "report_only"
     }
   ],
+  "profile_definition": {
+    "id": "ground-wing-profile-definition-v1",
+    "file": "profile-definition-v1.json",
+    "sha256": "b17ce50726c679f6f600b6f756fa760aa96291850f43e367e9bdcddc13403dcb",
+    "status": "owner_review_required"
+  },
   "profile_panels": [
     {
-      "id": "surface_pressure",
+      "id": "pressure_profiles",
       "required": true,
+      "scored_in_this_version": true,
+      "definition_file": "profile-definition-v1.json",
       "allow_unlisted_stations": false,
       "minimum_points": 2,
       "coordinate_order": "strictly_increasing",
-      "station_ids": [
-        "prototype_centerline",
-        "prototype_midspan",
-        "prototype_tip"
+      "coordinate_id": "arc_length_from_te_over_upper_side_m",
+      "coordinate_unit": "m",
+      "metric_id": "cp_cut_r2",
+      "family_ids": [
+        "cp_cut"
       ],
+      "station_rule": "39 planes y = -0.95 ... +0.95 m every 0.05 m",
       "quantity_ids": [
-        "cp"
-      ]
+        "pressure_coefficient"
+      ],
+      "source": "evaluator_derived_from_the_submitted_native_surface_field"
+    },
+    {
+      "id": "velocity_profiles",
+      "required_by_prediction_scope": {
+        "surface_and_volume": true,
+        "surface_only": false
+      },
+      "scored_in_this_version": true,
+      "definition_file": "profile-definition-v1.json",
+      "allow_unlisted_stations": false,
+      "minimum_points": 2,
+      "coordinate_order": "strictly_increasing",
+      "metric_id": "velocity_profile_r2",
+      "family_ids": [
+        "ground_gap_velocity",
+        "endplate_wake"
+      ],
+      "station_rule": "117 vertical ground-gap lines at x_LE, x_SP and x_TE of each station, and 2 endplate-wake lines",
+      "quantity_ids": [
+        "velocity_magnitude_ratio"
+      ],
+      "source": "evaluator_derived_from_the_submitted_native_volume_field"
     }
   ],
   "splits": [
     {
       "id": "stratified",
-      "label": "stratified",
+      "label": "Stratified",
       "index_file": "splits/stratified.json",
+      "training_case_count": 547,
+      "validation_case_count": 72,
       "case_count": 71,
       "case_set_id": "stratified",
-      "case_id_status": "prototype_generated",
-      "sha256": "8e4c23fe00a13a6802ccd5d5e851262799b0383d458db379273e899abfcbc423"
+      "case_id_status": "official",
+      "sha256": "a3179fe5728b5bbfbac1b56580ebb2181e2bb81cdb64d7f55e7c2f4fd4b574b3"
     },
     {
       "id": "drag_outlier",
-      "label": "drag_outlier",
+      "label": "Drag outlier",
       "index_file": "splits/drag_outlier.json",
+      "training_case_count": 558,
+      "validation_case_count": 68,
       "case_count": 64,
       "case_set_id": "drag_outlier",
-      "case_id_status": "prototype_generated",
-      "sha256": "37bbb55ece39b16d948d96cb60af9d55575a34cd11e5ea2410bf253a7ee3834f"
+      "case_id_status": "official",
+      "sha256": "f5415a72afdf3b74b492fe6834f41ddfc0cb44538e092bf1161bf84c5c688c69"
     },
     {
       "id": "interpolated",
-      "label": "interpolated",
+      "label": "Interpolated",
       "index_file": "splits/interpolated.json",
+      "training_case_count": 547,
+      "validation_case_count": 72,
       "case_count": 80,
       "case_set_id": "interpolated",
-      "case_id_status": "prototype_generated",
-      "sha256": "54802ca6d62f1d9519eeda9ed7b0b2befc5f28f5a9232bb3cfc3777669497248"
+      "case_id_status": "official",
+      "sha256": "c4e5899e9b6b717d6f76869b800ad24d02b6f877d83a8158ef1244f911731422"
     }
-  ]
+  ],
+  "report_only_metrics": {
+    "paper_metrics": [
+      "c_drag_mae",
+      "c_lift_mae",
+      "surface_pressure_equal_entity_rel_l2",
+      "surface_wall_shear_equal_entity_rel_l2"
+    ],
+    "note": "The paper reports MAE and squared-correlation R2. They are report-only here and do not change the overall score."
+  }
 }
