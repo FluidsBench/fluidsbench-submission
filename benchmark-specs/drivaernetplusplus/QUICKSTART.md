@@ -164,8 +164,8 @@ one directory and target `main`.
 
 Maintainers review the package and handle [approval and publication](../../docs/MAINTAINERS.md).
 Your pull request contains only the generated result directory. Merging it does not itself publish a row.
-Explore the [DrivAerNet++ leaderboard preview](https://fluidsbench.org/leaderboard-preview/?dataset=drivaernetplusplus),
-including the three native Cp profile comparisons. The preview contains no submitted results.
+Explore the [DrivAerNet++ leaderboard](https://fluidsbench.org/?dataset=drivaernetplusplus),
+including the three native Cp profile comparisons.
 Approved results appear in an official release after the
 [publication process](../../SUBMITTING.md#see-the-leaderboard-and-follow-publication).
 
