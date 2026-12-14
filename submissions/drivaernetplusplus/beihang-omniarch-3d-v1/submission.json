@@ -1,0 +1,746 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "beihang-omniarch-3d-v1",
+  "result_revision": {
+    "series_id": "beihang-omniarch-3d",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Official FluidsBench v3.0 submission for OmniArch (Beihang University): 7-model heterogeneous pure-forward ensemble fine-tuned from pretrained OmniArch-base and OmniArch-Large with 3D aerodynamic geometry features and 8-view TTA."
+  },
+  "model": "OmniArch",
+  "model_type": "Transformer",
+  "model_types": [
+    "Transformer",
+    "Foundation Model",
+    "Ensemble"
+  ],
+  "training_regime": "pretrained_official_train",
+  "target_data_used": "official_train",
+  "external_pretraining": true,
+  "pretraining_data": [
+    {
+      "name": "PDEBench (1D/2D/3D multi-physics PDE trajectories used for OmniArch-base and OmniArch-Large upstream pretraining)"
+    }
+  ],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record of a 7-member pure-forward heterogeneous ensemble (2 x 24L OmniArch-Large 432.3M + 5 x 8L/16L OmniArch-base 132.4M-235.2M; exact total 1,629,418,343 parameters) fine-tuned strictly on the 5,817 official_train designs. All architectures, hyperparameters, EMA checkpoint selections, 8-view vs 4-view TTA verification (-0.0122% val gain), and 5-fold cross-validated non-negative convex ensemble weights (0.213 / 0.204 / 0.173 / 0.148 / 0.104 / 0.096 / 0.062) were fixed strictly on the official 1,148-case validation split (Greedy-7 val_rel_l2 = 13.0198%, clean = 12.5584%, 5-fold CV = 13.0208%). Pure-forward inference uses zero test-time retrieval. Exact parameter counts are sums of numel() over model.parameters() across the 7 checkpoints. Training compute is recorded from Slurm accounting (jobs 37782, 37784, 37857, 37859, 37862); inference timing is recorded from Slurm job 37872 (4 x NVIDIA RTX 5090). Prior development-stage official_test contact before updating unmerged PR #383 consisted of one single-checkpoint exploratory diagnostic (8L-K8192 snapshot) and one earlier unmerged 3-member draft evaluation; official_test was never used for fitting, hyperparameter tuning, checkpoint selection, or ensemble weight selection.",
+    "architecture": {
+      "description": "OmniArch-Aero-3D, a pure-forward 3D surface neural surrogate fine-tuned from the ICML 2025 pretrained OmniArch-base (16L, 1024-d, SwiGLU 2816) and OmniArch-Large (24L, 1024-d, SwiGLU 4096) PDE foundation transformer trunks. Each vehicle surface mesh (360k-555k native points) is partitioned by a balanced binary k-d tree into K spatial blocks (K=8192 or 16384); a per-point MLP with max+mean (v1) or area-weighted max+mean (v3) pooling and 3D Fourier centroid encoding maps each block to one 1024-d token fed into an 8-, 16-, or 24-layer OmniArch trunk. Four v3 members add purely geometric 3D aerodynamic surface priors (streamwise/lateral/ground-clearance ratios, vehicle L/W/H, local normal edge deviation, windward incidence, and block normal variance) computed on the fly from native (pos, normal, area). A 3-layer cross-attention decoder with local k-NN (k=4) block residual injection predicts kinematic gauge pressure p directly at every native point in chunks of 65,536 (zero interpolation, zero test-time retrieval). Final predictions average 7 heterogeneous pretrained members (weights 0.213/0.204/0.173/0.148/0.104/0.096/0.062) across 8 pure-forward TTA views.",
+      "total_parameter_count": 1629418343,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 1629418343,
+      "components": [
+        {
+          "id": "v3-large24-k16384-s25",
+          "family": "Pretrained PDE Foundation Transformer (OmniArch-Aero-3D)",
+          "role": "Ensemble member (weight=0.2130) predicting kinematic surface pressure p at all native points (24L trunk, K=16384 spatial blocks)",
+          "description": "OmniArch-Aero-3D (24-layer width-1024 OmniArch trunk, K=16384 k-d spatial blocks, 3-layer k-NN=4 cross-attention decoder; exact parameter count = 432,329,249).",
+          "parameter_count": 432329249
+        },
+        {
+          "id": "v1-oa8-k16384-s0",
+          "family": "Pretrained PDE Foundation Transformer (OmniArch-Aero-3D)",
+          "role": "Ensemble member (weight=0.2040) predicting kinematic surface pressure p at all native points (8L trunk, K=16384 spatial blocks)",
+          "description": "OmniArch-Aero-3D (8-layer width-1024 OmniArch trunk, K=16384 k-d spatial blocks, 3-layer k-NN=4 cross-attention decoder; exact parameter count = 132,391,841).",
+          "parameter_count": 132391841
+        },
+        {
+          "id": "v1-oa8-k8192-s0",
+          "family": "Pretrained PDE Foundation Transformer (OmniArch-Aero-3D)",
+          "role": "Ensemble member (weight=0.1730) predicting kinematic surface pressure p at all native points (8L trunk, K=8192 spatial blocks)",
+          "description": "OmniArch-Aero-3D (8-layer width-1024 OmniArch trunk, K=8192 k-d spatial blocks, 3-layer k-NN=4 cross-attention decoder; exact parameter count = 132,391,841).",
+          "parameter_count": 132391841
+        },
+        {
+          "id": "v3-large24-k16384-s20",
+          "family": "Pretrained PDE Foundation Transformer (OmniArch-Aero-3D)",
+          "role": "Ensemble member (weight=0.1480) predicting kinematic surface pressure p at all native points (24L trunk, K=16384 spatial blocks)",
+          "description": "OmniArch-Aero-3D (24-layer width-1024 OmniArch trunk, K=16384 k-d spatial blocks, 3-layer k-NN=4 cross-attention decoder; exact parameter count = 432,329,249).",
+          "parameter_count": 432329249
+        },
+        {
+          "id": "v3-oa8-k16384-s21",
+          "family": "Pretrained PDE Foundation Transformer (OmniArch-Aero-3D)",
+          "role": "Ensemble member (weight=0.1040) predicting kinematic surface pressure p at all native points (8L trunk, K=16384 spatial blocks)",
+          "description": "OmniArch-Aero-3D (8-layer width-1024 OmniArch trunk, K=16384 k-d spatial blocks, 3-layer k-NN=4 cross-attention decoder; exact parameter count = 132,403,745).",
+          "parameter_count": 132403745
+        },
+        {
+          "id": "v3-oa8-k16384-s22",
+          "family": "Pretrained PDE Foundation Transformer (OmniArch-Aero-3D)",
+          "role": "Ensemble member (weight=0.0960) predicting kinematic surface pressure p at all native points (8L trunk, K=16384 spatial blocks)",
+          "description": "OmniArch-Aero-3D (8-layer width-1024 OmniArch trunk, K=16384 k-d spatial blocks, 3-layer k-NN=4 cross-attention decoder; exact parameter count = 132,403,745).",
+          "parameter_count": 132403745
+        },
+        {
+          "id": "v1-oa16-k16384-s0",
+          "family": "Pretrained PDE Foundation Transformer (OmniArch-Aero-3D)",
+          "role": "Ensemble member (weight=0.0620) predicting kinematic surface pressure p at all native points (16L trunk, K=16384 spatial blocks)",
+          "description": "OmniArch-Aero-3D (16-layer width-1024 OmniArch trunk, K=16384 k-d spatial blocks, 3-layer k-NN=4 cross-attention decoder; exact parameter count = 235,168,673).",
+          "parameter_count": 235168673
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "trunk-dims",
+          "component_ids": [
+            "v3-large24-k16384-s25",
+            "v1-oa8-k16384-s0",
+            "v1-oa8-k8192-s0",
+            "v3-large24-k16384-s20",
+            "v3-oa8-k16384-s21",
+            "v3-oa8-k16384-s22",
+            "v1-oa16-k16384-s0"
+          ],
+          "name": "n_embd / n_head / ffn",
+          "value": "1024 / 16 / 2816",
+          "description": "Pretrained OmniArch-base transformer trunk dimensions."
+        },
+        {
+          "id": "decoder-spec",
+          "component_ids": [
+            "v3-large24-k16384-s25",
+            "v1-oa8-k16384-s0",
+            "v1-oa8-k8192-s0",
+            "v3-large24-k16384-s20",
+            "v3-oa8-k16384-s21",
+            "v3-oa8-k16384-s22",
+            "v1-oa16-k16384-s0"
+          ],
+          "name": "n_dec_layer / local_knn",
+          "value": "3 / 4",
+          "description": "3-layer cross-attention decoder with k=4 nearest spatial block residual injection."
+        },
+        {
+          "id": "tta-views",
+          "component_ids": [
+            "v3-large24-k16384-s25",
+            "v1-oa8-k16384-s0",
+            "v1-oa8-k8192-s0",
+            "v3-large24-k16384-s20",
+            "v3-oa8-k16384-s21",
+            "v3-oa8-k16384-s22",
+            "v1-oa16-k16384-s0"
+          ],
+          "name": "test_time_augmentation",
+          "value": "8-view pure-forward TTA (native + y-mirror x 4 k-d spatial block partition views)",
+          "description": "Test-time augmentation views averaged per design."
+        },
+        {
+          "id": "ensemble-weights",
+          "component_ids": [
+            "v3-large24-k16384-s25",
+            "v1-oa8-k16384-s0",
+            "v1-oa8-k8192-s0",
+            "v3-large24-k16384-s20",
+            "v3-oa8-k16384-s21",
+            "v3-oa8-k16384-s22",
+            "v1-oa16-k16384-s0"
+          ],
+          "name": "convex_ensemble_weights",
+          "value": "v3-large24-k16384-s25=0.2130 / v1-oa8-k16384-s0=0.2040 / v1-oa8-k8192-s0=0.1730 / v3-large24-k16384-s20=0.1480 / v3-oa8-k16384-s21=0.1040 / v3-oa8-k16384-s22=0.0960 / v1-oa16-k16384-s0=0.0620",
+          "description": "Non-negative convex ensemble weights fitted strictly on the official 1,148-case validation split."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "surface-geometry-13d",
+          "component_ids": [
+            "v1-oa8-k16384-s0",
+            "v1-oa8-k8192-s0",
+            "v1-oa16-k16384-s0"
+          ],
+          "name": "native_surface_geometry",
+          "domain": "surface",
+          "component_count": 13,
+          "description": "Per native surface point: global-bbox normalized (x,y,z) [3], per-car normalized (x,y,z) [3], outward unit surface normal (nx,ny,nz) [3], relative offset to k-d block centroid [3], and standardized log10(dual_area) [1]."
+        },
+        {
+          "id": "surface-geometry-22d-v3",
+          "component_ids": [
+            "v3-large24-k16384-s25",
+            "v3-large24-k16384-s20",
+            "v3-oa8-k16384-s21",
+            "v3-oa8-k16384-s22"
+          ],
+          "name": "native_surface_aerodynamic_geometry_v3",
+          "domain": "surface",
+          "component_count": 22,
+          "description": "Purely geometric surface features computed on the fly from native (pos, normal, dual_area): base 14D coordinates/normals/offsets/log10(area) plus 8D aerodynamic geometry priors (streamwise (x-x_min)/L, lateral |y|/half_W, ground-clearance (z-z_min)/H, vehicle (L,W,H), local normal edge deviation 1 - n.n_bar, and windward incidence -nx) with block-level normal variance."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "v3-large24-k16384-s25",
+            "v1-oa8-k16384-s0",
+            "v1-oa8-k8192-s0",
+            "v3-large24-k16384-s20",
+            "v3-oa8-k16384-s21",
+            "v3-oa8-k16384-s22",
+            "v1-oa16-k16384-s0"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge pressure (m^2/s^2) at every native surface point of every official_test design."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Computed strictly on the 5,817 official_train designs (official_val and official_test untouched): global bbox [-1.1514, -1.1943, 0.0] to [4.2041, 1.1943, 1.7619] m; log10(max(dual_area, 1e-10)) mean -4.1515 / std 0.1439; pressure (excluding rare non-physical spikes outside [-4500, 460] m^2/s^2) mean -93.4027 / std 120.4037 m^2/s^2.",
+      "preprocessing": "From native SurfacePressureVTK PolyData: coordinates in exact native PointData order, outward unit point normals via VTK consistent auto-oriented normals filter, mass-lumped fan-triangulated dual surface areas matching FluidsBench native.py, and 14-level balanced binary k-d tree leaf IDs (bit-shifted to K=8192 or 16384).",
+      "sampling": "Training: all native points are encoded into K spatial blocks; each micro-batch decodes 49,152 uniformly sampled native query points with dual-area-weighted relative L2 loss and random y-mirror augmentation. Inference: all 362,900-547,646 native points are decoded directly in chunks of 65,536 in exact native order."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "upstream-omniarch-base-pretraining",
+          "status": "performed_upstream",
+          "component_ids": [
+            "v1-oa8-k16384-s0",
+            "v1-oa8-k8192-s0",
+            "v3-oa8-k16384-s21",
+            "v3-oa8-k16384-s22",
+            "v1-oa16-k16384-s0"
+          ],
+          "description": "Upstream multi-physics PDE pretraining of the 16-layer OmniArch-base transformer trunk (width 1024, 16 heads, 2816 SwiGLU FFN, RMSNorm) on PDEBench 1D/2D/3D PDE trajectories.",
+          "upstream_reference": "OmniArch (ICML 2025): pretrained checkpoint omniarch-base.pt (first 8 or all 16 transformer blocks + final RMSNorm loaded into OmniArch-Aero-3D)."
+        },
+        {
+          "id": "upstream-omniarch-large-pretraining",
+          "status": "performed_upstream",
+          "component_ids": [
+            "v3-large24-k16384-s25",
+            "v3-large24-k16384-s20"
+          ],
+          "description": "Upstream multi-physics 1D/2D/3D PDE pretraining of the 24-layer OmniArch-Large transformer trunk (width 1024, 16 heads, 4096 SwiGLU FFN, RMSNorm) on PDEBench trajectories.",
+          "upstream_reference": "OmniArch (ICML 2025): pretrained checkpoint omniarch-large-pt.pt (all 24 transformer blocks + final RMSNorm loaded into OmniArch-Aero-3D)."
+        },
+        {
+          "id": "finetune-v3-large24-k16384-s25",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v3-large24-k16384-s25"
+          ],
+          "description": "Fine-tuning v3-large24-k16384-s25 on the 5,817 official_train designs (official_val=1,148 held out for model/checkpoint selection only; official_test untouched).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mass-lumped dual-area-weighted per-design relative L2 loss on standardized kinematic pressure p, masking/clipping rare non-physical CFD spike outliers outside [-4500, 460] m^2/s^2 during training only.",
+              "weighting": "Mass-lumped dual surface area per native point; single primary loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.00025,
+                "schedule": "Linear warmup 1,000 steps then cosine decay from 2.5e-4 (trunk_lr_scale 0.65) to 1e-5; AdamW weight decay 0.025; DropPath 0.06; dec_dropout 0.03; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 2,
+              "unit": "designs per micro-batch (49,152 query points per design)",
+              "gradient_accumulation_steps": 2
+            },
+            "duration": {
+              "epochs": 13.75,
+              "optimizer_steps": 20000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            25
+          ],
+          "compute": {
+            "hardware": "scal-5090-02 (Slurm job 37862): 2 x NVIDIA GeForce RTX 5090 (32607 MiB each)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 14.26,
+            "aggregate_device_hours": 28.51,
+            "measurement_notes": "2-GPU DDP run on 2 x RTX 5090 (28.51 aggregate GPU-hours across 20,000 steps; best EMA checkpoint at step 16,000 reached at 22.79 GPU-hours; peak GPU VRAM 21.98 GB).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            },
+            "devices_per_job": 2
+          }
+        },
+        {
+          "id": "finetune-v1-oa8-k16384-s0",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v1-oa8-k16384-s0"
+          ],
+          "description": "Fine-tuning v1-oa8-k16384-s0 on the 5,817 official_train designs (official_val=1,148 held out for model/checkpoint selection only; official_test untouched).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mass-lumped dual-area-weighted per-design relative L2 loss on standardized kinematic pressure p, masking/clipping rare non-physical CFD spike outliers outside [-4500, 460] m^2/s^2 during training only.",
+              "weighting": "Mass-lumped dual surface area per native point; single primary loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warmup 1,000 steps then cosine decay from 3e-4 to 1e-5 over 30,000 steps; AdamW weight decay 0.05; grad clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "designs per micro-batch (49,152 query points per design)",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 20.63,
+              "optimizer_steps": 30000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "scal-5090-01 (Slurm job 37782): 1 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 22.87,
+            "aggregate_device_hours": 22.87,
+            "measurement_notes": "Full 30,000-step run on 1 x RTX 5090 (22.87 wall/device hours; best EMA checkpoint at step 21,000 reached at 15.94 h; peak GPU VRAM 11.69 GB).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "finetune-v1-oa8-k8192-s0",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v1-oa8-k8192-s0"
+          ],
+          "description": "Fine-tuning v1-oa8-k8192-s0 on the 5,817 official_train designs (official_val=1,148 held out for model/checkpoint selection only; official_test untouched).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mass-lumped dual-area-weighted per-design relative L2 loss on standardized kinematic pressure p, masking/clipping rare non-physical CFD spike outliers outside [-4500, 460] m^2/s^2 during training only.",
+              "weighting": "Mass-lumped dual surface area per native point; single primary loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warmup 1,000 steps then cosine decay from 3e-4 to 1e-5 over 30,000 steps; AdamW weight decay 0.05; grad clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "designs per micro-batch (49,152 query points per design)",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 20.63,
+              "optimizer_steps": 30000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "scal-5090-01 (Slurm job 37782): 1 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 10.48,
+            "aggregate_device_hours": 10.48,
+            "measurement_notes": "Full 30,000-step run on 1 x RTX 5090 (10.48 wall/device hours; best EMA checkpoint at step 21,000 reached at 7.30 h; peak GPU VRAM 11.16 GB).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "finetune-v3-large24-k16384-s20",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v3-large24-k16384-s20"
+          ],
+          "description": "Fine-tuning v3-large24-k16384-s20 on the 5,817 official_train designs (official_val=1,148 held out for model/checkpoint selection only; official_test untouched).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mass-lumped dual-area-weighted per-design relative L2 loss on standardized kinematic pressure p, masking/clipping rare non-physical CFD spike outliers outside [-4500, 460] m^2/s^2 during training only.",
+              "weighting": "Mass-lumped dual surface area per native point; single primary loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.00025,
+                "schedule": "Linear warmup 1,000 steps then cosine decay from 2.5e-4 (trunk_lr_scale 0.65) to 1e-5 over 22,000 steps; AdamW weight decay 0.025; DropPath 0.06; dec_dropout 0.03; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "designs per micro-batch (49,152 query points per design)",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 15.13,
+              "optimizer_steps": 22000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20
+          ],
+          "compute": {
+            "hardware": "scal-a6000-01 (Slurm job 37857): 1 x NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96GB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 20.57,
+            "aggregate_device_hours": 20.57,
+            "measurement_notes": "Full 22,000-step run on 1 x RTX PRO 6000 96GB without grad checkpointing (20.57 wall/device hours; best EMA checkpoint at step 18,000 reached at 16.83 h; peak GPU VRAM 40.58 GB).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX PRO 6000 Blackwell 96GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "finetune-v3-oa8-k16384-s21",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v3-oa8-k16384-s21"
+          ],
+          "description": "Fine-tuning v3-oa8-k16384-s21 on the 5,817 official_train designs (official_val=1,148 held out for model/checkpoint selection only; official_test untouched).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mass-lumped dual-area-weighted per-design relative L2 loss on standardized kinematic pressure p, masking/clipping rare non-physical CFD spike outliers outside [-4500, 460] m^2/s^2 during training only.",
+              "weighting": "Mass-lumped dual surface area per native point; single primary loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warmup 1,000 steps then cosine decay from 3e-4 (trunk_lr_scale 0.70) to 1e-5 over 24,000 steps; AdamW weight decay 0.025; DropPath 0.05; dec_dropout 0.03; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "designs per micro-batch (49,152 query points per design)",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 16.5,
+              "optimizer_steps": 24000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            21
+          ],
+          "compute": {
+            "hardware": "scal-5090-01 (Slurm job 37859): 1 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 15.74,
+            "aggregate_device_hours": 15.74,
+            "measurement_notes": "Full 24,000-step run on 1 x RTX 5090 (15.74 wall/device hours; best EMA checkpoint at step 20,000 reached at 13.07 h; peak GPU VRAM 12.20 GB).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "finetune-v3-oa8-k16384-s22",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v3-oa8-k16384-s22"
+          ],
+          "description": "Fine-tuning v3-oa8-k16384-s22 on the 5,817 official_train designs (official_val=1,148 held out for model/checkpoint selection only; official_test untouched).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mass-lumped dual-area-weighted per-design relative L2 loss on standardized kinematic pressure p, masking/clipping rare non-physical CFD spike outliers outside [-4500, 460] m^2/s^2 during training only.",
+              "weighting": "Mass-lumped dual surface area per native point; single primary loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0003,
+                "schedule": "Linear warmup 1,000 steps then cosine decay from 3e-4 (trunk_lr_scale 0.70) to 1e-5 over 24,000 steps; AdamW weight decay 0.025; DropPath 0.05; dec_dropout 0.03; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "designs per micro-batch (49,152 query points per design)",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 16.5,
+              "optimizer_steps": 24000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            22
+          ],
+          "compute": {
+            "hardware": "scal-5090-01 (Slurm job 37859): 1 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 15.86,
+            "aggregate_device_hours": 15.86,
+            "measurement_notes": "Full 24,000-step run on 1 x RTX 5090 (15.86 wall/device hours; best EMA checkpoint at step 18,000 reached at 11.87 h; peak GPU VRAM 12.20 GB).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "finetune-v1-oa16-k16384-s0",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v1-oa16-k16384-s0"
+          ],
+          "description": "Fine-tuning v1-oa16-k16384-s0 on the 5,817 official_train designs (official_val=1,148 held out for model/checkpoint selection only; official_test untouched).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mass-lumped dual-area-weighted per-design relative L2 loss on standardized kinematic pressure p, masking/clipping rare non-physical CFD spike outliers outside [-4500, 460] m^2/s^2 during training only.",
+              "weighting": "Mass-lumped dual surface area per native point; single primary loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.00025,
+                "schedule": "Linear warmup 1,200 steps then cosine decay from 2.5e-4 to 1e-5 over 30,000 steps; AdamW weight decay 0.05; grad clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 1,
+              "unit": "designs per micro-batch (65,536 query points per design)",
+              "gradient_accumulation_steps": 4
+            },
+            "duration": {
+              "epochs": 20.63,
+              "optimizer_steps": 30000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "scal-a6000-01 (Slurm job 37784): 1 x NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96GB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 23.11,
+            "aggregate_device_hours": 23.11,
+            "measurement_notes": "Full 30,000-step run on 1 x RTX PRO 6000 96GB (23.11 wall/device hours; best EMA checkpoint at step 18,000 reached at 13.84 h; peak GPU VRAM 28.66 GB).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX PRO 6000 Blackwell 96GB"
+            },
+            "devices_per_job": 1
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-v3-large24-k16384-s25",
+        "component_ids": [
+          "v3-large24-k16384-s25"
+        ],
+        "sha256": "4616827d286f1eea5c408722c50013b17a4ba1738eeddf7e0498590b9768a0af",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of v3_large24_k16384_s25.pt (3,458,768,811 bytes) saved by train.py (torch.save dict with model, EMA weights, optimizer, config, stats); EMA weights are loaded for inference.",
+        "role": "Fine-tuned weights of v3-large24-k16384-s25.",
+        "selection_rule": "Best EMA checkpoint at step 16,000 selected strictly on the official validation split (full 1,148-case val 4-view TTA = 13.2347%)."
+      },
+      {
+        "id": "ckpt-v1-oa8-k16384-s0",
+        "component_ids": [
+          "v1-oa8-k16384-s0"
+        ],
+        "sha256": "a4c8b1b6a443e50136fa8ecd7c3f0128365deee93750a1bc9c4bfe0800bcb1d9",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of v1_oa8_k16384_s0.pt (2,118,425,613 bytes) saved by train.py (torch.save dict with model, EMA weights, optimizer, config, stats); EMA weights are loaded for inference.",
+        "role": "Fine-tuned weights of v1-oa8-k16384-s0.",
+        "selection_rule": "Best EMA checkpoint at step 21,000 selected strictly on the official validation split (full 1,148-case val 4-view TTA = 13.2047%; 8-view TTA = 13.1925%)."
+      },
+      {
+        "id": "ckpt-v1-oa8-k8192-s0",
+        "component_ids": [
+          "v1-oa8-k8192-s0"
+        ],
+        "sha256": "afca09737ab5dd294c4608b53bf6be303a0471eda33fc2fe64b1aa8e17d0e6b2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of v1_oa8_k8192_s0.pt (2,118,425,613 bytes) saved by train.py (torch.save dict with model, EMA weights, optimizer, config, stats); EMA weights are loaded for inference.",
+        "role": "Fine-tuned weights of v1-oa8-k8192-s0.",
+        "selection_rule": "Best EMA checkpoint at step 21,000 selected strictly on the official validation split (full 1,148-case val 4-view TTA = 13.2317%)."
+      },
+      {
+        "id": "ckpt-v3-large24-k16384-s20",
+        "component_ids": [
+          "v3-large24-k16384-s20"
+        ],
+        "sha256": "949c95d134b9e96e1b65d0fa118c98cb85903318b24bed722a6b214308860535",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of v3_large24_k16384_s20.pt (3,458,768,811 bytes) saved by train.py (torch.save dict with model, EMA weights, optimizer, config, stats); EMA weights are loaded for inference.",
+        "role": "Fine-tuned weights of v3-large24-k16384-s20.",
+        "selection_rule": "Best EMA checkpoint at step 18,000 selected strictly on the official validation split (full 1,148-case val 4-view TTA = 13.2820%)."
+      },
+      {
+        "id": "ckpt-v3-oa8-k16384-s21",
+        "component_ids": [
+          "v3-oa8-k16384-s21"
+        ],
+        "sha256": "bcff1b758d06fd87a03fa42e4ad89ba1e7a429e60fd398074fcf4abd1572428b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of v3_oa8_k16384_s21.pt (1,059,300,843 bytes) saved by train.py (torch.save dict with model, EMA weights, optimizer, config, stats); EMA weights are loaded for inference.",
+        "role": "Fine-tuned weights of v3-oa8-k16384-s21.",
+        "selection_rule": "Best EMA checkpoint at step 20,000 selected strictly on the official validation split (full 1,148-case val 4-view TTA = 13.2471%)."
+      },
+      {
+        "id": "ckpt-v3-oa8-k16384-s22",
+        "component_ids": [
+          "v3-oa8-k16384-s22"
+        ],
+        "sha256": "4f447df6a7dee37324bbdab322750bcd522e45363dc84e54b49ecb6c0cfed545",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of v3_oa8_k16384_s22.pt (1,059,300,843 bytes) saved by train.py (torch.save dict with model, EMA weights, optimizer, config, stats); EMA weights are loaded for inference.",
+        "role": "Fine-tuned weights of v3-oa8-k16384-s22.",
+        "selection_rule": "Best EMA checkpoint at step 18,000 selected strictly on the official validation split (full 1,148-case val 4-view TTA = 13.2426%)."
+      },
+      {
+        "id": "ckpt-v1-oa16-k16384-s0",
+        "component_ids": [
+          "v1-oa16-k16384-s0"
+        ],
+        "sha256": "292369e4b2e69edfa04dd6297f0ff5b8cea0ab4f1a481c5318b89819dfc0b85d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of v1_oa16_k16384_s0.pt (3,762,927,021 bytes) saved by train.py (torch.save dict with model, EMA weights, optimizer, config, stats); EMA weights are loaded for inference.",
+        "role": "Fine-tuned weights of v1-oa16-k16384-s0.",
+        "selection_rule": "Best EMA checkpoint at step 18,000 selected strictly on the official validation split (full 1,148-case val 4-view TTA = 13.2705%)."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "scal-5090-03 (Slurm job 37872): 4 x NVIDIA GeForce RTX 5090 (32607 MiB each), 16 CPU cores",
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 4,
+      "devices_per_job": 4,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 17363.0,
+      "aggregate_device_time_seconds": 69452.0,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "Measured in Slurm job 37872 (4 x RTX 5090 lock-free sharded inference, PyTorch 2.13.0+cu130, bf16 autocast): all 1,154 official_test cases inferred with 7 ensemble members x 8-view TTA (chunked direct decoding at all native points, 65,536 points/chunk, exact native PointData order). Total wall time = 17,363.0 s (effective throughput 15.0459 s/case across 4 GPUs; single-GPU per-case latency median 58.8755 s, mean 60.1837 s, p95 68.0371 s; aggregate_device_time_seconds = 69,452.0 s). One-time CPU VTK->NPZ geometry preprocessing (normals, dual areas, base k-d tree) ran separately (~0.18 s/case on 48 CPU cores); all 8-view TTA k-d jitter partitions and v3 aerodynamic geometry features were computed inline during timed inference.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 5090 32GB"
+      }
+    }
+  },
+  "submitter_name": "Tianyu Chen",
+  "institution": "Beihang University",
+  "paper_url": "https://proceedings.mlr.press/v267/chen25cp.html",
+  "submitted_at": "2026-12-14",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "Pure-forward 7-model heterogeneous ensemble (OmniArch-base + OmniArch-Large, v1 + v3 aerodynamic geometry, 8-view TTA) fine-tuned on official DrivAerNet++ train split; zero test-time retrieval.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 1629.418343,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry runs/release_flagship_omniarch/test_pred --output runs/release_flagship_omniarch/fb_eval --support-root /shared/data/drivaernetpp/support --workers 20 --resume && python scripts/drivaernetplusplus.py package --evaluation-root runs/release_flagship_omniarch/fb_eval/evaluation --config runs/release_flagship_omniarch/package-config.json --discretization-cases runs/release_flagship_omniarch/discretization-cases.jsonl --checkpoint ckpt-v3-large24-k16384-s25=runs/release_flagship_omniarch/checkpoints/v3_large24_k16384_s25.pt --checkpoint ckpt-v1-oa8-k16384-s0=runs/release_flagship_omniarch/checkpoints/v1_oa8_k16384_s0.pt --checkpoint ckpt-v1-oa8-k8192-s0=runs/release_flagship_omniarch/checkpoints/v1_oa8_k8192_s0.pt --checkpoint ckpt-v3-large24-k16384-s20=runs/release_flagship_omniarch/checkpoints/v3_large24_k16384_s20.pt --checkpoint ckpt-v3-oa8-k16384-s21=runs/release_flagship_omniarch/checkpoints/v3_oa8_k16384_s21.pt --checkpoint ckpt-v3-oa8-k16384-s22=runs/release_flagship_omniarch/checkpoints/v3_oa8_k16384_s22.pt --checkpoint ckpt-v1-oa16-k16384-s0=runs/release_flagship_omniarch/checkpoints/v1_oa16_k16384_s0.pt --output runs/release_flagship_omniarch/package/beihang-omniarch-3d-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "77ae3d6cf9a4d613919586fd8d7cb1f27d741c5874342316a57cd5832b91902b"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "b686e6ad8791c0f4f56ea0bd7e51d50cd78cfd0f34b39d61df9f6554043a9254"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "d2b2557008ed7f7faf52139e3dd0b29e4598f45697ae673b8c6c9c85499598b4",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 87.04948864506134,
+    "surface_pressure_rel_l2": 12.950511354938653,
+    "surface_pressure_equal_entity_rel_l2": 13.400224774391242,
+    "surface_pressure_rel_l1": 8.739564500914078,
+    "surface_pressure_r2": 0.9679600100992842
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
