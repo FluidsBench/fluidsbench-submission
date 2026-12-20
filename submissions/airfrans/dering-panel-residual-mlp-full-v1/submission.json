@@ -1,0 +1,844 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "dering-panel-residual-mlp-full-v1",
+  "result_revision": {
+    "series_id": "dering-panel-residual-mlp-full",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial result on the official AirfRANS Full split."
+  },
+  "model": "Panel-residual MLP (3 seeds) with a near-wall secant-shear model (2 seeds)",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network",
+    "MLP",
+    "Ensemble",
+    "Physics-guided"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Full",
+  "split_id": "full",
+  "case_set_id": "standard",
+  "split_sha256": "b300910d8eb27c11652064ba1c72a669fe4539addd76222f03af072f2f169e9f",
+  "parameter_count_millions": 14.304529,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record for an equal-weight ensemble: 3 seeds of a pointwise residual MLP that corrects a Hess-Smith panel-method potential flow, plus 2 seeds of a near-wall model that replaces the velocity in the first mesh layers off the airfoil (the nodes that set the scored wall shear). Anthropic's Claude (an AI coding assistant) wrote the code and ran the recorded experiments on the submitter's workstation under the submitter's direction. Parameter counts are exact numel() sums. All fitting, normalisation statistics and every choice (recipe, near-wall model version, blend range, ensemble members) used only official full_train cases: 720 for fitting and a fixed 80 held out (seed 20261210) for selection, scored with a local script that calls the same airfrans library functions as the official workflow. The five checkpoints were frozen with recorded SHA-256 digests before any test prediction, then evaluated once with the official evaluator on 20 Dec 2026; that single run is this result. Prior contact with evaluation data, none of it used for fitting, selection or tuning: (1) 10 Dec 2026, before any model existed, a training-free uniform-freestream field with zero pressure was run through the official evaluator on the 200 Full test cases to check that the pipeline ran on this PC; its aggregate metrics were read for that purpose only. (2) The one-off preprocessing of 10 Dec copied the truth fields (U, p, nut) of all 1,000 cases, test cases included, into local cache files next to the geometry inputs; training and validation code reads only full_train case names, and at test time those arrays were replaced by zeros before any model code ran (asserted for every case). (3) Published leaderboard metrics and method records of other AirfRANS entries were read on 10 Dec to scope the task, and our validation metrics were compared with them to decide what to work on. Credits: the overall recipe (inviscid panel-method prior as input and residual baseline, pointwise MLP, seed ensembling, mirror symmetry, an 80-case hold-out from full_train) follows the published records of earlier FluidsBench AirfRANS entries, in particular panel-mtl-ens4 and the entries built on it, and the NVIDIA PhysicsNeMo potential-flow hybrids; none of their code was used. Panel method: Hess & Smith (1967). Our additions: the near-wall secant-shear model on mesh layers 1-8 with boundary-layer-theory inputs (laminar and turbulent flat-plate scalings, Thwaites' method) and a linear skip path, blended into the main prediction. Contains information from the AirfRANS dataset (https://airfrans.readthedocs.io/en/latest/notes/dataset.html), which is made available under the Open Database License (https://opendatacommons.org/licenses/odbl/1-0/).",
+    "architecture": {
+      "description": "Ensemble of 5 networks, all pointwise (each mesh node is processed independently). Main model, 3 seeds, equal-weight mean: Linear(30->512), then 5 residual blocks h = h + Linear(SiLU(Linear(SiLU(h)))) of width 512, then SiLU and Linear(512->3). Outputs are corrections to the inviscid panel-method flow at the node: (U - U_pot)/U_inf (2 components) and Cp - Cp_pot with Cp_pot = 1 - |U_pot/U_inf|^2 (1 component), standardised. Velocity is set to exactly zero at wall nodes (hard no-slip). Near-wall model, 2 seeds, equal-weight mean, each averaged over the case and its mirror image (y -> -y): the same residual MLP with 64 inputs, 6 blocks and 2 outputs, plus a zero-initialised linear path Linear(64->2) from the inputs to the output. It is applied only to nodes in mesh layers 1-8 (graph distance in mesh edges from the wall nodes) that lie within 6e-5 m of the wall (chord = 1 m), and predicts the secant shear v = U nu / (C U_inf^2 d) with C = 0.003 and d the wall distance, in the local tangent/normal frame of the nearest contour point (the normal component is carried times 4/3, its weight in the AirfRANS wall-shear formula). Blending: in layers 1-4 the near-wall velocity replaces the main model's; in layers 5, 6 and 7 the two are mixed with near-wall weights 0.75, 0.5 and 0.25; from layer 8 outwards the main model is used alone. Pressure always comes from the main models. Exact parameter count: 14,304,529 = 3 x 2,643,971 + 2 x 3,186,308, all trained by the submitter. The panel method itself has no trainable parameters. Airfoil-curve pressure is the domain pressure at the wall nodes; forces, wall shear and profiles are derived by the official evaluator from the submitted velocity and pressure.",
+      "total_parameter_count": 14304529,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 14304529,
+      "components": [
+        {
+          "id": "main-s0",
+          "family": "Pointwise residual MLP correcting a panel-method potential flow",
+          "role": "Main model, ensemble member 1 of 3 (weight 1/3): velocity and pressure at every native internal node.",
+          "description": "30 inputs, width 512, 5 residual SiLU blocks, 3 outputs. Training seed 0.",
+          "parameter_count": 2643971
+        },
+        {
+          "id": "main-s1",
+          "family": "Pointwise residual MLP correcting a panel-method potential flow",
+          "role": "Main model, ensemble member 2 of 3 (weight 1/3): velocity and pressure at every native internal node.",
+          "description": "30 inputs, width 512, 5 residual SiLU blocks, 3 outputs. Training seed 1.",
+          "parameter_count": 2643971
+        },
+        {
+          "id": "main-s2",
+          "family": "Pointwise residual MLP correcting a panel-method potential flow",
+          "role": "Main model, ensemble member 3 of 3 (weight 1/3): velocity and pressure at every native internal node.",
+          "description": "30 inputs, width 512, 5 residual SiLU blocks, 3 outputs. Training seed 2.",
+          "parameter_count": 2643971
+        },
+        {
+          "id": "wall-s0",
+          "family": "Near-wall pointwise residual MLP with a linear skip path (secant-shear target)",
+          "role": "Near-wall model, member 1 of 2 (weight 1/2, mirror-averaged): velocity at nodes in mesh layers 1-8 off the wall, blended into the main prediction.",
+          "description": "64 inputs, width 512, 6 residual SiLU blocks, 2 outputs, plus Linear(64->2) from inputs to output. Training seed 0.",
+          "parameter_count": 3186308
+        },
+        {
+          "id": "wall-s1",
+          "family": "Near-wall pointwise residual MLP with a linear skip path (secant-shear target)",
+          "role": "Near-wall model, member 2 of 2 (weight 1/2, mirror-averaged): velocity at nodes in mesh layers 1-8 off the wall, blended into the main prediction.",
+          "description": "64 inputs, width 512, 6 residual SiLU blocks, 2 outputs, plus Linear(64->2) from inputs to output. Training seed 1.",
+          "parameter_count": 3186308
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "ensemble-aggregation",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Ensemble aggregation",
+          "value": "equal-weight means: 3 main members; 2 near-wall members",
+          "description": "Main members are averaged per node on the de-standardised velocity and pressure. Near-wall members are averaged on the velocity after mirror averaging."
+        },
+        {
+          "id": "width",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Hidden width",
+          "value": 512,
+          "description": "Width of every hidden layer."
+        },
+        {
+          "id": "main-blocks",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "name": "Residual blocks (main)",
+          "value": 5,
+          "description": "Blocks of two linear layers with SiLU and an identity skip."
+        },
+        {
+          "id": "wall-blocks",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Residual blocks (near-wall)",
+          "value": 6,
+          "description": "Blocks of two linear layers with SiLU and an identity skip."
+        },
+        {
+          "id": "wall-band",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Near-wall band",
+          "value": "mesh layers 1-8 with wall distance <= 6e-5 m",
+          "description": "Nodes the near-wall model predicts. The distance cap excludes the fan of cells behind the trailing edge."
+        },
+        {
+          "id": "blend-range",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Blend range (layers)",
+          "value": "4-8",
+          "description": "Near-wall model alone up to layer 4, linear fade to the main model at layer 8. Chosen among 1-1, 2-6, 4-8 and 8-8 on the 80 held-out training cases."
+        },
+        {
+          "id": "secant-shear-constant",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Secant-shear scale C",
+          "value": 0.003,
+          "description": "Target v = U nu / (C U_inf^2 d); makes the target of order one."
+        },
+        {
+          "id": "mirror",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Reflection symmetry (near-wall)",
+          "value": "every training case also used mirrored; test-time average of 2 passes",
+          "description": "Mirror image: y -> -y with angle of attack, circulation and camber negated and the arc coordinate reversed. The main models use no mirror augmentation or averaging."
+        },
+        {
+          "id": "main-steps",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "name": "Optimizer steps (main)",
+          "value": 30000,
+          "description": "Fixed schedule; last step kept."
+        },
+        {
+          "id": "wall-steps",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Optimizer steps (near-wall)",
+          "value": 45000,
+          "description": "Fixed schedule; last step kept."
+        },
+        {
+          "id": "main-batch",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "name": "Batch size (main, mesh nodes)",
+          "value": 32768,
+          "description": "Nodes per optimizer step."
+        },
+        {
+          "id": "wall-batch",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Batch size (near-wall, mesh nodes)",
+          "value": 16384,
+          "description": "Nodes per optimizer step."
+        },
+        {
+          "id": "learning-rate",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Peak learning rate",
+          "value": 0.001,
+          "description": "AdamW with a OneCycle schedule."
+        },
+        {
+          "id": "weight-decay",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "AdamW weight decay",
+          "value": 1e-06,
+          "description": "On all network parameters."
+        },
+        {
+          "id": "main-sample",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "name": "Training nodes kept per case (main)",
+          "value": "all wall nodes + 60,000 off-wall nodes",
+          "description": "Drawn once per run without replacement with the run seed."
+        },
+        {
+          "id": "no-slip",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "name": "Wall velocity",
+          "value": "exactly zero at wall nodes",
+          "description": "Imposed after averaging the main members."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "node-coordinates",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "x, y",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Node position in metres (chord = 1 m)."
+        },
+        {
+          "id": "wind-coordinates",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Wind-aligned coordinates",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Position relative to (0.5, 0) rotated by the angle of attack: along and across the freestream."
+        },
+        {
+          "id": "wall-distance",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Wall distance d and transforms",
+          "domain": "domain",
+          "component_count": 5,
+          "description": "d = -implicit_distance of the native .vtu (zero at wall nodes); log10(d + 1e-6); log10(1 + d Re); log10(1 + d Re |ue|/U_inf); tanh(0.2 d sqrt(Re)). Re = U_inf c/nu with nu = 1.56e-5 m^2/s."
+        },
+        {
+          "id": "nearest-contour-point",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Nearest airfoil contour point",
+          "domain": "domain",
+          "component_count": 6,
+          "description": "Its coordinates (2), outward normal from the two adjacent segments (2), and sin and cos of 2 pi times its arc-length fraction measured clockwise from the trailing edge (2)."
+        },
+        {
+          "id": "panel-velocity",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Inviscid velocity U_pot/U_inf and Cp_pot",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Hess-Smith panel solution evaluated at the node (wall nodes are evaluated 1e-5 m off the wall), and Cp_pot = 1 - |U_pot/U_inf|^2. Geometry and freestream only."
+        },
+        {
+          "id": "panel-edge-velocity",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Inviscid surface velocity ue/U_inf",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Panel velocity 1e-5 m outside the nearest contour point (2 components) and its magnitude."
+        },
+        {
+          "id": "case-conditions",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Freestream and airfoil parameters",
+          "domain": "case",
+          "component_count": 9,
+          "description": "From the case name and the panel solution: log10(Re) - 6.5; cos and sin of the angle of attack; panel circulation/U_inf; a 4-digit/5-digit NACA flag; the 4 NACA parameters (the last is 0 for 4-digit airfoils), each divided by a fixed constant."
+        },
+        {
+          "id": "wall-units",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "log10(d Re) and tangential edge velocity",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Wall distance in viscous-like units, and ue/U_inf projected on the local wall tangent."
+        },
+        {
+          "id": "stagnation-distance",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Arc distance from the panel stagnation point",
+          "domain": "domain",
+          "component_count": 4,
+          "description": "Signed arc-length fraction ds from the stagnation point (sign change of the tangential panel velocity); log10(|ds| + 1e-4); asinh(ds/0.002); asinh(ds/0.01)."
+        },
+        {
+          "id": "run-integrals",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Boundary-layer run integrals",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "From the stagnation point along the surface: log10 of the integral of |ue_t|; the same in Reynolds units, log10(1 + run Re) - 6; log10 of the Thwaites integral of |ue_t|^5 divided by max(|ue_t|, 0.05)^6."
+        },
+        {
+          "id": "leading-edge-distance",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Arc distance from the leading edge",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "asinh(dle/0.003) and asinh(dle/0.02), dle the arc-length fraction from the leading-edge point."
+        },
+        {
+          "id": "chordwise-position",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Chordwise position of the nearest contour point",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "log10(max(x, 0) + 1e-4) and log10(max(1 - x, 0) + 1e-4)."
+        },
+        {
+          "id": "surface-gradients",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Surface curvature and edge-velocity gradient",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "asinh(curvature/20) and asinh((d ue_t/d arc)/20) at the nearest contour point, from finite differences along the contour."
+        },
+        {
+          "id": "trailing-edge-tip",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Trailing-edge tip inputs",
+          "domain": "domain",
+          "component_count": 4,
+          "description": "log10 of the distance dte to the trailing-edge point; a gate exp(-dte/3e-5); the gate times the normal and tangential components of the unit offset from the nearest contour point."
+        },
+        {
+          "id": "arc-fourier",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Fourier features of the arc coordinate",
+          "domain": "domain",
+          "component_count": 12,
+          "description": "sin and cos of 2 pi k arc for k = 2, 4, 8, 16, 32, 64."
+        },
+        {
+          "id": "boundary-layer-theory",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "name": "Boundary-layer-theory wall-shear estimates",
+          "domain": "domain",
+          "component_count": 3,
+          "description": "Signed scalings built from a = |ue_t| and x = 2|ds|: laminar flat plate a^1.5/sqrt(Re x + 1), Thwaites a/sqrt(2 Re thw + 1), turbulent flat plate a^1.8/(Re x + 1)^0.2."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2",
+            "wall-s0",
+            "wall-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point: panel velocity plus the mean of the 3 main members' corrections, zero at wall nodes, with the mean of the 2 near-wall members blended in over mesh layers 1-8."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point: 0.5 U_inf^2 (Cp_pot + correction), mean of the 3 main members."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Pressure on the airfoil curve: the domain pressure prediction at the native wall points, reorganised onto the airfoil's native point order by the official evaluator."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Main models: targets (U - U_pot)/U_inf and Cp - Cp_pot; inputs and targets standardised with the mean and standard deviation of 2,000,000 nodes drawn at random from the run's pooled training nodes (720 training cases). Near-wall models: targets are the tangential and 4/3 x normal secant shear; inputs standardised over all near-wall training nodes (720 cases and their mirror images); both targets share the standard deviation of the tangential component so the loss matches the wall-shear metric. A standard deviation below 1e-6 is set to 1e-6. Statistics come from training cases only and are stored in each checkpoint. At inference the outputs are de-standardised and converted back to m/s and m^2/s^2 with the case's own freestream speed and panel solution.",
+      "preprocessing": "Deterministic, per case, identical for training and test cases, from geometry and the case name only. Read node coordinates and implicit_distance of the native .vtu and the points and segments of the native .vtp; order the contour clockwise from the trailing edge; solve a Hess-Smith panel method (one constant source per native segment, one vortex strength, Kutta condition) for the freestream of the case name; evaluate its velocity at every node in float64; find the nearest contour point of every node. Near-wall extras: mesh layer = graph distance from the wall nodes through the native cell connectivity; surface tables (stagnation point, run integrals, curvature) from the panel solution. Panel features were cached once on 10 Dec 2026 for all 1,000 cases; the cache files also hold copies of U, p and nut, which are training targets for full_train cases and, for test cases, were zeroed before any model code ran. No mapping, interpolation or remeshing: inputs and predictions are on the native internal nodes in native order.",
+      "sampling": "Main models: for each of the 720 training cases keep every wall node and 60,000 off-wall nodes drawn once without replacement (run seed), 43,928,531 nodes in all; every optimizer step takes 32,768 of them uniformly with replacement. Near-wall models: all near-wall band nodes of the 720 training cases and of their mirror images, 11,668,016 nodes; every step takes 16,384 uniformly with replacement. Inference: no sampling; the main models predict every native node in chunks of up to 200,000 nodes, the near-wall models every band node of the case in one pass, once as given and once mirrored."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "final-training-main",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "main-s0",
+            "main-s1",
+            "main-s2"
+          ],
+          "description": "From-scratch training of each main member on 720 official full_train cases (the 800 minus a fixed 80 held out, split seed 20261210): python src/train.py <run> 30000 512 5 <seed>. Every 2,500 steps the script printed errors on 20 of the held-out cases for monitoring only; no early stopping, the checkpoint is the last step. The seed-0 run (10 Dec 2026) was also the first model trained in this work; seeds 1 and 2 were trained on 19 Dec with the unchanged recipe.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber loss (delta 1) on the three standardised targets: both components of (U - U_pot)/U_inf and Cp - Cp_pot.",
+              "weighting": "Uniform over targets and sampled nodes."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR over 30,000 steps: peak 1e-3, cosine warm-up from 4e-5 during the first 3%, cosine decay to 2e-7; default momentum cycling; weight decay 1e-6."
+              }
+            ],
+            "batch": {
+              "value": 32768,
+              "unit": "mesh nodes per optimizer step, pooled over the training cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 30000,
+              "description": "Fixed 30,000 steps per run; last step kept."
+            }
+          },
+          "run_count": 3,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1,
+            2
+          ],
+          "compute": {
+            "hardware": "One NVIDIA RTX A2000 12GB in a Windows 11 workstation (Intel Core i7-13700F, 32 GB RAM)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX A2000 12GB"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 3.9453,
+            "aggregate_device_hours": 3.9453,
+            "measurement_notes": "Device unit: one RTX A2000. Per run, the time logged by the training script: data loading plus the training loop including its monitoring passes (seed 0: 19 + 4,737 s; seed 1: 24 + 4,705 s; seed 2: 20 + 4,698 s). Runs were sequential, so both totals are the sum. Not included: the final validation pass and checkpoint write of each run (under a minute). Validation scoring of other configurations ran on the same PC during some of these runs, on the CPU or briefly on the same GPU.",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 32768,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.12.13, PyTorch 2.6.0+cu124 (CUDA 12.4), NumPy 2.5.2, SciPy 1.18.1, PyVista 0.48.4, Windows 11",
+              "notes": "float32 tensors, TF32 matmul disabled (PyTorch default). All training nodes are held in GPU memory; batches are gathered on the GPU."
+            }
+          }
+        },
+        {
+          "id": "final-training-near-wall",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "description": "From-scratch training of each near-wall member on the near-wall band nodes of the same 720 training cases and their mirror images: python src/wall2.py <run> 45000 512 6 <seed> 3. Every 2,500 steps the script printed errors on the 80 held-out cases for monitoring only; no early stopping, the checkpoint is the last step. Both runs on 19 Dec 2026.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Weighted mean-squared error on the two standardised secant-shear targets (tangential, and 4/3 x normal).",
+              "weighting": "Layer-1 nodes weigh 8 times more than layers 2-8; each case is divided by its mean squared layer-1 target, so that cases count as in a per-case relative error; weights normalised to mean 1."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR over 45,000 steps: peak 1e-3, cosine warm-up from 4e-5 during the first 3%, cosine decay to 2e-7; default momentum cycling; weight decay 1e-6."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "near-wall mesh nodes per optimizer step, pooled over the training cases and their mirror images",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 45000,
+              "description": "Fixed 45,000 steps per run; last step kept."
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1
+          ],
+          "compute": {
+            "hardware": "One NVIDIA RTX A2000 12GB in a Windows 11 workstation (Intel Core i7-13700F, 32 GB RAM)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX A2000 12GB"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 2.4714,
+            "aggregate_device_hours": 2.4714,
+            "measurement_notes": "Device unit: one RTX A2000. Per run, data loading plus the training loop including its monitoring passes, as logged by the training script (seed 0: 35 + 4,335 s; seed 1: 32 + 4,495 s). Runs were sequential, so both totals are the sum. Not included: the final validation pass and checkpoint write (under a minute).",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 16384,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.12.13, PyTorch 2.6.0+cu124 (CUDA 12.4), NumPy 2.5.2, SciPy 1.18.1, PyVista 0.48.4, Windows 11",
+              "notes": "float32 tensors, TF32 matmul disabled (PyTorch default). All training nodes are held in GPU memory; batches are gathered on the GPU."
+            }
+          }
+        },
+        {
+          "id": "development",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-s0",
+            "wall-s1"
+          ],
+          "description": "Development, 10-19 Dec 2026, all scored on the 80 held-out training cases with a local script that derives wall shear, forces and profiles through the airfrans library. Near-wall model versions: v1 (45 inputs, 5 blocks, Huber loss, 30,000 steps), v2 (61 inputs, 6 blocks, mirror augmentation, the weighted squared loss, 45,000 steps) and v3 (v2 plus the 3 boundary-layer-theory inputs and the linear skip); v3 was kept. Blend ranges 1-1, 2-6, 4-8 and 8-8 were compared with v1 and 4-8 kept. Ensembles were scored as members were added (1 to 3 main, 1 to 2 near-wall, and mixes of near-wall versions, which were rejected); the final member set was fixed before any test prediction. The 3 runs counted here are a 1,500-step smoke test of v1 with a small network and the v1 and v2 runs. One more v2 run on 14 Dec stopped at about 60% when the session ended; it saved nothing and its time was not logged (roughly 0.7 h), so it is not in the totals. The main model's recipe was not searched: its first run is ensemble member main-s0.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "v1: Huber loss (delta 1) on the standardised tangential and normal secant shear. v2: the weighted squared loss of the final near-wall stage.",
+              "weighting": "v1: layer-1 nodes weigh 4 times more than layers 2-8. v2: as in the final near-wall stage."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR over the run's steps: peak 1e-3, 3% cosine warm-up from 4e-5, cosine decay to 2e-7; weight decay 1e-6."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "near-wall mesh nodes per optimizer step",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "description": "1,500 steps (smoke test), 30,000 steps (v1) and 45,000 steps (v2); last step kept."
+            }
+          },
+          "run_count": 3,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            0,
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA RTX A2000 12GB in a Windows 11 workstation (Intel Core i7-13700F, 32 GB RAM)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX A2000 12GB"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "measurement_basis": "measured",
+            "cost_scope": "hyperparameter_search",
+            "campaign_wall_time_hours": 1.9336,
+            "aggregate_device_hours": 1.9336,
+            "measurement_notes": "Device unit: one RTX A2000. Data loading plus training loop as logged by the scripts (smoke test: 273 + 23 s, its loading includes building the mesh-layer cache; v1: 21 + 2,295 s; v2: 47 + 4,302 s). Sequential runs, so both totals are the sum. Not included: the interrupted v2 run described in the stage (not logged, roughly 0.7 h), the one-off panel-method preprocessing of all cases (about 40 minutes on the CPU and the same GPU), and validation scoring.",
+            "execution": {
+              "precision": "fp32",
+              "batch_size": 16384,
+              "batch_unit": "mesh nodes per optimizer step",
+              "warmup_cases": null,
+              "software": "Python 3.12.13, PyTorch 2.6.0+cu124 (CUDA 12.4), NumPy 2.5.2, SciPy 1.18.1, PyVista 0.48.4, Windows 11",
+              "notes": "float32 tensors, TF32 matmul disabled (PyTorch default). All training nodes are held in GPU memory; batches are gathered on the GPU."
+            }
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-main-s0",
+        "component_ids": [
+          "main-s0"
+        ],
+        "sha256": "29829000fdc526c7029463918ed24bab70db3dd07f79488a3541de2cd8485abc",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes (10,583,746) of runs/first/model.pt as read by torch.load at inference: a torch.save dictionary with the network state_dict, the training-set standardisation statistics (xm, xs, ym, ys) and the width and depth.",
+        "role": "Weights and normalisation statistics of the main model, seed 0.",
+        "selection_rule": "Final weights after the fixed 30,000-step schedule; no early stopping and no checkpoint selection. Membership of the ensemble was decided on the 80 held-out training cases; the file's digest was recorded before any test prediction."
+      },
+      {
+        "id": "ckpt-main-s1",
+        "component_ids": [
+          "main-s1"
+        ],
+        "sha256": "bd3feca37214aeddbe0b2f368d0f5661fd796ef87190e995d8bbd11f31afc6df",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes (10,583,746) of runs/first_s1/model.pt as read by torch.load at inference: a torch.save dictionary with the network state_dict, the training-set standardisation statistics (xm, xs, ym, ys) and the width and depth.",
+        "role": "Weights and normalisation statistics of the main model, seed 1.",
+        "selection_rule": "Final weights after the fixed 30,000-step schedule; no early stopping and no checkpoint selection. Membership of the ensemble was decided on the 80 held-out training cases; the file's digest was recorded before any test prediction."
+      },
+      {
+        "id": "ckpt-main-s2",
+        "component_ids": [
+          "main-s2"
+        ],
+        "sha256": "0b0a6b4739618e810f808bf23b2e4eb6f69283e18aae69b4d136223d3912f1ca",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes (10,583,746) of runs/first_s2/model.pt as read by torch.load at inference: a torch.save dictionary with the network state_dict, the training-set standardisation statistics (xm, xs, ym, ys) and the width and depth.",
+        "role": "Weights and normalisation statistics of the main model, seed 2.",
+        "selection_rule": "Final weights after the fixed 30,000-step schedule; no early stopping and no checkpoint selection. Membership of the ensemble was decided on the 80 held-out training cases; the file's digest was recorded before any test prediction."
+      },
+      {
+        "id": "ckpt-wall-s0",
+        "component_ids": [
+          "wall-s0"
+        ],
+        "sha256": "caa4f922471d8514b4042127032fd70d6399949d39cb7886b7c07889bd4ef333",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes (12,755,198) of runs/wall3a/wall.pt as read by torch.load at inference: a torch.save dictionary with the network state_dict, the training-set standardisation statistics (xm, xs, ym, ys) and the width and depth and model version.",
+        "role": "Weights and normalisation statistics of the near-wall model, seed 0.",
+        "selection_rule": "Final weights after the fixed 45,000-step schedule; no early stopping and no checkpoint selection. Membership of the ensemble was decided on the 80 held-out training cases; the file's digest was recorded before any test prediction."
+      },
+      {
+        "id": "ckpt-wall-s1",
+        "component_ids": [
+          "wall-s1"
+        ],
+        "sha256": "4040e153efcd5b08d07fc3d0bba02903768890f752220cbc3830ae31617089c4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes (12,755,198) of runs/wall3b/wall.pt as read by torch.load at inference: a torch.save dictionary with the network state_dict, the training-set standardisation statistics (xm, xs, ym, ys) and the width and depth and model version.",
+        "role": "Weights and normalisation statistics of the near-wall model, seed 1.",
+        "selection_rule": "Final weights after the fixed 45,000-step schedule; no early stopping and no checkpoint selection. Membership of the ensemble was decided on the 80 held-out training cases; the file's digest was recorded before any test prediction."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA RTX A2000 12GB in a Windows 11 workstation (Intel Core i7-13700F, 32 GB RAM)",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "RTX A2000 12GB"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_jobs": 1,
+      "timing_protocol": "legacy_reported",
+      "max_concurrent_device_count": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 272.3501317501068,
+      "aggregate_device_time_seconds": 272.3501317501068,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "One pass over the 200 test cases on 20 Dec 2026, one process on one GPU, CUDA synchronised before each stop; the total is the sum of the per-case intervals. Each interval covers: reading the case's cached panel features from disk, building the mesh-layer index from the native .vtu (first use for test cases), feature construction, 3 main-model passes, the near-wall surface tables and 4 near-wall passes (2 members x direct and mirrored), averaging, no-slip, blending and the copy to host. Not included, hence includes_preprocessing = false: the one-off Hess-Smith panel solve and its evaluation at every node, cached on 10 Dec 2026 for all cases (logged at about 1.8 s per case on the same GPU, roughly 360 s for 200 cases, an estimate that is not part of the totals). Also outside: checkpoint loading, re-reading the native point arrays for the output files and writing them; the whole script took 310.3 s. Mapping is identity (native nodes, native order). No warm-up case; no repetition.",
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 1,
+        "batch_unit": "case per invocation (main models in chunks of up to 200,000 nodes; near-wall models one band of 6,872-9,328 nodes per pass)",
+        "warmup_cases": 0,
+        "software": "Python 3.12.13, PyTorch 2.6.0+cu124 (CUDA 12.4), NumPy 2.5.2, SciPy 1.18.1, PyVista 0.48.4, Windows 11",
+        "notes": "float32 forward passes, TF32 matmul disabled; member outputs are averaged in float64."
+      }
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Tavis Dering",
+  "institution": "Independent researcher",
+  "paper_url": "",
+  "submitted_at": "2026-12-20",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/dering-panel-residual-mlp-full-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "558c8726499ace19a93d16b5137cd000c900753d1aad6a3820087e3dc5adaeec"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "8fee8cc5ffb18dddcd367035336825ab23c70ab98d055b2bef9462dc1f09c69c"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "64c299aea7b713641bae324078f243dc16668d4e70b132cf255a757ebd404ce5",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.13644933000361142,
+    "flow_domain_velocity_physical_rel_l2": 0.036105323132956675,
+    "flow_domain_velocity_rel_l1": 0.09040881332568487,
+    "flow_domain_pressure_rel_l2": 0.1696201082947131,
+    "flow_domain_pressure_physical_rel_l2": 0.3620128313365161,
+    "flow_domain_pressure_rel_l1": 0.1539345631726738,
+    "surface_pressure_rel_l2": 0.25286363409582374,
+    "surface_pressure_equal_entity_rel_l2": 0.2178613658085444,
+    "surface_pressure_rel_l1": 0.2275619170899137,
+    "surface_wall_shear_rel_l2": 0.45971551351382656,
+    "surface_wall_shear_equal_entity_rel_l2": 0.4747767682958408,
+    "surface_wall_shear_rel_l1": 0.43093007258375915,
+    "cd_r2": 0.97590045893425,
+    "cl_r2": 0.9999879526726947,
+    "c_drag_mae": 0.00016401798691049096,
+    "c_lift_mae": 0.0007926840446052532,
+    "velocity_profile_r2": 0.9998930782002,
+    "overall_score": 98.86935024019198,
+    "field_score": 98.46727374889255,
+    "force_score": 98.55354564296279,
+    "diagnostic_score": 99.98930782002
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
