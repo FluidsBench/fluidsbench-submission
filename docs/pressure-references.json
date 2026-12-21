@@ -557,35 +557,33 @@
     },
     "ground-wing": {
       "name": "Ground-Wing",
-      "status": "partial",
-      "status_label": "Cp scored directly, with no stated reference pressure",
-      "summary": "The native surface and volume files contain MeanPressureCoefficient, a dimensionless pressure coefficient. The evaluator scores it directly. The dataset card does not state the reference pressure of Cp.",
+      "status": "confirmed",
+      "status_label": "Confirmed by recorded dataset-owner statement",
+      "summary": "The native surface and volume files contain MeanPressureCoefficient. It is the static gauge pressure divided by q∞, with the freestream static pressure at 0 Pa gauge. The evaluator scores it directly.",
       "fields": [
         {
           "domain": "Surface",
           "raw_field": "MeanPressureCoefficient",
           "association": "CellData",
           "units": "Dimensionless",
-          "reference": "Not stated in the dataset card. The card gives ρ = 1.18858 kg/m³ and U∞ = 50 m/s.",
+          "reference": "Freestream static pressure, p∞ = 0 Pa gauge. The dataset card gives ρ = 1.18858 kg/m³ and U∞ = 50 m/s.",
           "evaluation": "Score the released MeanPressureCoefficient directly. Do not subtract a reference pressure.",
-          "conversion": "None. The evaluator integrates the forces with q∞ = 0.5 × 1.18858 × 50² Pa and A_ref = 1 m²."
+          "conversion": "p_gauge = Cp × q∞, with q∞ = 0.5 × 1.18858 × 50² Pa = 1485.725 Pa. The evaluator integrates the forces with this q∞ and A_ref = 1 m²."
         },
         {
           "domain": "Volume",
           "raw_field": "MeanPressureCoefficient",
           "association": "PointData",
           "units": "Dimensionless",
-          "reference": "The same convention as the surface field.",
+          "reference": "The same gauge as the surface field: p∞ = 0 Pa gauge.",
           "evaluation": "Score the released MeanPressureCoefficient directly on the native points inside the training box.",
-          "conversion": "None."
+          "conversion": "p_gauge = Cp × q∞."
         }
       ],
       "notes": [
         "The simulations use STAR-CCM+ with an incompressible RANS approach. The time-averaged field forces agree with the run_db.csv columns SCxav and SCzav to within 5e-4."
       ],
-      "follow_up": [
-        "Dataset owner: record the reference pressure of MeanPressureCoefficient in the dataset card, for example the freestream static pressure. The current evaluation scores the released coefficient directly, so it does not depend on this value."
-      ],
+      "follow_up": [],
       "sources": [
         {
           "label": "Pinned Ground-Wing dataset card",
@@ -596,6 +594,11 @@
         }
       ],
       "code_evidence": [
+        {
+          "path": "benchmark-specs/ground-wing/OWNER_PRESSURE_REFERENCE.md",
+          "sha256": "5de44efdf7e1dc3cf1f5abe36504b6de9d8927acd0e68a643cccd9529d11a29a",
+          "finding": "Records the dataset-owner statement: Cp = p_gauge / q∞, with the freestream static pressure at 0 Pa gauge, in the surface and volume fields."
+        },
         {
           "path": "benchmark-specs/ground-wing/methodology-contract.json",
           "sha256": "c11eb77f6bd00450d5c1056714bd6666f6a06c09211a16060b20e6cec05ed480",

@@ -2,7 +2,7 @@
 
 This folder holds the FluidsBench contract for the Ground-Wing dataset. Ground-Wing contains RANS simulations of an inverted wing with endplates near a moving ground. Each run is one geometry at one front and one rear ride height.
 
-**Status:** `owner_review_required`. FluidsBench does not accept submissions yet (`submissions_open: false`). The caps, the weights and the profile stations need owner review before submissions open.
+Start with the [participant quickstart](QUICKSTART.md). The [participant guide](PARTICIPANT_GUIDE.md) gives each step from the data download to the pull request. The [package guide](../../examples/ground-wing-v3-candidate/README.md) gives the package configuration. The [dataset index](../README.md) gives the submission availability.
 
 ## Files
 
