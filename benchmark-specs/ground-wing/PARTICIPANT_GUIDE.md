@@ -21,6 +21,8 @@ python3.12 -m venv .venv-native
 # must show: 3.12.13 2.2.6 9.5.2
 ```
 
+`evaluate-entry` checks these versions before it starts, and it stops for a different Python patch version. If your system does not have Python 3.12.13, install it with `uv` or `pyenv`. The [quickstart](QUICKSTART.md#install) gives the commands.
+
 ## 1. Choose one official split
 
 Choose one JSON file in [`splits/`](splits/). Each file gives the train, validation and test case IDs from the published `dataset_composition/split_*.yaml` files.
@@ -65,7 +67,9 @@ Each Ground-Wing package has `methodology.format = fluidsbench-method-v1`. It co
 - **Checkpoints.** One SHA-256 entry for each checkpoint file that the model reads, with its scope, role and selection rule.
 - **Inference compute.** The hardware, the maximum number of devices at the same time and the number of test cases. Also give the wall time without queue time, the total device time, and the parts of the pipeline that the time includes.
 
-The compute values must agree. In each training stage, `aggregate_device_hours` must not be more than `max_concurrent_device_count` × `campaign_wall_time_hours`. The inference `case_count` is the number of test cases in your split.
+The compute values must agree. In each training stage, `aggregate_device_hours` must not be more than `max_concurrent_device_count` × `campaign_wall_time_hours`. Calculate the device-hours from the same wall time that you report, before you round. If you round the two values separately, the check can fail. For example, 2 devices for 6.6575 h give 13.315 device-hours. The rounded values 6.658 h and 13.32 device-hours fail the check, because 13.32 is more than 2 × 6.658 = 13.316. The inference `case_count` is the number of test cases in your split.
+
+Each architecture component must be in the `component_ids` of at least one training stage. This rule also applies to a component without learned parameters, for example a fixed positional encoding. Put such a component in the `component_ids` of the stage that trains the model around it. Then write in the stage notes that the stage does not change it.
 
 The assembler calculates `parameter_count_millions` from `architecture.total_parameter_count`. The component counts must add up to the total. The assembler stops for a broken component reference, a wrong count, a duplicate ID, a missing field or a wrong case count.
 
@@ -179,6 +183,17 @@ python scripts/ground-wing.py evaluate-entry my-entry \
 - If the command stops, run it again. With `--resume`, the tool verifies each completed case and continues.
 
 Do not calculate a missing score yourself. The evaluator stops for a missing, extra or duplicate case.
+
+The commands give these status values when they complete without an error:
+
+| Command or file | Status | Meaning |
+|---|---|---|
+| `evaluate-entry` | `complete_dev_evaluation` | The evaluation of the full split is complete. |
+| `dataset-evidence.json` | `non_ranked_development_evidence_not_official_submission` | The evaluator calculated the scores, but they are not on the leaderboard yet. |
+| `package` | `validated_dev_package` | The package is complete, and the candidate check passed. |
+| `verify-package` | `valid_dev_package` | The package files agree with their hashes. |
+
+These values are the expected result before the review. The words "dev" and "non-ranked" only tell you that the maintainers did not approve the result yet. A result goes on the leaderboard only after the review and the approval.
 
 ```bash
 python scripts/ground-wing.py report --evaluation-root work/my-result/evaluation \

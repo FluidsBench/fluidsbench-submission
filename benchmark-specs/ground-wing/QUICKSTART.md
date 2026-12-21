@@ -15,6 +15,19 @@ python scripts/ground-wing.py --help
 
 The requirements file pins NumPy 2.2.6, VTK 9.5.2 and `huggingface-hub` 1.27.0. A Linux container is also available. The last section gives the commands.
 
+`evaluate-entry` stops if the Python version is not exactly 3.12.13. `validate-entry` does not check the version. Many Linux systems have a different 3.12 version, for example 3.12.3 on Ubuntu 24.04. If your system does not have 3.12.13, install it in your user space with one of these methods:
+
+```bash
+# uv
+uv python install 3.12.13
+uv venv --seed --python 3.12.13 .venv-native
+# pyenv
+pyenv install 3.12.13
+"$(pyenv root)/versions/3.12.13/bin/python" -m venv .venv-native
+```
+
+Then install the requirements in `.venv-native` as shown above. Also use one of these methods if `python3.12 -m venv` stops with "ensurepip is not available".
+
 ## Describe the entry and make the predictions
 
 Copy `examples/ground-wing-v3-candidate/entry.template.json` to `my-entry/entry.json`. Set your submission ID, one official split and one prediction scope:
