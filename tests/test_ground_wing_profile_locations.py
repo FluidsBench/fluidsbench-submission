@@ -63,7 +63,7 @@ def _hex_column(z_ranges, polyhedron_index=None):
         cp=np.zeros(count),
         offsets=vtk_to_numpy(cells.GetOffsetsArray()).astype(np.int64),
         connectivity=vtk_to_numpy(cells.GetConnectivityArray()).astype(np.int64),
-        cell_types=vtk_to_numpy(grid.GetCellTypes()),
+        cell_types=vtk_to_numpy(grid.GetCellTypesArray()),
     )
 
 

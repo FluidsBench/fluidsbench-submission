@@ -663,7 +663,7 @@ def read_volume(path: Path) -> Volume:
         cp=_numpy(cp_array),
         offsets=_numpy(cells.GetOffsetsArray()).astype(np.int64),
         connectivity=_numpy(cells.GetConnectivityArray()).astype(np.int64),
-        cell_types=_numpy(grid.GetCellTypes()),
+        cell_types=_numpy(grid.GetCellTypesArray()),
     )
 
 
