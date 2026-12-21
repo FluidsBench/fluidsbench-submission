@@ -1,0 +1,241 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "beihang-omniarch-3d-v1",
+  "dataset_id": "drivaernetplusplus",
+  "split_id": "official_test",
+  "scoring_support_release_id": "drivaernetplusplus-native-pressure-support-v1",
+  "scoring_support_manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "all native SurfacePressureVTK points with outward normals, dual areas, and binary k-d spatial block partition",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 359432,
+            "median": 455159,
+            "maximum": 553447
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 359432,
+              "median": 455159,
+              "maximum": 553447
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "All native points encoded into K k-d blocks; random y-mirror symmetry augmentation per draw",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native PointData p at 49,152 uniformly sampled native query points per design per optimizer step",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 49152
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 359432,
+              "median": 455159,
+              "maximum": 553447
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "per_case",
+              "minimum": 0.0888,
+              "median": 0.108,
+              "maximum": 0.1367
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "Uniform random subset of native surface points per design per optimizer step",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "volume_supervision": {
+      "used": false
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "Uses native SurfacePressureVTK point coordinates and polygon connectivity to compute outward unit surface normals and mass-lumped dual areas; no CFD flow fields or ground truth are used.",
+    "surface_input": {
+      "used": true,
+      "case_record_id": "surface-native-input",
+      "representation": "all native surface points partitioned into K k-d spatial blocks",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 362900,
+            "median": 444954.5,
+            "maximum": 547646
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 362900,
+              "median": 444954.5,
+              "maximum": 547646
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-native-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "case_record_id": "surface-native-output",
+          "representation": "kinematic gauge pressure p at every native surface point in exact native PointData order",
+          "entity_counts": [
+            {
+              "entity": "points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 362900,
+                "median": 444954.5,
+                "maximum": 547646
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "points",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 362900,
+                  "median": 444954.5,
+                  "maximum": 547646
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "points",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 65536
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "drivaernetplusplus-surface-native-points-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Direct chunked cross-attention decoding at every native surface point in exact native PointData order (identity mapping; no interpolation).",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "035d1d738533932ab870ef42885f63d4dbe590103de6f8bbdf90c9aa1ddcb10d",
+    "case_count": 1154
+  },
+  "notes": "Pressure-only surface benchmark: no volume inputs or outputs. Every native surface point is predicted directly without interpolation or test-time retrieval."
+}
