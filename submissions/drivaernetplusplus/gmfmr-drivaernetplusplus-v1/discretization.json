@@ -1,0 +1,243 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "gmfmr-drivaernetplusplus-v1",
+  "dataset_id": "drivaernetplusplus",
+  "split_id": "official_test",
+  "scoring_support_release_id": "drivaernetplusplus-native-pressure-support-v1",
+  "scoring_support_manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "Native surface mesh vertices and polygons (area-adaptive ~16,384 coarse anchors + 16,384 queries/epoch).",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 359432,
+            "median": 455159,
+            "maximum": 553447
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 359432,
+              "median": 455159,
+              "maximum": 553447
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "Balanced rotation over 8 area-adaptive FPS coarse anchor seeds plus 16,384 native query points cycled without replacement per epoch",
+        "seed": 2031
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "Native kinematic pressure p at 16,384 sampled native surface vertices per design per epoch.",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 359432,
+              "median": 455159,
+              "maximum": 553447
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "per_case",
+              "minimum": 0.029604,
+              "median": 0.035996,
+              "maximum": 0.045583
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "Uniform permutation cycling without replacement per design (excluding extreme localized CFD outlier vertices during training only)",
+        "seed": 2031
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "volume_supervision": {
+      "used": false
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "Reads only the native surface mesh coordinates and polygon connectivity to compute vertex normals, dual areas, area-adaptive coarse anchor graphs, analytical low-fidelity geometric/flow priors, and to query every native surface vertex directly.",
+    "surface_input": {
+      "used": true,
+      "case_record_id": "surface-native-input",
+      "representation": "All native surface vertices and polygons (8 adaptive ~16,384-anchor graphs; queried at all native points).",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 362900,
+            "median": 444954.5,
+            "maximum": 547646
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "points",
+            "count": {
+              "kind": "per_case",
+              "minimum": 362900,
+              "median": 444954.5,
+              "maximum": 547646
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "points",
+            "fraction": {
+              "kind": "fixed",
+              "value": 1.0
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-native-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "case_record_id": "surface-native-output",
+          "representation": "Predicted kinematic gauge pressure p at every native surface vertex in exact native PointData order.",
+          "entity_counts": [
+            {
+              "entity": "points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 362900,
+                "median": 444954.5,
+                "maximum": 547646
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "points",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 362900,
+                  "median": 444954.5,
+                  "maximum": 547646
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "points",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 362900,
+          "median": 444954.5,
+          "maximum": 547646
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "drivaernetplusplus-surface-native-points-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Cross-resolution decoder directly outputs kinematic gauge pressure at every native surface vertex in native PointData order; no post-hoc mesh interpolation is applied.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "f1d1f8a9180bb05908a96b04c77c83c2f9e366d682e59a3ce5c8c9c53b4c259d",
+    "case_count": 1154
+  },
+  "notes": "Pressure-only surface benchmark (no volume domain). Coarse encoder operates on area-adaptive surface anchor graphs (~16,384 target nodes) while the cross-resolution attention decoder directly queries and predicts every native surface vertex in chunks of 65,536 points across 16 TTA views."
+}
