@@ -1,0 +1,615 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "beihang-omniarch-3d-ras-v1",
+  "result_revision": {
+    "series_id": "beihang-omniarch-3d-ras",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial FluidsBench v3.0 submission for OmniArch-Native-RAS (Beihang University): 4-member full-resolution native-mesh Physics-Attention ensemble (17.03M neural params) with exact 4-wheel rotating-wall boundary features and geometry-only Retrieval-Augmented Surface (RAS) dual-14band SSR + GBDT trust-gate calibration."
+  },
+  "model": "OmniArch-Native-RAS",
+  "model_type": "Transformer",
+  "model_types": [
+    "Transformer",
+    "Ensemble",
+    "Retrieval-augmented correction",
+    "Gradient-boosted trees"
+  ],
+  "training_regime": "other",
+  "training_regime_explanation": "Four full-resolution native-mesh Physics-Attention networks (3.43M-6.74M params each, 17.03M total) are trained from random initialization strictly on all 5,817 official_train designs with no external pretraining. The official 1,148-case validation split is deterministically partitioned (seed 20261221) into val_fit (446) for convex ensemble weights and 14 dual-band SSR coefficients, val_dev (256) for selecting the SSR mode and adopting the GBDT trust gate, and val_confirm (446) for one single frozen held-out confirmation prior to test inference. The GBDT trust gate is fitted strictly on official_train designs with leave-self-out retrieval; the inference retrieval archive contains strictly official_train geometries, base predictions, and CFD surface pressure.",
+  "target_data_used": "other",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record of OmniArch-Native-RAS (exact total 17,098,803 parameters: 17,025,588 across four full-resolution native-mesh Physics-Attention networks + 14 dual-band SSR coefficients + 73,201 GBDT gate parameters). All VTK surface files are read with all PointData/CellData field arrays disabled (ReadAll*Off()). Native 1-ring polygon connectivity respects connected components so rotating wheels never mix across air gaps with stationary wheel arches; exact 4-wheel connected-component rotating-wall velocity features succeeded on 8,118/8,119 designs (1 training fallback for E_S_WWC_WM_078 whose rear wheels are fused to the body; 0 fallbacks on official_test). The retrieval index uses geometry only over all 5,817 official_train designs; at inference it reads retrieved training pressure fields and base predictions. Strict disjoint validation partition (seed 20261221): val_fit (446) fitted convex ensemble weights and SSR coefficients; val_dev (256) selected dual_14band + GBDT gate (12.4411% base -> 12.3927% +SSR -> 12.3686% +Gate; full 1,148-case val pure-forward base = 12.3490%, R2 = 0.972766); single frozen evaluation on untouched val_confirm (446) gave 12.2947% base -> 12.2553% +SSR -> 12.2239% +Gate before single official_test inference. Prior evaluation-data contact at the project level: the independent pure-forward series beihang-omniarch-3d-v1 (PR #383, 87.0495 / 12.9505%) and its two earlier development diagnostics disclosed in PR #383. Zero official_test evaluations occurred during development of OmniArch-v4-FullNative or OmniArch-Native-RAS; all 1,154 official_test predictions were sealed before its single official evaluation. Test metrics were never used for fitting, tuning, or selection.",
+    "architecture": {
+      "description": "OmniArch-Native-RAS predicts kinematic gauge surface pressure directly at every native surface vertex (360k-555k points, zero subsampling or interpolation). Base ensemble (4 members, 17.03M params): each OmniArch-v4-FullNative block combines (i) chunked 4-neighbor native 1-ring polygon graph convolution (mean + max local edge difference strictly respecting mesh connected components), (ii) O(N*S) area-weighted global Physics-Attention (64 or 96 learnable physics slices with exact dual-area weighting), and (iii) SwiGLU FFN with RMSNorm and DropPath, taking 36-D mirror-invariant aerodynamic, native mesh topology/curvature, and 4-wheel rotating-wall boundary features plus 3D Fourier coordinates and 12-D car-global descriptors. Four diverse models (3 x dim=160 L=8 with unclipped/wide-clip/std-clip loss + 1 x dim=192 L=10 S=96 unclipped) are evaluated with 2-view y-mirror flip TTA and combined via val_fit convex weights (0.2758 / 0.2586 / 0.3500 / 0.1155). Retrieval calibration (RAS): a geometry-only voxel-area shortlist (50) and symmetric point-to-plane distance rank up to 40 official_train neighbours under a 1.6 mm exponential kernel; nearest-vertex residuals and direct pressure differences passing a 5 mm distance and 0.9 normal-agreement gate are decomposed into 7 normal-split spatial bands, shrunk by 14 dual-band SSR coefficients, and modulated per 0.1 m block by a 1,200-tree HistGradientBoostingRegressor trust multiplier in [0, 2].",
+      "total_parameter_count": 17098803,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 17098803,
+      "components": [
+        {
+          "id": "m0-d160-unclip",
+          "family": "Full-Resolution Native-Mesh Physics-Attention Transformer (OmniArch-v4-FullNative)",
+          "role": "Base ensemble member (weight=0.2758, unclipped) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v4-FullNative (dim=160, 8 layers, 8 heads, 64 area-weighted global physics slices, 4-neighbor native 1-ring polygon graph conv, SwiGLU FFN, exact 4-wheel rotating-wall boundary features; exact parameter count = 3,428,961; trained from scratch on 5,817 official_train designs with unclipped loss).",
+          "parameter_count": 3428961
+        },
+        {
+          "id": "m1-d160-wide",
+          "family": "Full-Resolution Native-Mesh Physics-Attention Transformer (OmniArch-v4-FullNative)",
+          "role": "Base ensemble member (weight=0.2586, wide-clip [-15000, 3000] Pa/rho) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v4-FullNative (dim=160, 8 layers, 8 heads, 64 area-weighted global physics slices, 4-neighbor native 1-ring polygon graph conv, SwiGLU FFN, exact 4-wheel rotating-wall boundary features; exact parameter count = 3,428,961; trained from scratch on 5,817 official_train designs with wide-clip [-15000, 3000] Pa/rho loss).",
+          "parameter_count": 3428961
+        },
+        {
+          "id": "m2-d192-unclip",
+          "family": "Full-Resolution Native-Mesh Physics-Attention Transformer (OmniArch-v4-FullNative)",
+          "role": "Base ensemble member (weight=0.3500, unclipped) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v4-FullNative (dim=192, 10 layers, 8 heads, 96 area-weighted global physics slices, 4-neighbor native 1-ring polygon graph conv, SwiGLU FFN, exact 4-wheel rotating-wall boundary features; exact parameter count = 6,738,705; trained from scratch on 5,817 official_train designs with unclipped loss).",
+          "parameter_count": 6738705
+        },
+        {
+          "id": "m3-d160-stdclip",
+          "family": "Full-Resolution Native-Mesh Physics-Attention Transformer (OmniArch-v4-FullNative)",
+          "role": "Base ensemble member (weight=0.1155, standard-clip [-4500, 460] Pa/rho) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v4-FullNative (dim=160, 8 layers, 8 heads, 64 area-weighted global physics slices, 4-neighbor native 1-ring polygon graph conv, SwiGLU FFN, exact 4-wheel rotating-wall boundary features; exact parameter count = 3,428,961; trained from scratch on 5,817 official_train designs with standard-clip [-4500, 460] Pa/rho loss).",
+          "parameter_count": 3428961
+        },
+        {
+          "id": "retrieval",
+          "family": "Geometry-only nearest-design retrieval",
+          "role": "Neighbour search and residual transfer from all 5,817 official_train designs",
+          "description": "Pure-geometry retrieval index over all 5,817 official_train designs: coarse 0.1 m voxel-area shortlist (top 50) refined by symmetric point-to-plane distance (top 48 ranked, up to 40 retained under 1.6 mm exponential kernel), reading native training CFD pressure and base ensemble predictions at inference with a 5 mm distance and 0.9 normal-dot transfer gate. Fixed deterministic rules; zero learned parameters.",
+          "parameter_count": 0
+        },
+        {
+          "id": "ssr-coefficients",
+          "family": "Linear multi-band shrinkage coefficients (dual 14-band SSR)",
+          "role": "Scale-selective recombination of transferred training residuals (7 bands) and direct neighbour pressure differences (7 bands)",
+          "description": "14 closed-form least-squares coefficients across 7 normal-split spatial scales (car mean, 0.4, 0.2, 0.1, 0.05, 0.025 m, remainder) for both transferred residual fields and direct neighbour-minus-base pressure differences, fitted strictly on the 446-design val_fit subset.",
+          "parameter_count": 14
+        },
+        {
+          "id": "gate",
+          "family": "Gradient-boosted regression trees",
+          "role": "Per-block trust multiplier in [0, 2] modulating the SSR retrieval correction",
+          "description": "scikit-learn 1.7.2 HistGradientBoostingRegressor with 1200 trees, up to 31 leaves per tree and 22 block features. The fitted model has 36,000 split thresholds, 37,200 leaf values and 1 baseline value.",
+          "parameter_count": 73201
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "base-ensemble-weights",
+          "component_ids": [
+            "m0-d160-unclip",
+            "m1-d160-wide",
+            "m2-d192-unclip",
+            "m3-d160-stdclip"
+          ],
+          "name": "Convex ensemble weights & TTA",
+          "value": "m0=0.2758 / m1=0.2586 / m2=0.3500 / m3=0.1155; 2-view y-mirror flip TTA",
+          "description": "Non-negative convex weights fitted strictly on val_fit (446); bf16 autocast with TF32 matmul over all native vertices."
+        },
+        {
+          "id": "native-mesh-physics-blocks",
+          "component_ids": [
+            "m0-d160-unclip",
+            "m1-d160-wide",
+            "m2-d192-unclip",
+            "m3-d160-stdclip"
+          ],
+          "name": "Native 1-ring graph + global physics slices",
+          "value": "n_nbrs=4 native polygon neighbors; S=64 (m0/m1/m3) or S=96 (m2) area-weighted slices; 8 heads",
+          "description": "Exact 1-ring polygon connectivity preserves connected-component separation between rotating wheels and stationary wheel arches."
+        },
+        {
+          "id": "retrieval-kernel",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Neighbour shortlist, kernel & transfer gate",
+          "value": "shortlist 50, up to 40 neighbours, exp(-(D-D_min)/1.6 mm), min_w 1e-4, dist < 5 mm & ndot > 0.9",
+          "description": "Geometry-only 0.1 m voxel shortlist + symmetric point-to-plane ranking (4,096 query / 32,768 library points) over all 5,817 official_train designs."
+        },
+        {
+          "id": "ssr-dual14-beta",
+          "component_ids": [
+            "ssr-coefficients"
+          ],
+          "name": "Dual 14-band SSR coefficients",
+          "value": "-0.181752, 0.036358, 0.071215, 0.083694, 0.142774, 0.155462, 0.213656, 0.126780, 0.025605, 0.006999, 0.017093, -0.034946, 0.006837, -0.010884",
+          "description": "7 residual-band + 7 direct-difference-band shrinkage coefficients (car mean, 0.4, 0.2, 0.1, 0.05, 0.025 m, remainder) fitted on val_fit (446)."
+        },
+        {
+          "id": "gbdt-trust-gate",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "GBDT trust gate settings",
+          "value": "0.1 m blocks, clip [0, 2], lr=0.05, 1200 trees, 31 leaves, min_samples_leaf=1000, L2=1.0, 255 bins",
+          "description": "HistGradientBoostingRegressor fitted on 3,000,000 importance-weighted leave-self-out training blocks (seed 20261221)."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "native-mesh-and-wheel-bc",
+          "component_ids": [
+            "m0-d160-unclip",
+            "m1-d160-wide",
+            "m2-d192-unclip",
+            "m3-d160-stdclip",
+            "retrieval"
+          ],
+          "name": "Native surface coordinates, polygon connectivity, and derived geometric/wheel-BC features",
+          "domain": "surface",
+          "component_count": 36,
+          "description": "Computed purely from native VTK surface geometry (all simulated field arrays dropped at read): 20 aerodynamic coordinate/normal/dual-area/ground-clearance features + 8 native 1-ring mesh topology/curvature features + 8 exact 4-wheel connected-component rotating-wall boundary condition features (derived from dataset fixed U_inf=30 m/s), plus 12 car-level global geometry descriptors and 3D Fourier coordinates."
+        },
+        {
+          "id": "gate-block-features",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "0.1 m block retrieval reliability features",
+          "domain": "surface",
+          "component_count": 22,
+          "description": "Per normal-split 0.1 m block: transfer-gate distance, normal agreement, passing-neighbour count and weight, residual spread, masked fraction, mismatch distances, block centroid/normal/area/density, base mean/spread, SSR RMS/fine share, and design-level retrieval constants."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "m0-d160-unclip",
+            "m1-d160-wide",
+            "m2-d192-unclip",
+            "m3-d160-stdclip",
+            "retrieval",
+            "ssr-coefficients",
+            "gate"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge surface pressure p (m^2/s^2) at every native surface point in exact native PointData order."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Neural networks standardize coordinates, log dual area, and 8 continuous mesh features using strictly official_train (5,817) statistics, and predict normalized pressure inverted back to physical kinematic pressure p (m^2/s^2). Retrieval residuals, SSR, and GBDT gate operate directly in physical kinematic pressure.",
+      "preprocessing": "Every native VTK PolyData file is read with ReadAllScalarsOff/VectorsOff/NormalsOff/TensorsOff/FieldsOff so no simulated field is ever read as input. Native fan-triangulated dual areas, outward normals, 1-ring polygon neighbor lists, mesh curvature, and 4-wheel connected-component rotating-wall features are extracted deterministically from pure mesh geometry.",
+      "sampling": "Training and inference evaluate ALL native surface vertices of every design in every forward pass (zero point subsampling). Geometry retrieval uses fixed area-weighted samples (4,096 query / 32,768 library points). GBDT trust gate draws 3,000,000 importance-weighted 0.1 m blocks from 36,583,016 leave-self-out training blocks."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-m0-d160-unclip",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "m0-d160-unclip"
+          ],
+          "description": "Trained from random initialization (seed 101) on all 5,817 official_train designs over 16 epochs (7,760 optimizer steps, unclipped); final EMA weights (decay 0.999) used without early stopping (full 1,148-case official_val 2-view mirror-flip TTA = 12.5308%).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 x area-weighted relative L1 on kinematic pressure (unclipped).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; weight decay 0.01; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            101
+          ],
+          "compute": {
+            "hardware": "scal-5090-01 (Slurm job 38700): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 8.257,
+            "aggregate_device_hours": 33.027,
+            "measurement_notes": "Measured from Slurm sacct job 38700 (includes final 1,148-case validation evaluation).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-m1-d160-wide",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "m1-d160-wide"
+          ],
+          "description": "Trained from random initialization (seed 202) on all 5,817 official_train designs over 16 epochs (7,760 optimizer steps, wide-clip [-15000, 3000] Pa/rho); final EMA weights (decay 0.999) used without early stopping (full 1,148-case official_val 2-view mirror-flip TTA = 12.5520%).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 x area-weighted relative L1 on kinematic pressure (wide-clip [-15000, 3000] Pa/rho).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; weight decay 0.01; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            202
+          ],
+          "compute": {
+            "hardware": "scal-5090-02 (Slurm job 38701): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 8.26,
+            "aggregate_device_hours": 33.04,
+            "measurement_notes": "Measured from Slurm sacct job 38701 (includes final 1,148-case validation evaluation).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-m2-d192-unclip",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "m2-d192-unclip"
+          ],
+          "description": "Trained from random initialization (seed 303) on all 5,817 official_train designs over 16 epochs (7,760 optimizer steps, unclipped); final EMA weights (decay 0.999) used without early stopping (full 1,148-case official_val 2-view mirror-flip TTA = 12.4911%).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 x area-weighted relative L1 on kinematic pressure (unclipped).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.0018,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; weight decay 0.01; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            303
+          ],
+          "compute": {
+            "hardware": "scal-5090-03 (Slurm job 38702): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 12.627,
+            "aggregate_device_hours": 50.508,
+            "measurement_notes": "Measured from Slurm sacct job 38702 (includes final 1,148-case validation evaluation).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-m3-d160-stdclip",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "m3-d160-stdclip"
+          ],
+          "description": "Trained from random initialization (seed 404) on all 5,817 official_train designs over 10 epochs (7,270 optimizer steps, standard-clip [-4500, 460] Pa/rho); final EMA weights (decay 0.999) used without early stopping (full 1,148-case official_val 2-view mirror-flip TTA = 12.6742%).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 x area-weighted relative L1 on kinematic pressure (standard-clip [-4500, 460] Pa/rho).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,270 optimizer steps; grad-norm clip 1.0; weight decay 0.01; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 8
+            },
+            "duration": {
+              "epochs": 10,
+              "optimizer_steps": 7270
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            404
+          ],
+          "compute": {
+            "hardware": "scal-a6000-01 (Slurm job 38703): 1 x NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96GB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 13.327,
+            "aggregate_device_hours": 13.327,
+            "measurement_notes": "Measured from Slurm sacct job 38703 (includes final 1,148-case validation evaluation).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX PRO 6000 Blackwell 96GB"
+            }
+          }
+        },
+        {
+          "id": "build-retrieval-archive",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "retrieval"
+          ],
+          "description": "Pure-geometry neighbour indexing (Slurm job 38642, 0.479 h on 64 CPU cores) plus frozen 4-model EMA 2-view flip base predictions over all 5,817 official_train designs (Slurm job array 38726, 12 x RTX 5090, 0.399 h wall / 4.666 GPU-h) used to construct leave-self-out training residuals and the inference retrieval archive.",
+          "procedure": {
+            "kind": "other",
+            "description": "One whole-design 2-view mirror-flip inference pass of the 4-model ensemble over all 5,817 official_train designs, plus geometry-only nearest-neighbour indexing.",
+            "duration": {
+              "description": "5,817 training designs indexed and inferred."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "scal-5090-01/02/03 (Slurm job array 38726): 12 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 12,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.399,
+            "aggregate_device_hours": 4.666,
+            "measurement_notes": "Slurm array 38726 (12 x RTX 5090 shards: 1367-1435 s each, aggregate 16,796 GPU-s = 4.666 GPU-h). Geometry indexing ran once in Slurm job 38642 (1,725 s on 64 CPU cores).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "fit-ras-calibration",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "ssr-coefficients",
+            "gate"
+          ],
+          "description": "Convex base ensemble weights (0.2758 / 0.2586 / 0.3500 / 0.1155) and 14 dual-band SSR shrinkage coefficients fitted strictly on the 446-design val_fit subset. Trust gate (HistGradientBoostingRegressor, 1,200 trees selected on a 10% train-only design split, refitted on 3,000,000 importance-weighted 0.1 m blocks across all 5,817 official_train designs with leave-self-out retrieval). On independent val_dev (256 designs): 12.4411% base -> 12.3927% (+dual_14band SSR) -> 12.3686% (+GBDT gate). Single frozen evaluation on untouched held-out val_confirm (446 designs): 12.2947% base -> 12.2553% (+SSR) -> 12.2239% (+GBDT gate).",
+          "procedure": {
+            "kind": "other",
+            "description": "Closed-form 14x14 area-weighted normal equations for SSR on val_fit (446), followed by 36.58M leave-self-out 0.1 m block extraction on 5,817 training designs and HistGradientBoostingRegressor training (1,200 trees, lr=0.05, 31 leaves, min_samples_leaf=1000, L2=1.0).",
+            "duration": {
+              "description": "One 14-coefficient linear solve and 1,200 boosting iterations over 3,000,000 weighted blocks."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261221
+          ],
+          "compute": {
+            "hardware": "scal-a6000-01 (Slurm job 38727): 64 CPU cores, 200 GB RAM",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 1.017,
+            "aggregate_device_hours": 1.017,
+            "measurement_notes": "Measured from Slurm sacct job 38727 (3,662 s wall time on 64 CPU cores: val_cache 939 s, SSR fit 12 s, train_blocks 2,006 s, GBDT probe+fit 436 s, val_dev eval).",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "CPU node (64 cores)"
+            }
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-m0-d160-unclip",
+        "component_ids": [
+          "m0-d160-unclip"
+        ],
+        "sha256": "8ae7e2e023797127431120150f2f193c797d6432ab2ece43d86434d1c42dfe94",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (m0-d160-unclip EMA weights, config, and train-only stats; 27,491,683 bytes)",
+        "role": "Frozen EMA weights for base ensemble member m0-d160-unclip (weight=0.2758)",
+        "selection_rule": "Final EMA checkpoint of the predeclared 16-epoch schedule on 5,817 official_train designs (no early stopping on validation or test)."
+      },
+      {
+        "id": "ckpt-m1-d160-wide",
+        "component_ids": [
+          "m1-d160-wide"
+        ],
+        "sha256": "f508c78c9b3b9d6cfe61e1fbb8b1050e7f75984ca30f792a5ad88ce693938284",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (m1-d160-wide EMA weights, config, and train-only stats; 27,491,683 bytes)",
+        "role": "Frozen EMA weights for base ensemble member m1-d160-wide (weight=0.2586)",
+        "selection_rule": "Final EMA checkpoint of the predeclared 16-epoch schedule on 5,817 official_train designs (no early stopping on validation or test)."
+      },
+      {
+        "id": "ckpt-m2-d192-unclip",
+        "component_ids": [
+          "m2-d192-unclip"
+        ],
+        "sha256": "71f7b78f8efc033cad6d08d974c8c169e721357d13e1f69dbb0c49c14cb9d042",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (m2-d192-unclip EMA weights, config, and train-only stats; 53,982,355 bytes)",
+        "role": "Frozen EMA weights for base ensemble member m2-d192-unclip (weight=0.3500)",
+        "selection_rule": "Final EMA checkpoint of the predeclared 16-epoch schedule on 5,817 official_train designs (no early stopping on validation or test)."
+      },
+      {
+        "id": "ckpt-m3-d160-stdclip",
+        "component_ids": [
+          "m3-d160-stdclip"
+        ],
+        "sha256": "9f36fae2249fb33bcc70c6ec08dbb71ac59e0306f2660cac3a433727801c5680",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (m3-d160-stdclip EMA weights, config, and train-only stats; 27,491,683 bytes)",
+        "role": "Frozen EMA weights for base ensemble member m3-d160-stdclip (weight=0.1155)",
+        "selection_rule": "Final EMA checkpoint of the predeclared 10-epoch schedule on 5,817 official_train designs (no early stopping on validation or test)."
+      },
+      {
+        "id": "ckpt-ssr-dual14",
+        "component_ids": [
+          "ssr-coefficients"
+        ],
+        "sha256": "17076133d39b54e126069c6b1226019d5c3b81bd4f85b74ce0fcf0b8b5f5b4d1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "ssr_dual_14band.json (frozen 14 dual-band SSR shrinkage coefficients; 398 bytes)",
+        "role": "Frozen dual-14band SSR correction coefficients",
+        "selection_rule": "Closed-form fit on the 446-design val_fit subset; dual_14band selected over res_7band on independent val_dev (256) before single val_confirm and test inference."
+      },
+      {
+        "id": "ckpt-gate-gbdt",
+        "component_ids": [
+          "gate"
+        ],
+        "sha256": "51571d8a7ea43a4d7582fd4a6f237b2df538f608cbb35f9a9ee5a833bdafb6c4",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "gate_dual_14band.pkl (frozen scikit-learn 1.7.2 HistGradientBoostingRegressor, 1200 trees; 4,308,021 bytes)",
+        "role": "Frozen 0.1 m block trust-gate model",
+        "selection_rule": "Iteration count (1,200) selected on 10% train-only design split, refitted on all 5,817 official_train designs, adopted on val_dev (256), and frozen before single val_confirm and test inference."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "scal-5090-02 (Slurm job 38743): 4 x NVIDIA GeForce RTX 5090 (32607 MiB) for base neural inference; scal-a6000-01 (Slurm job 38745): 64 CPU cores for RAS retrieval transfer, dual-14band SSR, and GBDT trust gate",
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 4,
+      "devices_per_job": 4,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 1511.21,
+      "aggregate_device_time_seconds": 4642.9,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "Measured across two chained Slurm jobs on all 1,154 official_test designs: (1) GPU base ensemble inference (Slurm job 38743, 4 x RTX 5090, bf16 autocast, 4 models x 2-view flip TTA at all native vertices): wall_time = 1043.89 s (0.905 s/case effective across 4 GPUs; aggregate GPU time = 4175.58 s); (2) CPU RAS retrieval residual transfer + dual-14band SSR + 1,200-tree GBDT trust gate (Slurm job 38745, 64 CPU cores): wall_time = 467.32 s (0.405 s/case). Combined campaign wall time = 1511.21 s; conservative aggregate device time = 4642.90 s. One-time pure-geometry VTK preprocessing (mesh_features, job 38668, ~0.72 s/case across 24 CPUs) and geometry neighbour indexing (job 38642, ~0.21 s/case across 64 CPUs) ran separately.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 5090 32GB"
+      }
+    }
+  },
+  "submitter_name": "Tianyu Chen",
+  "institution": "Beihang University",
+  "paper_url": "https://proceedings.mlr.press/v267/chen25cp.html",
+  "submitted_at": "2026-12-23",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "OmniArch-Native-RAS: 4-model full-resolution native-mesh Physics-Attention ensemble (17.03M neural params, native 1-ring polygon graph + 4-wheel rotating-wall BC, 2-view flip TTA) + geometry-only dual-14band SSR and 1,200-tree GBDT trust-gate retrieval calibration from official_train.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 17.098803,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry runs/ras_v4/test_ras_pred --output runs/ras_v4/fb_eval --support-root /shared/data/drivaernetpp/support --workers 20 --resume && python scripts/drivaernetplusplus.py package --evaluation-root runs/ras_v4/fb_eval/evaluation --config runs/ras_v4/package-config.json --discretization-cases runs/ras_v4/discretization-cases.jsonl --checkpoint ckpt-m0-d160-unclip=/shared/code/chenty/drivaernetpp-omniarch/runs/v4_native/m0_d160_l8_unclip_s0/final.pt --checkpoint ckpt-m1-d160-wide=/shared/code/chenty/drivaernetpp-omniarch/runs/v4_native/m1_d160_l8_wide_s1/final.pt --checkpoint ckpt-m2-d192-unclip=/shared/code/chenty/drivaernetpp-omniarch/runs/v4_native/m2_d192_l10_s96_unclip_s2/final.pt --checkpoint ckpt-m3-d160-stdclip=/shared/code/chenty/drivaernetpp-omniarch/runs/v4_native/m3_d160_l8_stdclip_s3/final.pt --checkpoint ckpt-ssr-dual14=/shared/code/chenty/drivaernetpp-omniarch/runs/ras_v4/models/ssr_dual_14band.json --checkpoint ckpt-gate-gbdt=/shared/code/chenty/drivaernetpp-omniarch/runs/ras_v4/models/gate_dual_14band.pkl --output runs/ras_v4/package/beihang-omniarch-3d-ras-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "5c0344e93b3b2b8f13ea207b2f848d81266ade6389017ed3f7eeee579bf69767"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "a2a00f6f5e96f0054c57637681a519100742e540f29eaaf47873afc1aa0434f2"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "dd65d009265c5c895e185bdbbed09e8af1de843647d27e09fb1a0229f9e36c07",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 87.68657126052746,
+    "surface_pressure_rel_l2": 12.313428739472537,
+    "surface_pressure_equal_entity_rel_l2": 12.695836908783239,
+    "surface_pressure_rel_l1": 8.43626202608651,
+    "surface_pressure_r2": 0.9722667400116298
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
