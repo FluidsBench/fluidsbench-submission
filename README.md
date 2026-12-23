@@ -6,13 +6,13 @@ FluidsBench is an open benchmark for evaluating machine-learning models on reali
 
 ## Start here
 
-Evaluate your model with the published FluidsBench tools and submit its results for review.
+Submissions are open on a rolling basis for supported datasets and splits. Maintainers review each package, and approved results appear in a subsequent leaderboard release.
 
 1. **Choose a dataset:** use the [dataset index](benchmark-specs/README.md) to find its quickstart, supported splits and submission availability.
 2. **Follow the submission process:** [Submitting a result](SUBMITTING.md) explains evaluation, validation and opening a pull request.
 3. **Prepare your result package:** follow the [result format](docs/RESULT_FORMAT.md) and [model and compute reporting guide](METHODOLOGY.md).
 4. **Get help:** ask in [GitHub issues](https://github.com/FluidsBench/fluidsbench-submission/issues) or the [FluidsBench community](https://discord.gg/zVZsXAeVKp).
-5. **Preview the leaderboard:** explore the [metrics and CFD profile viewer](https://fluidsbench.org/leaderboard-preview/). The preview contains no submitted results; [publication follows review and approval](SUBMITTING.md#see-the-leaderboard-and-follow-publication).
+5. **Explore the leaderboard.** View [published results, metrics and CFD profiles](https://fluidsbench.org/).
 
 ## What you submit
 

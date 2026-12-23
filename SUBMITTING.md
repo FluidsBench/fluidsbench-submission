@@ -3,6 +3,10 @@
 Start with the [dataset index](benchmark-specs/README.md) and your dataset's quickstart.
 The steps below apply to every accepted dataset.
 
+Submissions are open on a rolling basis for supported datasets and splits.
+Maintainers review each package, and approved results appear in a subsequent
+leaderboard release. The December 2026 cutoff applied to the first release.
+
 ## Set up your submission branch
 
 On GitHub, [fork the submission repository](https://github.com/FluidsBench/fluidsbench-submission/fork)
@@ -186,20 +190,17 @@ The review checks submitted data; optional prediction audits are recorded separa
 
 ## See the leaderboard and follow publication
 
-The [leaderboard preview](https://fluidsbench.org/leaderboard-preview/) shows the
-metrics, methodology and native CFD profile viewer during the submission period.
-Choose your dataset directly:
-[AirfRANS](https://fluidsbench.org/leaderboard-preview/?dataset=airfrans),
-[AhmedML](https://fluidsbench.org/leaderboard-preview/?dataset=ahmedml),
-[WindsorML](https://fluidsbench.org/leaderboard-preview/?dataset=windsorml),
-[DrivAerML](https://fluidsbench.org/leaderboard-preview/?dataset=drivaerml) or
-[DrivAerNet++](https://fluidsbench.org/leaderboard-preview/?dataset=drivaernetplusplus).
-The preview contains no submitted results.
+The [live leaderboard](https://fluidsbench.org/) shows the latest published results,
+metrics, methodology and CFD profiles. Explore the rankings for
+[AirfRANS](https://fluidsbench.org/?dataset=airfrans),
+[AhmedML](https://fluidsbench.org/?dataset=ahmedml),
+[WindsorML](https://fluidsbench.org/?dataset=windsorml),
+[DrivAerML](https://fluidsbench.org/?dataset=drivaerml) or
+[DrivAerNet++](https://fluidsbench.org/?dataset=drivaernetplusplus).
 
-CI validates your PR, maintainers review it, and approval is recorded separately.
-An approved result appears only when included in an official published release;
-merging the contributor PR alone does not add a row. The first-release cutoff
-and leaderboard reveal are **5 December 2026, 23:59:59 Anywhere on Earth
-(UTC−12)**. See the [website's release dates](https://fluidsbench.org/run/#first-release-dates).
-After publication, use the [public leaderboard](https://fluidsbench.org/) and
-the result's immutable release link to view its scores, profiles and claim record.
+CI validates your pull request. Maintainers review the submission and record
+approval separately. After approval, the result appears when maintainers include
+it in a published leaderboard release. Use the result's versioned link when
+citing its scores, profiles or claim record. The
+[first release](https://fluidsbench.org/releases/fluidsbench-dec2026-v1/) remains
+available at its own URL.
