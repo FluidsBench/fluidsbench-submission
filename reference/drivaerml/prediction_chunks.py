@@ -56,6 +56,7 @@ import numpy as np
 CANDIDATE_FORMAT = "drivaerml-native-prediction-chunks-candidate"
 AHMEDML_CANDIDATE_FORMAT = "ahmedml-native-prediction-chunks-candidate"
 WINDSORML_CANDIDATE_FORMAT = "windsorml-native-prediction-chunks-candidate"
+GROUND_WING_FORMAT = "ground-wing-native-prediction-chunks-v1"
 CANDIDATE_FORMAT_VERSION = 1
 CANDIDATE_ARTIFACT_ROLE = (
     "local_evaluator_input_not_official_submission_artifact"
@@ -82,6 +83,12 @@ _SHA256_RE = re.compile(r"[0-9a-f]{64}\Z")
 # run_1 and are held to their own contiguous ranges by their source identities,
 # so widening the shared pattern here cannot loosen either of those.
 _CASE_ID_RE = re.compile(r"run_(0|[1-9][0-9]*)\Z")
+# Ground-Wing case IDs are the published run folders, run_<geometry>_<FFRR>.
+# The pattern applies to the Ground-Wing format only, so the other formats
+# keep their own pattern unchanged.
+_FORMAT_CASE_ID_RE: Mapping[str, re.Pattern[str]] = MappingProxyType(
+    {GROUND_WING_FORMAT: re.compile(r"run_[0-9]{4}_[0-9]{4}\Z")}
+)
 
 _SUPPORT_FIELD_COMPONENTS: Mapping[str, Mapping[str, int]] = MappingProxyType(
     {
@@ -128,6 +135,21 @@ _SUPPORT_FIELD_COMPONENTS: Mapping[str, Mapping[str, int]] = MappingProxyType(
                 "pressureavg": 1,
             }
         ),
+        # Ground-Wing: surface CellData in raw VTP cell order; volume PointData
+        # in training-box row order (the k-th row is the k-th raw point ID
+        # whose box-mask bit is set).
+        "ground_wing_surface_native_cells": MappingProxyType(
+            {
+                "MeanPressureCoefficient": 1,
+                "MeanWallShearStress": 3,
+            }
+        ),
+        "ground_wing_volume_native_points": MappingProxyType(
+            {
+                "MeanPressureCoefficient": 1,
+                "DimensionlessMeanVelocity": 3,
+            }
+        ),
     }
 )
 
@@ -142,6 +164,8 @@ _SUPPORT_ASSOCIATIONS: Mapping[str, str] = MappingProxyType(
         "ahmedml_volume_native_cells": "CellData",
         "windsorml_surface_native_points": "PointData",
         "windsorml_volume_native_cells": "CellData",
+        "ground_wing_surface_native_cells": "CellData",
+        "ground_wing_volume_native_points": "PointData",
     }
 )
 
@@ -160,6 +184,12 @@ _FORMAT_SUPPORT_IDS: Mapping[str, frozenset[str]] = MappingProxyType(
             {
                 "windsorml_surface_native_points",
                 "windsorml_volume_native_cells",
+            }
+        ),
+        GROUND_WING_FORMAT: frozenset(
+            {
+                "ground_wing_surface_native_cells",
+                "ground_wing_volume_native_points",
             }
         ),
     }
@@ -517,7 +547,11 @@ def load_prediction_chunk_manifest(
             f"artifact_role must be {CANDIDATE_ARTIFACT_ROLE!r}"
         )
     case_id = _string(manifest["case_id"], "case_id")
-    if _CASE_ID_RE.fullmatch(case_id) is None:
+    case_pattern = _FORMAT_CASE_ID_RE.get(str(candidate_format))
+    if case_pattern is not None:
+        if case_pattern.fullmatch(case_id) is None:
+            raise PredictionChunkError("case_id must have the form run_<NNNN>_<NNNN>")
+    elif _CASE_ID_RE.fullmatch(case_id) is None:
         raise PredictionChunkError("case_id must have the form run_<positive integer>")
     support_id = _string(manifest["support_id"], "support_id")
     if support_id not in _FORMAT_SUPPORT_IDS[str(candidate_format)]:

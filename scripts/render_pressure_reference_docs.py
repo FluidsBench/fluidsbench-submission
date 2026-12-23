@@ -11,13 +11,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs/pressure-references.json"
 OUTPUT = ROOT / "docs/PRESSURE_REFERENCES.md"
-DATASETS = {"ahmedml", "airfrans", "drivaerml", "drivaernetplusplus", "hiliftaeroml", "windsorml", "rotor37", "vki-ls59"}
+DATASETS = {"ahmedml", "airfrans", "drivaerml", "drivaernetplusplus", "hiliftaeroml", "windsorml", "rotor37", "vki-ls59", "ground-wing"}
 
 
 def load_audit() -> dict:
     audit = json.loads(SOURCE.read_text())
     if audit.get("schema_version") != 1 or set(audit["datasets"]) != DATASETS:
-        raise ValueError("pressure audit must cover exactly the eight visible datasets")
+        raise ValueError(f"pressure audit must cover exactly the visible datasets: {sorted(DATASETS)}")
     for slug, entry in audit["datasets"].items():
         if entry["status"] not in {"confirmed", "partial", "inferred", "not_applicable"}:
             raise ValueError(f"{slug}: invalid evidence status")
@@ -95,7 +95,7 @@ def main() -> None:
                 raise SystemExit(f"stale pressure documentation: {path}")
         else:
             path.write_bytes(expected)
-    print(f"Pressure audit: 8 datasets; audited inputs match; {'checked' if args.check else 'rendered'} {len(outputs)} outputs.")
+    print(f"Pressure audit: {len(DATASETS)} datasets; audited inputs match; {'checked' if args.check else 'rendered'} {len(outputs)} outputs.")
 
 
 if __name__ == "__main__":

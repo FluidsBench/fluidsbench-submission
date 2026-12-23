@@ -320,7 +320,7 @@
       "code_evidence": [
         {
           "path": "benchmark-specs/hiliftaeroml/submission-spec.json",
-          "sha256": "98a27f0bb7d543bb29685077978b18d4ceb053465812f917cdff3d81bef4b397",
+          "sha256": "3888688f801c8b30bcc388d84f739aa5be6a2287b8e5a365aa892f3f51e61736",
           "finding": "Keeps Cp for relative pressure errors and now states the explicit native-to-SI dimensional export factors."
         },
         {
@@ -355,7 +355,7 @@
         },
         {
           "path": "scripts/validate_submission.py",
-          "sha256": "bf1c0b0bc038cd320b65c5a205f6d83f853e76ec5815661430792cf9fdb9c9dd",
+          "sha256": "d5a098b444a12af1ff50fd74ad792cc4ee170c0a4ed4d3cc3f83397bed57fc5d",
           "finding": "Validates the dataset-specific pressure, SI export, submitted evidence bindings and eligibility requirements."
         }
       ]
@@ -552,6 +552,62 @@
           "path": "reference/evaluate_predictions.py",
           "sha256": "90f9061dbfd02e59ab7c5bcd0d57af650eb54ecec8c08dabe507e0154db25df8",
           "finding": "No pressure reconstruction or pressure-gauge fitting is performed."
+        }
+      ]
+    },
+    "ground-wing": {
+      "name": "Ground-Wing",
+      "status": "confirmed",
+      "status_label": "Confirmed by recorded dataset-owner statement",
+      "summary": "The native surface and volume files contain MeanPressureCoefficient. It is the static gauge pressure divided by q∞, with the freestream static pressure at 0 Pa gauge. The evaluator scores it directly.",
+      "fields": [
+        {
+          "domain": "Surface",
+          "raw_field": "MeanPressureCoefficient",
+          "association": "CellData",
+          "units": "Dimensionless",
+          "reference": "Freestream static pressure, p∞ = 0 Pa gauge. The dataset card gives ρ = 1.18858 kg/m³ and U∞ = 50 m/s.",
+          "evaluation": "Score the released MeanPressureCoefficient directly. Do not subtract a reference pressure.",
+          "conversion": "p_gauge = Cp × q∞, with q∞ = 0.5 × 1.18858 × 50² Pa = 1485.725 Pa. The evaluator integrates the forces with this q∞ and A_ref = 1 m²."
+        },
+        {
+          "domain": "Volume",
+          "raw_field": "MeanPressureCoefficient",
+          "association": "PointData",
+          "units": "Dimensionless",
+          "reference": "The same gauge as the surface field: p∞ = 0 Pa gauge.",
+          "evaluation": "Score the released MeanPressureCoefficient directly on the native points inside the training box.",
+          "conversion": "p_gauge = Cp × q∞."
+        }
+      ],
+      "notes": [
+        "The simulations use STAR-CCM+ with an incompressible RANS approach. The time-averaged field forces agree with the run_db.csv columns SCxav and SCzav to within 5e-4."
+      ],
+      "follow_up": [],
+      "sources": [
+        {
+          "label": "Pinned Ground-Wing dataset card",
+          "url": "https://huggingface.co/datasets/andreacenzato/Ground-Wing/blob/d638fc510531cc1ae56c9adb99788b2dbbdbae01/README.md",
+          "locator": "Simulation setup and field table",
+          "finding": "Gives ρ = 1.18858 kg/m³ and U∞ = 50 m/s. Lists MeanPressureCoefficient as a dimensionless field.",
+          "sha256": "3bb6b23bec9ba1e5c154c7137cbce052f2f4675a6ad22f9f142212446a9f11db"
+        }
+      ],
+      "code_evidence": [
+        {
+          "path": "benchmark-specs/ground-wing/OWNER_PRESSURE_REFERENCE.md",
+          "sha256": "5de44efdf7e1dc3cf1f5abe36504b6de9d8927acd0e68a643cccd9529d11a29a",
+          "finding": "Records the dataset-owner statement: Cp = p_gauge / q∞, with the freestream static pressure at 0 Pa gauge, in the surface and volume fields."
+        },
+        {
+          "path": "benchmark-specs/ground-wing/methodology-contract.json",
+          "sha256": "c11eb77f6bd00450d5c1056714bd6666f6a06c09211a16060b20e6cec05ed480",
+          "finding": "Maps MeanPressureCoefficient to the surface and volume pressure metrics."
+        },
+        {
+          "path": "reference/ground_wing/metrics.py",
+          "sha256": "01a17dbc3484864ca353eafd1fc9909c49a6ea887bc0233fe4ff119d817711bf",
+          "finding": "Integrates the forces from the predicted Cp and wall shear stress with q∞ = 0.5 ρ U∞²."
         }
       ]
     }
