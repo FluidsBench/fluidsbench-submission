@@ -87,9 +87,6 @@ def _inputs(root: Path, profiles) -> tuple[str, dict, list[dict], list[dict]]:
     ):
         raise ValueError("pilot profile support manifest differs")
 
-    submission = entry.get("submission_id")
-    if not isinstance(submission, str) or not evaluator._SAFE_SUBMISSION_ID.fullmatch(submission):
-        raise ValueError("pilot submission_id is not a FluidsBench submission_id")
     split = _official_split(entry)
     ids = split["case_ids"]
     declared = result.get("split")
@@ -109,6 +106,14 @@ def _inputs(root: Path, profiles) -> tuple[str, dict, list[dict], list[dict]]:
             row.get("case_id") if isinstance(row, dict) else None for row in rows
         ] != ids:
             raise ValueError("pilot cases must cover the exact ordered split")
+    return scope, _native_identity(entry, split), index["cases"], metrics["cases"]
+
+
+def _native_identity(entry: dict, split: dict) -> dict:
+    submission = entry.get("submission_id")
+    if not isinstance(submission, str) or not evaluator._SAFE_SUBMISSION_ID.fullmatch(submission):
+        raise ValueError("pilot submission_id is not a FluidsBench submission_id")
+    scope = entry["prediction_scope"]
     if scope == _SURFACE:
         # This draft has no compact-v2 contract or release binding.
         header = {
@@ -126,53 +131,41 @@ def _inputs(root: Path, profiles) -> tuple[str, dict, list[dict], list[dict]]:
             "contract_id": evaluator.COMPACT_PROFILE_CONTRACT_ID,
             "contract_sha256": evaluator.COMPACT_PROFILE_CONTRACT_SHA256,
         }
-    identity = {
+    return {
         **header,
         "submission_id": submission,
         "dataset_id": split["dataset_id"],
         "split_id": split["split_id"],
         "case_set_id": split["case_set_id"],
     }
-    return scope, identity, index["cases"], metrics["cases"]
 
 
-def _stage_case(
-    root: Path, profiles, out: Path, row: dict, case: dict, scope: str
-) -> tuple[dict, dict]:
-    cid = case["case_id"]
-    source = f"profiles/cases/{cid}.npz"
-    support, digest = profiles.case(cid)
+def _read_support(reader, cid: str):
+    support, digest = reader.case(cid)
     if digest != compact.support_sha256(support):
         raise ValueError(f"{cid}: compact support digest differs")
-    if scope == _SURFACE and "native_volume_sidecars" in case:
-        raise ValueError(f"{cid}: surface_only cannot include volume sidecars")
-    for domain in scope_domains(scope):
-        sidecars = case.get(f"native_{domain}_sidecars")
-        if not isinstance(sidecars, dict) or sidecars.get("compact_support_sha256") != digest:
-            raise ValueError(f"{cid}: native {domain} support binding differs")
+    return support, digest
+
+
+def _artifact_file(cid: str, scope: str) -> str:
+    name = "surface-cp-predictions.npz" if scope == _SURFACE else "compact-profile-predictions.npz"
+    return f"artifacts/{cid}/{name}"
+
+
+def _prediction(
+    path: Path, cid: str, scope: str, support: dict, expected_sha: str
+) -> tuple[bytes, dict, dict]:
+    """Derive the complete chunk case and scores from support and prediction bytes only."""
     metadata = compact.compact_case_metadata(support)
     expected_arrays = {
         "cp_q_delta": (np.dtype(np.int16), (metadata["surface_cp"]["retained_point_count"],)),
     }
     if scope == _SURFACE:
         metadata["volume_velocity"] = {"submitted": False}
-        filename = "surface-cp-predictions.npz"
     else:
         expected_arrays["velocity_speed_over_u_inf"] = (
             np.dtype(np.uint8), (metadata["volume_velocity"]["stored_byte_count"],)
         )
-        filename = "compact-profile-predictions.npz"
-    if case.get("profile_metadata") != metadata or row != {
-        "case_id": cid, "path": source, "sha256": case.get("profile_sha256"), **metadata
-    }:
-        raise ValueError(f"{cid}: profile index, scored case or support metadata differs")
-    if scope == _SURFACE and any(
-        item["volume_velocity"]["submitted"] is not False
-        for item in (row, case["profile_metadata"])
-    ):
-        raise ValueError(f"{cid}: surface_only requires a false velocity submission marker")
-
-    path = evaluator._safe_child(root, source, "pilot prediction")
     order = tuple(expected_arrays)
     evaluator._preflight_npz(
         path,
@@ -185,7 +178,7 @@ def _stage_case(
     )
     payload = path.read_bytes()
     sha = hashlib.sha256(payload).hexdigest()
-    if sha != row["sha256"]:
+    if sha != expected_sha:
         raise ValueError(f"{cid}: prediction SHA-256 differs")
     arrays = pilot_profiles.validate_profile_payload(payload, metadata, scope)
     # Reject hidden ZIP content; stage only the exact bytes checked and scored.
@@ -193,43 +186,75 @@ def _stage_case(
         raise ValueError(f"{cid}: prediction bytes are not canonical")
     # Full-mode replay delegates to FluidsBench score_compact_profiles.
     replay = pilot_profiles.score_profile_payload(arrays, metadata, support, scope)
-    values = case.get("metric_values")
-    if not isinstance(values, dict):
-        raise ValueError(f"{cid}: missing scored case metrics")
     if scope == _SURFACE:
-        if (
-            replay["velocity_profile_r2"] is not None
-            or "velocity_profile_r2" not in values
-            or values["velocity_profile_r2"] is not None
-        ):
+        if replay["velocity_profile_r2"] is not None:
             raise ValueError(f"{cid}: expected a null pilot velocity score for surface_only")
         metadata = {"surface_cp": metadata["surface_cp"]}
         replay = {"cp_cut_r2": replay["cp_cut_r2"]}
     for key, score in replay.items():
-        reported = values.get(key)
-        if (
-            type(reported) not in (int, float)
-            or score is None
-            or not math.isfinite(score)
-            or reported != score
-        ):
-            raise ValueError(f"{cid}: recomputed {key} differs from scored case")
+        if score is None or not math.isfinite(score):
+            raise ValueError(f"{cid}: invalid recomputed {key}")
 
-    relative = f"artifacts/{cid}/{filename}"
-    target = out / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("xb") as handle:
-        handle.write(payload)
     descriptor = {
         "format": "numpy-npz-v1",
-        "file": relative,
+        "file": _artifact_file(cid, scope),
         "sha256": sha,
-        "byte_size": target.stat().st_size,
+        "byte_size": len(payload),
         "array_order": list(order),
         "ownership": "participant",
         "content": "predictions_only",
     }
-    return {"case_id": cid, "artifact": descriptor, **metadata}, replay
+    return payload, {"case_id": cid, "artifact": descriptor, **metadata}, replay
+
+
+def _stage_case(
+    root: Path, profiles, out: Path, row: dict, case: dict, scope: str, *, demo: bool
+) -> tuple[dict, dict]:
+    cid = case["case_id"]
+    source = f"profiles/cases/{cid}.npz"
+    support, digest = _read_support(profiles, cid)
+    domains = scope_domains(scope)
+    for domain in ("surface", "volume"):
+        key = f"native_{domain}_sidecars"
+        if demo or domain not in domains:
+            if key in case:
+                raise ValueError(f"{cid}: unexpected native {domain} sidecars")
+        else:
+            sidecars = case.get(key)
+            if not isinstance(sidecars, dict) or sidecars.get("compact_support_sha256") != digest:
+                raise ValueError(f"{cid}: native {domain} support binding differs")
+
+    path = evaluator._safe_child(root, source, "pilot prediction")
+    payload, entry, replay = _prediction(path, cid, scope, support, row.get("sha256"))
+    metadata = {
+        "surface_cp": entry["surface_cp"],
+        "volume_velocity": entry.get("volume_velocity", {"submitted": False}),
+    }
+    if case.get("profile_metadata") != metadata or row != {
+        "case_id": cid, "path": source, "sha256": case.get("profile_sha256"), **metadata
+    }:
+        raise ValueError(f"{cid}: profile index, scored case or support metadata differs")
+    if scope == _SURFACE and any(
+        item["volume_velocity"]["submitted"] is not False
+        for item in (row, case["profile_metadata"])
+    ):
+        raise ValueError(f"{cid}: surface_only requires a false velocity submission marker")
+    values = case.get("metric_values")
+    if not isinstance(values, dict):
+        raise ValueError(f"{cid}: missing scored case metrics")
+    if scope == _SURFACE and (
+        "velocity_profile_r2" not in values or values["velocity_profile_r2"] is not None
+    ):
+        raise ValueError(f"{cid}: expected a null pilot velocity score for surface_only")
+    for key, score in replay.items():
+        reported = values.get(key)
+        if type(reported) not in (int, float) or reported != score:
+            raise ValueError(f"{cid}: recomputed {key} differs from scored case")
+    target = out / entry["artifact"]["file"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as handle:
+        handle.write(payload)
+    return entry, replay
 
 
 def stage_profiles(
@@ -243,12 +268,16 @@ def stage_profiles(
     the compact-v2 format and both profile scores.
     Neither upstream verification nor FluidsBench release selection happens here.
     """
+    return _stage(scored, profiles, destination, _inputs, demo=False)
+
+
+def _stage(scored: Path, profiles, destination: Path, read_inputs, *, demo: bool):
     root = evaluator._root_directory(scored, "pilot scored directory")
     if destination.exists() or destination.is_symlink():
         raise FileExistsError("profile destination already exists")
     if destination.resolve().is_relative_to(root):
         raise ValueError("profile destination must be outside the scored directory")
-    scope, identity, rows, cases = _inputs(root, profiles)
+    scope, identity, rows, cases = read_inputs(root, profiles)
     chunks = []
     scores = {}
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -257,7 +286,9 @@ def stage_profiles(
         for start in range(0, len(rows), _CASES_PER_CHUNK):
             entries = []
             for i in range(start, min(start + _CASES_PER_CHUNK, len(rows))):
-                entry, metrics = _stage_case(root, profiles, out, rows[i], cases[i], scope)
+                entry, metrics = _stage_case(
+                    root, profiles, out, rows[i], cases[i], scope, demo=demo
+                )
                 entries.append(entry)
                 scores[entry["case_id"]] = metrics
             name = f"chunk-{len(chunks):03d}.json"

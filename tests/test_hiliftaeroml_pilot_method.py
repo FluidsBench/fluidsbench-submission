@@ -7,6 +7,7 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
+from reference.hiliftaeroml.pilot.stage import method_form
 from reference.hiliftaeroml.pilot_method import check_method, scope_form
 
 
@@ -70,6 +71,46 @@ class PilotMethodTests(unittest.TestCase):
         del self.inference["volume_input"]
         self.inference["direct_outputs"].pop()
         self.inference["mappings"].pop(1)
+
+    def test_filled_init_method_passes_in_both_scopes_without_private_contact(self) -> None:
+        # Fill the actual CLI form from the existing structural fixtures. Preserve
+        # the generated identity, revision, field descriptors and default flags.
+        for scope in ("surface_and_volume", "surface_only"):
+            with self.subTest(scope=scope):
+                if scope == "surface_only":
+                    self.use_surface_fixture()
+                form = method_form(self.entry)
+                self.assertEqual(
+                    set(form), {"schema", "split_id", "participant", "spatial_discretization"}
+                )
+                self.assertTrue(check_method(form, self.entry))
+                participant = form["participant"]
+                for key in ("model_type", "model_types", "submitter_name", "institution",
+                            "submitted_at", "reproducibility"):
+                    participant[key] = deepcopy(self.participant[key])
+                method = participant["methodology"]
+                for key in ("record_note", "data_handling", "training", "checkpoints",
+                            "inference_compute"):
+                    method[key] = deepcopy(self.method[key])
+                arch = method["architecture"]
+                for key, value in self.method["architecture"].items():
+                    if key != "predicted_fields":
+                        arch[key] = deepcopy(value)
+                for field, fixture in zip(arch["predicted_fields"],
+                                          self.method["architecture"]["predicted_fields"],
+                                          strict=True):
+                    for key in ("component_ids", "production", "description"):
+                        field[key] = deepcopy(fixture[key])
+                form["spatial_discretization"] = deepcopy(self.spatial)
+                self.assertEqual(check_method(form, self.entry), [])
+                entry = self.entry.copy()
+                del entry["contact_email"]
+                self.assertEqual(check_method(form, entry), [])
+
+    def test_init_method_reports_entry_name_too_long_for_v3(self) -> None:
+        self.entry["method_name"] = "x" * 121
+        messages = check_method(method_form(self.entry), self.entry)
+        self.assertTrue(any("entry.method_name" in m and "120" in m for m in messages))
 
     def test_scope_form_is_a_copy_and_preserves_unresolved_evidence(self) -> None:
         template = load(EXAMPLES / "package-config.template.json")

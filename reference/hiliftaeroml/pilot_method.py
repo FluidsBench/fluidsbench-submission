@@ -94,6 +94,12 @@ def _schema_errors(
         # than dumping the entire participant record in the oneOf diagnostic.
         issue = best_match([error])
         message = issue.message if not issue.context else "check the required fields and variant"
+        if name == "participant" and issue.json_path == "$.model" and issue.validator == "maxLength":
+            # The pilot entry accepts longer names than the v3 submission schema.
+            message = (
+                f"entry.method_name must be at most {issue.validator_value} characters for v3; "
+                "use a matching entry and regenerate the form, do not truncate model alone"
+            )
         errors.append(f"config.{name}{issue.json_path[1:]}: {message}")
     return sorted(errors)
 

@@ -79,6 +79,17 @@ def parser():
     review.add_argument("--profiles", type=Path, required=True)
     review.add_argument("--config", type=Path)
     review.add_argument("--output", type=Path, required=True)
+    package = commands.add_parser("package-closed", help="Build a private one-result test tree")
+    package.add_argument("source", type=Path, help="Scored directory or current native pilot ZIP")
+    package.add_argument("--checksum", type=Path, help="Required for ZIP input")
+    package.add_argument("--config", type=Path, help="Completed init-method form (native runs)")
+    package.add_argument("--output", type=Path, required=True, help="New private root outside this checkout")
+    verify = commands.add_parser("validate-closed", help="Verify a stand-alone private result directory")
+    verify.add_argument("result", type=Path)
+    for command in (package, verify):
+        mode = command.add_mutually_exclusive_group(required=True)
+        mode.add_argument("--profiles", type=Path, help="Installed compact-v3 profiles directory")
+        mode.add_argument("--demonstration", action="store_true", help="Synthetic two-case test only")
     control = commands.add_parser("audit", help="Exercise compact profile controls without native files")
     control.add_argument("--split", required=True, choices=[*sorted(official_splits()), "all"])
     control.add_argument("--profiles", type=Path, required=True)
@@ -87,6 +98,13 @@ def parser():
 
 def run(args):
     cmd = args.command
+    if cmd in ("package-closed", "validate-closed"):
+        from .closed import package_closed, validate_closed
+
+        if cmd == "validate-closed":
+            return validate_closed(args.result, profiles=args.profiles, demo=args.demonstration)
+        return package_closed(args.source, args.output, profiles=args.profiles, config=args.config,
+                              checksum=args.checksum, demo=args.demonstration)
     if cmd == "audit":
         return audit(args.profiles, args.split)
     if cmd == "stage-review":
@@ -158,7 +176,7 @@ def main() -> int:
         result = run(args)
         print(json.dumps(result, indent=2, allow_nan=False))
         return 2 if isinstance(result, dict) and result.get("participant_blockers") else 0
-    except (ValueError, KeyError, TypeError, OSError, RuntimeError) as error:
+    except (ValueError, KeyError, TypeError, OSError, RuntimeError, AttributeError, ArithmeticError, IndexError) as error:
         print(f"HiLiftAeroML closed pilot: {error}", file=sys.stderr)
         return 2
 

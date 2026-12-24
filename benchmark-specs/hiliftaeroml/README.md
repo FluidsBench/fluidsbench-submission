@@ -3,6 +3,7 @@
 # HiLiftAeroML: prepare a candidate result
 
 **Public submissions are closed.** The [local scoring pilot](LOCAL_PILOT.md) accepts `surface_only` (maximum **60/100**) or `surface_and_volume` (maximum **100/100**) for all 14 splits. Both use the same weights. Missing volume fields and velocity profiles earn zero points; remaining weights do not increase.
+Start with the [private result rehearsal](../../CLOSED_TEST.md) to test the one-directory workflow. This does not open public intake.
 
 The [participant guide](PARTICIPANT_GUIDE.md) and [compact-v2 packaging example](../../examples/hiliftaeroml-v3-candidate/README.md) document the earlier, full-scope-only assembler. Its native receipts and profile bindings remain required for historical replay. Do not use that assembler to label a surface-only draft as a full result. See the [activation checklist](CANDIDATE_ACTIVATION_CHECKLIST.md).
 

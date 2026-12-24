@@ -2,6 +2,8 @@
 
 **Closed rehearsal only. Do not open a result PR.** This workflow checks real predictions against native CFD and prepares private review files. It does not certify the candidate evaluator, approve a release or upload anything. It requires only this FluidsBench checkout, not another workshop repository or a dashboard.
 
+For a full private submission test, see [CLOSED_TEST.md](../../CLOSED_TEST.md) and the [method form guide](CLOSED_METHOD.md). `package-closed` and `validate-closed` use a separate private format. `stage-review` remains a draft-only inspection tool.
+
 Choose [one of 14 official labels](README.md#official-evaluation-labels-and-case-sets) matching training. Cover every test case in one declared scope.
 
 | Scope | Required predictions | Maximum overall score |

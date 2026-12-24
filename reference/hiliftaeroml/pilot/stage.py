@@ -42,8 +42,8 @@ def method_form(entry: dict) -> dict:
     return {k: config[k] for k in ("schema", "split_id", "participant", "spatial_discretization")}
 
 
-def replay_metrics(rows: list[dict], pilot: dict, spec: dict, scope: str) -> dict:
-    """Reconstruct the available metrics from mapped cases; SI only at export."""
+def reduce_si(rows: list[dict], reported: dict, spec: dict, scope: str) -> dict:
+    """Reduce already-converted case rows without applying another unit conversion."""
     series = []
     for row in rows:
         values = dict(row["nonspatial_metric_values"])
@@ -56,7 +56,13 @@ def replay_metrics(rows: list[dict], pilot: dict, spec: dict, scope: str) -> dic
             [r["force_coefficients"]["truth_" + coefficient] for r in rows],
             [r["force_coefficients"]["predicted_" + coefficient] for r in rows],
         )
-    result.update(check_scores({**pilot, **result}, spec, scope))
+    result.update(check_scores({**reported, **result}, spec, scope))
+    return result
+
+
+def replay_metrics(rows: list[dict], pilot: dict, spec: dict, scope: str) -> dict:
+    """Reconstruct the available metrics from mapped cases; SI only at export."""
+    result = reduce_si(rows, pilot, spec, scope)
     unavailable = unavailable_metrics(spec, scope)
     required = {m["id"] for m in spec["metrics"]} - unavailable
     if set(result) != required or set(pilot) != required | unavailable:
@@ -68,7 +74,7 @@ def replay_metrics(rows: list[dict], pilot: dict, spec: dict, scope: str) -> dic
     return result
 
 
-def _snapshot(source: Path, work: Path, reader, checksum: Path | None) -> Path:
+def _snapshot(source: Path, work: Path, reader, checksum: Path | None, *, demo=False) -> Path:
     # Copy first, then verify and read exactly that private snapshot.
     package = work / "pilot.zip"
     if source.is_symlink():
@@ -76,7 +82,7 @@ def _snapshot(source: Path, work: Path, reader, checksum: Path | None) -> Path:
     if source.is_dir():
         if checksum is not None:
             raise ContractError("--checksum is for ZIP inputs only")
-        package_result(source, package, rebuilt=reader)
+        package_result(source, package, rebuilt=reader, allow_demonstration=demo)
     else:
         if not source.is_file() or checksum is None:
             raise ContractError("provide a scored directory or a pilot ZIP with --checksum")
