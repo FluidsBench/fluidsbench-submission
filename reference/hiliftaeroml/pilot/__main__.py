@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 from ..pilot_method import check_method
-from .audit import SCOPE, audit, check_contract, check_entry, check_id, check_scores
-from .contracts import ContractError, official_splits, require_native_release
+from .audit import FULL, audit, check_contract, check_entry, check_id, check_scores
+from .contracts import SCOPES, ContractError, official_splits, require_native_release
 from .demo import create_demo
 from .entry import init_entry, load_entry
 from .evaluation import _entry_inputs, evaluate_case, evaluate_entry
@@ -18,6 +18,7 @@ from .fetch import fetch_data
 from .jsonio import read_json, write_json
 from .participant_report import write_report
 from .preflight import check_support
+from .scope_validation import scope_summary
 from .stage import method_form, stage
 from .support_install import fetch_support
 from .support_pin import DEFAULT_SOURCE, open_profiles
@@ -29,11 +30,11 @@ def parser():
     commands.add_parser("list-splits")
     demo = commands.add_parser("demo", help="Create synthetic inputs only")
     demo.add_argument("root", type=Path)
-    demo.add_argument("--scope", choices=[SCOPE], default=SCOPE)
+    demo.add_argument("--scope", choices=SCOPES, default=FULL)
     init = commands.add_parser("init-entry")
     init.add_argument("entry", type=Path)
     init.add_argument("--split", required=True, choices=sorted(official_splits()))
-    init.add_argument("--scope", choices=[SCOPE], default=SCOPE)
+    init.add_argument("--scope", choices=SCOPES, default=FULL)
     init.add_argument("--submission-id", required=True)
     init.add_argument("--method-name", required=True)
     init.add_argument("--contact-email", required=True, help="Local only, not added to PR metadata")
@@ -93,15 +94,15 @@ def run(args):
     spec = check_contract()
     if cmd == "list-splits":
         return [{"split_id": key, "test": split["case_count"], "train": len(split["train_case_ids"]),
-                 "validation": len(split["validation_case_ids"]), "scope": SCOPE}
+                 "validation": len(split["validation_case_ids"]), "scopes": list(SCOPES)}
                 for key, split in official_splits().items()]
     if cmd == "init-entry":
         check_id(args.submission_id)
-        init_entry(args.entry, split_id=args.split, scope=SCOPE, submission_id=args.submission_id,
+        init_entry(args.entry, split_id=args.split, scope=args.scope, submission_id=args.submission_id,
                    method_name=args.method_name, contact_email=args.contact_email)
-        return {"entry": str(args.entry / "entry.json"), "split_id": args.split}
+        return {"entry": str(args.entry / "entry.json"), "split_id": args.split, **scope_summary(args.scope)}
     if cmd == "demo":
-        return create_demo(args.root, SCOPE)
+        return create_demo(args.root, args.scope)
     if cmd == "report":
         if read_json(args.scored / "result.json")["evaluation_kind"] == "demonstration":
             if args.support or args.case:
@@ -115,8 +116,7 @@ def run(args):
     demo = getattr(args, "demonstration", False)
     if not demo:
         check_entry(entry)
-    elif entry["prediction_scope"] != SCOPE:
-        raise ContractError("use the full-scope demonstration")
+    scope = entry["prediction_scope"]
     if cmd == "init-method":
         return write_json(args.config, method_form(entry), exclusive=True)
     if cmd == "check-method":
@@ -125,7 +125,7 @@ def run(args):
         cases = args.cases or entry["test_case_ids"]
         if len(cases) != len(set(cases)) or not set(cases) <= set(entry["test_case_ids"]):
             raise ContractError("select distinct cases from the entry's test split")
-        return fetch_data(cases, SCOPE, args.destination, dry_run=args.dry_run)
+        return fetch_data(cases, scope, args.destination, dry_run=args.dry_run)
     if cmd in ("fetch-support", "fetch-profiles"):
         return fetch_support(entry, args.destination, source=args.mirror or DEFAULT_SOURCE,
                              data=getattr(args, "data", None), cases=args.cases, dry_run=args.dry_run,
@@ -133,21 +133,22 @@ def run(args):
                              profiles_only=cmd == "fetch-profiles")
     if cmd == "check-support":
         return check_support(args.support, entry, args.case)
-    identity = None if demo else f"{entry['split_id']}--{SCOPE}"
+    identity = None if demo else f"{entry['split_id']}--{scope}"
     reader = None if demo else open_profiles(args.support / "profiles")
     if cmd == "evaluate-case":
         if args.case_id not in entry["test_case_ids"]:
             raise ContractError("case not in the entry's split")
         _, _, recipe, inputs = _entry_inputs(entry, args.support, require_native_release(), identity,
                                              None, only_case=args.case_id)
-        return evaluate_case(args.entry, args.support, args.case_id, SCOPE, args.output,
+        return evaluate_case(args.entry, args.support, args.case_id, scope, args.output,
                              scratch_root=args.scratch, rebuilt=reader, native_input=inputs[args.case_id],
                              explicit_recipe=recipe, support_identity=identity)
     result = evaluate_entry(args.entry, args.support, args.output, demonstration=demo,
                             scratch_root=args.scratch, resume=args.resume, rebuilt=reader,
                             support_identity=identity)
     return {"evaluation_kind": result["evaluation_kind"], "ready_for_pr": False,
-            "metric_values": check_scores(result["metric_values"], spec)}
+            **scope_summary(scope),
+            "metric_values": check_scores(result["metric_values"], spec, scope)}
 
 
 def main() -> int:

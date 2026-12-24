@@ -2,18 +2,10 @@
 
 # HiLiftAeroML: prepare a candidate result
 
-**Public submissions are closed.** Follow the [participant guide](PARTICIPANT_GUIDE.md) and
-[compact-v2 packaging example](../../examples/hiliftaeroml-v3-candidate/README.md) for a local, owner-coordinated dry run.
-You need complete native surface and volume predictions, evaluator aggregates and case receipts, actual methodology/spatial
-records, and authorized compact-v2 scoring support. Public plot truth alone is insufficient.
+**Public submissions are closed.** The [local scoring pilot](LOCAL_PILOT.md) accepts `surface_only` (maximum **60/100**) or `surface_and_volume` (maximum **100/100**) for all 14 splits. Both use the same weights. Missing volume fields and velocity profiles earn zero points; remaining weights do not increase.
 
-Every case requires four fields: surface pressure and wall shear, volume pressure and velocity. There is no surface-only option.
-Use the evaluator's loads and compact-v2 profiles; regional reports are optional and have zero score weight.
-Check the [activation checklist](CANDIDATE_ACTIVATION_CHECKLIST.md) before treating any candidate as ready for intake.
+The [participant guide](PARTICIPANT_GUIDE.md) and [compact-v2 packaging example](../../examples/hiliftaeroml-v3-candidate/README.md) document the earlier, full-scope-only assembler. Its native receipts and profile bindings remain required for historical replay. Do not use that assembler to label a surface-only draft as a full result. See the [activation checklist](CANDIDATE_ACTIVATION_CHECKLIST.md).
 
-
-
-For a private checkpoint rehearsal, see the [local scoring pilot](LOCAL_PILOT.md). Its output is not a result PR or an approved candidate package.
 
 ## Official evaluation labels and case sets
 
@@ -50,7 +42,7 @@ checkpoint selection, or manual model selection.
 <details>
 <summary>Read native fields and reductions requirements</summary>
 
-The closed candidate requires all four logical predictions for every case in
+The full scope requires all four predictions below. Surface-only requires just the first two. Cover every case in
 the selected evaluation set:
 
 | Support                                   | Required prediction        | Primary spatial weight           |

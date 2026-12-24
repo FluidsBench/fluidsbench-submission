@@ -94,6 +94,18 @@ def _pilot_case():
     }
 
 
+def _surface_case():
+    case = _pilot_case()
+    del case["coverage"]["volume"]
+    for section in ("field_statistics", "metric_values"):
+        case[section] = {
+            key: value for key, value in case[section].items() if not key.startswith("volume_")
+        }
+    case["metric_values"]["velocity_profile_r2"] = None
+    case["profile_metadata"] = {"volume_velocity": {"submitted": False}}
+    return case
+
+
 def _assembler_record(case, domain, support_id, bindings):
     # Independent native layout: weight_sum is over scalar components, unlike
     # pilot weight. Bind to the real candidate manifest and assembler reducer.
@@ -249,6 +261,48 @@ class PilotFieldsTests(unittest.TestCase):
         fields["surface_wall_shear"]["primary"]["weight"] = 12
         with self.assertRaisesRegex(ValueError, "dual-area"):
             map_fields([case])
+
+    def test_surface_only_matches_full_surface_forces_and_cp_exactly(self):
+        full = map_fields([_pilot_case()])
+        self.assertEqual(full, map_fields([_pilot_case()], scope="surface_and_volume"))
+        expected = full["test-b"]
+        del expected["supports"][1]
+        del expected["nonspatial_metric_values"]["velocity_profile_r2"]
+        case = _surface_case()
+        before = copy.deepcopy(case)
+        self.assertEqual(map_fields([case], scope="surface_only"), {"test-b": expected})
+        self.assertEqual(case, before)
+        del case["metric_values"]["velocity_profile_r2"]
+        del case["profile_metadata"]
+        self.assertEqual(map_fields([case], "surface_only"), {"test-b": expected})
+
+    def test_surface_only_rejects_each_kind_of_volume_evidence(self):
+        full = _pilot_case()
+        for section, extra in (
+            ("coverage", {"volume": full["coverage"]["volume"]}),
+            ("field_statistics", {"volume_velocity": full["field_statistics"]["volume_velocity"]}),
+            ("metric_values", {"volume_pressure_rmse": 0.0}),
+            ("metric_values", {"volume_velocity_rel_l2": 50.0}),
+            ("metric_values", {"velocity_profile_r2": 0.0}),
+            ("profile_metadata", {"volume_velocity": {"submitted": True}}),
+            ("regional_statistics", {"volume_pressure": []}),
+            ("native_volume_sidecars", {}),
+        ):
+            case = _surface_case()
+            case.setdefault(section, {}).update(extra)
+            with self.subTest(section=section, keys=list(extra)), self.assertRaises(ValueError):
+                map_fields([case], "surface_only")
+
+    def test_scope_is_explicit_and_surface_replay_is_still_required(self):
+        with self.assertRaisesRegex(ValueError, "surface and volume"):
+            map_fields([_surface_case()])
+        with self.assertRaisesRegex(ValueError, "scope"):
+            map_fields([_pilot_case()], "auto")
+        for key in ("cp_cut_r2", "surface_pressure_rel_l2", "c_pitch_mae"):
+            case = _surface_case()
+            del case["metric_values"][key]
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                map_fields([case], scope="surface_only")
 
     def test_no_partial_rows_or_imputation(self):
         case = _pilot_case()

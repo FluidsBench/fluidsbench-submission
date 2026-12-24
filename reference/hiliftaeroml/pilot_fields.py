@@ -24,7 +24,8 @@ PACKAGE_BLOCKERS = (
     "(including any pilot recipe or CSV overrides).",
     "Verify the exact surface-load result, basis, q_inf/q_ref, quadrature, coverage and "
     "load/metric area reconciliation; the coefficient pairs alone do not certify these.",
-    "Replay both profile scores against the bound compact predictions and support.",
+    "Replay the submitted profile scores against the bound compact predictions and support.",
+    "Surface-only rows do not satisfy the existing full-domain package requirements.",
 )
 
 _FIELDS = {
@@ -167,46 +168,73 @@ def _force_values(forces: dict, metrics: dict) -> tuple[dict, dict]:
     return coefficients, errors
 
 
-def _case_record(case_id: str, case: dict) -> dict:
+def _reject_volume_evidence(case: dict, metrics: dict) -> None:
+    # Pilot null scores and the explicit not-submitted marker are not predictions.
+    for key, value in metrics.items():
+        if key.startswith(("volume_", "velocity_")) and value is not None:
+            raise ValueError("surface_only case contains a volume or velocity metric")
+    regional = _object(case.get("regional_statistics", {}), "regional_statistics")
+    if "native_volume_sidecars" in case or any(key.startswith("volume_") for key in regional):
+        raise ValueError("surface_only case contains volume sidecars or regional statistics")
+    metadata = _object(case.get("profile_metadata", {}), "profile_metadata")
+    if "volume_velocity" in metadata:
+        marker = _object(metadata["volume_velocity"], "profile_metadata.volume_velocity")
+        if set(marker) != {"submitted"} or marker["submitted"] is not False:
+            raise ValueError("surface_only case contains velocity profile evidence")
+
+
+def _case_record(case_id: str, case: dict, scope: str) -> dict:
+    full = scope == "surface_and_volume"
+    domains = ("surface", "volume") if full else ("surface",)
     coverage = _object(case.get("coverage"), "coverage")
-    if set(coverage) != set(_FIELDS):
-        raise ValueError("closed HiLift cases require both surface and volume coverage")
+    if set(coverage) != set(domains):
+        if full:
+            raise ValueError("closed HiLift cases require both surface and volume coverage")
+        raise ValueError("surface_only requires surface coverage without volume coverage")
     fields = _object(case.get("field_statistics"), "field_statistics")
-    expected = set(_FIELDS["surface"] + _FIELDS["volume"])
+    expected = {key for domain in domains for key in _FIELDS[domain]}
     if set(fields) != expected:
-        raise ValueError(f"field_statistics inventory differs; missing={sorted(expected - fields.keys())}")
+        if not full and any(key in fields for key in _FIELDS["volume"]):
+            raise ValueError("surface_only case contains volume field_statistics")
+        missing = sorted(expected - fields.keys())
+        raise ValueError(f"field_statistics inventory differs; missing={missing}")
     metrics = _object(case.get("metric_values"), "metric_values")
-    surface = _field_support("surface", coverage, fields, metrics)
-    volume = _field_support("volume", coverage, fields, metrics)
+    if not full:
+        _reject_volume_evidence(case, metrics)
+    supports = [_field_support(domain, coverage, fields, metrics) for domain in domains]
     q_inf = fields["surface_pressure"]["dimensional_scale"]
     if any(
-        fields[key]["dimensional_scale"] != q_inf
-        for key in ("surface_wall_shear", "volume_pressure")
+        field["dimensional_scale"] != q_inf
+        for key, field in fields.items() if key != "volume_velocity"
     ):
         raise ValueError("inconsistent q_inf dimensional_scale across pressure and shear")
-    surface_stats = surface["metric_sufficient_statistics"]
+    surface_stats = supports[0]["metric_sufficient_statistics"]
     if (
         surface_stats["surface_pressure_rel_l2"]["total_weight"]
         != surface_stats["surface_wall_shear_rel_l2"]["total_weight"]
     ):
         raise ValueError("inconsistent surface dual-area weights")
     coefficients, errors = _force_values(_object(case.get("forces"), "forces"), metrics)
-    profiles = {key: _number(metrics.get(key), key) for key in ("cp_cut_r2", "velocity_profile_r2")}
+    profile_keys = ("cp_cut_r2", "velocity_profile_r2") if full else ("cp_cut_r2",)
+    profiles = {key: _number(metrics.get(key), key) for key in profile_keys}
     return {
         "case_id": case_id,
-        "supports": [surface, volume, _support("scalar", 1, errors, {})],
+        "supports": [*supports, _support("scalar", 1, errors, {})],
         "nonspatial_metric_values": {**errors, **profiles},
         "force_coefficients": coefficients,
     }
 
 
-def map_fields(cases: list[dict]) -> dict:
+def map_fields(cases: list[dict], scope: str = "surface_and_volume") -> dict:
     """Map scored ``cases`` to schema-v3 case rows keyed in input order.
 
-    Raise ValueError on incomplete or inconsistent evidence, including surface-only
-    input. Profile R² values are copied, not independently verified. Cd/Cl R² are
-    split metrics, never case values. See PACKAGE_BLOCKERS before using any row.
+    Explicit ``surface_only`` retains surface, forces and Cp only. Never infer scope
+    from missing data. Incomplete or conflicting evidence raises ValueError.
+    Profile R² values are copied, not independently verified. Cd/Cl R² are split
+    metrics, never case values. See PACKAGE_BLOCKERS before using any row.
     """
+    if scope not in ("surface_and_volume", "surface_only"):
+        raise ValueError("scope must be surface_and_volume or surface_only")
     if not isinstance(cases, list) or not cases:
         raise ValueError("expected a non-empty list of scored pilot cases")
     result = {}
@@ -219,7 +247,7 @@ def map_fields(cases: list[dict]) -> dict:
         if case_id in result:
             raise ValueError(f"duplicate case_id: {case_id}")
         try:
-            result[case_id] = _case_record(case_id, case)
+            result[case_id] = _case_record(case_id, case, scope)
         except ValueError as exc:
             raise ValueError(f"{case_id}: {exc}") from exc
     return result

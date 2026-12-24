@@ -11,12 +11,13 @@ from pathlib import Path
 from ...metrics import r2_score
 from ..dimensional_units import METRIC_FACTORS, export_binding, native_error_to_si
 from ..pilot_fields import map_fields
-from ..pilot_method import check_method
+from ..pilot_method import check_method, scope_form
 from ..pilot_profiles import stage_profiles
-from .audit import check_contract, check_entry, check_scores, check_support_counts
+from .audit import check_contract, check_entry, check_scores, check_support_counts, unavailable_metrics
 from .contracts import ContractError, dataset_root
 from .jsonio import read_json, sha256_file, write_json
 from .packaging import package_result, verify_package
+from .scope_validation import scope_summary, validate_review_metrics
 from .support_pin import open_profiles
 from .training import TRAINING_DECLARATION_KEYS
 
@@ -25,7 +26,7 @@ def method_form(entry: dict) -> dict:
     """Do not infer GPU hours, checkpoint identity, consent, or public contact."""
     check_entry(entry)
     template = dataset_root().parents[1] / "examples/hiliftaeroml-v3-candidate/package-config.template.json"
-    config = read_json(template)
+    config = scope_form(read_json(template), entry["prediction_scope"])
     config["split_id"] = entry["split_id"]
     participant = config["participant"]
     participant.update({k: entry[k] for k in TRAINING_DECLARATION_KEYS})
@@ -41,8 +42,8 @@ def method_form(entry: dict) -> dict:
     return {k: config[k] for k in ("schema", "split_id", "participant", "spatial_discretization")}
 
 
-def replay_metrics(rows: list[dict], pilot: dict, spec: dict) -> dict:
-    """Reconstruct all 29 published metrics from mapped cases; SI only at export."""
+def replay_metrics(rows: list[dict], pilot: dict, spec: dict, scope: str) -> dict:
+    """Reconstruct the available metrics from mapped cases; SI only at export."""
     series = []
     for row in rows:
         values = dict(row["nonspatial_metric_values"])
@@ -55,8 +56,10 @@ def replay_metrics(rows: list[dict], pilot: dict, spec: dict) -> dict:
             [r["force_coefficients"]["truth_" + coefficient] for r in rows],
             [r["force_coefficients"]["predicted_" + coefficient] for r in rows],
         )
-    result.update(check_scores({**pilot, **result}, spec))
-    if set(result) != {m["id"] for m in spec["metrics"]} or result.keys() != pilot.keys():
+    result.update(check_scores({**pilot, **result}, spec, scope))
+    unavailable = unavailable_metrics(spec, scope)
+    required = {m["id"] for m in spec["metrics"]} - unavailable
+    if set(result) != required or set(pilot) != required | unavailable:
         raise ContractError("crosswalk metric inventory differs")
     for key, value in result.items():
         expected = native_error_to_si(key, pilot[key]) if key in METRIC_FACTORS else pilot[key]
@@ -109,20 +112,27 @@ def stage(source: Path, profiles: Path, destination: Path, *, checksum=None, con
         entry = read_json(scored / "entry.json")
         check_entry(entry)
         coverage = check_support_counts()
-        rows = list(map_fields(read_json(scored / "metrics/cases.json")["cases"]).values())
+        scope = entry["prediction_scope"]
+        cases = read_json(scored / "metrics/cases.json")["cases"]
+        rows = list(map_fields(cases, scope=scope).values())
         result = read_json(scored / "result.json")
-        values = replay_metrics(rows, result["metric_values"], spec)
+        values = replay_metrics(rows, result["metric_values"], spec, scope)
         out = work / "review"
         out.mkdir(mode=0o700)
         chunks, _ = stage_profiles(scored, reader, out / "profiles")
-        write_json(out / "case-metrics.draft.json", {
-            "cases": rows, "metric_values": values, "dimensional_export": export_binding(),
-        })
+        document = {
+            "prediction_scope": scope, "cases": rows, "metric_values": values,
+            "dimensional_export": export_binding(),
+        }
+        validate_review_metrics(document, spec, scope)
+        write_json(out / "case-metrics.draft.json", document)
         method = method_form(entry) if config is None else read_json(config)
         if config is None:
             write_json(out / "method.draft.json", method)
         review = {
             "status": "private_review_only", "ready_for_pr": False,
+            **scope_summary(scope),
+            "omitted_metrics": sorted(unavailable_metrics(spec, scope)),
             "submission_id": entry["submission_id"], "split_id": entry["split_id"],
             "cases": len(rows), "support_coverage": coverage, "profile_chunks": chunks,
             "profile_manifest_sha256": reader.manifest_sha256,
@@ -139,6 +149,7 @@ def stage(source: Path, profiles: Path, destination: Path, *, checksum=None, con
             raise FileExistsError("review destination appeared during staging")
         out.rename(destination)
     return {"status": review["status"], "ready_for_pr": False, "cases": len(rows),
+            **scope_summary(scope),
             "split_id": entry["split_id"], "review": str(destination / "review.json"),
             "participant_blocker_count": len(review["participant_blockers"]),
             "release_blocker_count": len(review["release_blockers"])}

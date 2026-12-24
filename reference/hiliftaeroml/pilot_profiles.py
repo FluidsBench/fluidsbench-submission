@@ -1,4 +1,4 @@
-"""Stage compact-v2 chunks from an already verified HLPW6 native evaluation.
+"""Stage compact-v2 or draft surface-only Cp chunks from a verified native evaluation.
 
 The pilot's support manifest identifies the input, not a FluidsBench release.
 An index would assert an evaluator release binding, so deliberately omit it.
@@ -6,6 +6,7 @@ An index would assert an evaluator release binding, so deliberately omit it.
 
 from __future__ import annotations
 
+import hashlib
 import math
 import tempfile
 from pathlib import Path
@@ -16,15 +17,13 @@ import numpy as np
 from . import compact_profile_evaluator as evaluator
 from . import compact_profiles as compact
 from .native_profiles import load_json
+from .pilot import profiles as pilot_profiles
+from .pilot.contracts import SCOPES, dataset_identity, scope_domains
 
-_SCOPE = "surface_and_volume"
+_SURFACE = "surface_only"
 _CASES_PER_CHUNK = 10
 _SPEC = evaluator.COMPACT_PROFILE_CONTRACT_PATH.parent / "submission-spec.json"
-_DATASET = {
-    "id": "hiliftaeroml",
-    "repository": "nvidia/HiLiftAeroML",
-    "revision": "bbec30bcfc6103309c1375c5228b3ad0a586bfaf",
-}
+_DATASET = dataset_identity()
 
 
 def _official_split(entry: dict) -> dict:
@@ -46,7 +45,7 @@ def _official_split(entry: dict) -> dict:
     return split
 
 
-def _inputs(root: Path, profiles) -> tuple[dict, list[dict], list[dict]]:
+def _inputs(root: Path, profiles) -> tuple[str, dict, list[dict], list[dict]]:
     def read(name: str) -> tuple[dict, str]:
         return load_json(evaluator._safe_child(root, name, name), label=name)
 
@@ -74,10 +73,11 @@ def _inputs(root: Path, profiles) -> tuple[dict, list[dict], list[dict]]:
         or metrics.get("schema") != "hlpw6-aiml-case-metrics-v1"
     ):
         raise ValueError("expected a complete, matching native pilot evaluation")
-    if evaluation.get("declared_scope") != _SCOPE or any(
-        doc.get("prediction_scope") != _SCOPE for doc in (entry, result, index)
+    scope = evaluation.get("declared_scope")
+    if scope not in SCOPES or any(
+        doc.get("prediction_scope") != scope for doc in (entry, result, index)
     ):
-        raise ValueError("compact-v2 chunks require surface_and_volume predictions")
+        raise ValueError("unsupported or inconsistent pilot prediction scope")
     manifest = evaluator._require_sha(
         result.get("profile_support_manifest_sha256"), "pilot support"
     )
@@ -100,7 +100,7 @@ def _inputs(root: Path, profiles) -> tuple[dict, list[dict], list[dict]]:
         or declared.get("test_case_ids") != ids
         or declared.get("test_case_count") != len(ids)
         or declared.get("case_set_sha256") != split["case_set_sha256"]
-        or evaluation.get("support_identity") != f"{split['split_id']}--{_SCOPE}"
+        or evaluation.get("support_identity") != f"{split['split_id']}--{scope}"
     ):
         raise ValueError("pilot result or evaluation split identity differs")
     for doc in (index, metrics):
@@ -109,80 +109,127 @@ def _inputs(root: Path, profiles) -> tuple[dict, list[dict], list[dict]]:
             row.get("case_id") if isinstance(row, dict) else None for row in rows
         ] != ids:
             raise ValueError("pilot cases must cover the exact ordered split")
+    if scope == _SURFACE:
+        # This draft has no compact-v2 contract or release binding.
+        header = {
+            "schema": "hiliftaeroml-surface-cp-profile-chunk-v1-draft",
+            "schema_version": "1.0",
+            "format": "fluidsbench-hiliftaeroml-surface-cp-profile-chunks-v1-draft",
+            "prediction_scope": scope,
+        }
+    else:
+        evaluator._require_contract()
+        header = {
+            "schema": evaluator.COMPACT_PROFILE_CHUNK_SCHEMA,
+            "schema_version": evaluator.COMPACT_PROFILE_SCHEMA_VERSION,
+            "format": compact.COMPACT_PROFILE_FORMAT,
+            "contract_id": evaluator.COMPACT_PROFILE_CONTRACT_ID,
+            "contract_sha256": evaluator.COMPACT_PROFILE_CONTRACT_SHA256,
+        }
     identity = {
-        "schema": evaluator.COMPACT_PROFILE_CHUNK_SCHEMA,
-        "schema_version": evaluator.COMPACT_PROFILE_SCHEMA_VERSION,
-        "format": compact.COMPACT_PROFILE_FORMAT,
-        "contract_id": evaluator.COMPACT_PROFILE_CONTRACT_ID,
-        "contract_sha256": evaluator.COMPACT_PROFILE_CONTRACT_SHA256,
+        **header,
         "submission_id": submission,
         "dataset_id": split["dataset_id"],
         "split_id": split["split_id"],
         "case_set_id": split["case_set_id"],
     }
-    return identity, index["cases"], metrics["cases"]
+    return scope, identity, index["cases"], metrics["cases"]
 
 
-def _stage_case(root: Path, profiles, out: Path, row: dict, case: dict) -> tuple[dict, dict]:
+def _stage_case(
+    root: Path, profiles, out: Path, row: dict, case: dict, scope: str
+) -> tuple[dict, dict]:
     cid = case["case_id"]
     source = f"profiles/cases/{cid}.npz"
     support, digest = profiles.case(cid)
     if digest != compact.support_sha256(support):
         raise ValueError(f"{cid}: compact support digest differs")
-    for domain in ("surface", "volume"):
+    if scope == _SURFACE and "native_volume_sidecars" in case:
+        raise ValueError(f"{cid}: surface_only cannot include volume sidecars")
+    for domain in scope_domains(scope):
         sidecars = case.get(f"native_{domain}_sidecars")
         if not isinstance(sidecars, dict) or sidecars.get("compact_support_sha256") != digest:
             raise ValueError(f"{cid}: native {domain} support binding differs")
     metadata = compact.compact_case_metadata(support)
+    expected_arrays = {
+        "cp_q_delta": (np.dtype(np.int16), (metadata["surface_cp"]["retained_point_count"],)),
+    }
+    if scope == _SURFACE:
+        metadata["volume_velocity"] = {"submitted": False}
+        filename = "surface-cp-predictions.npz"
+    else:
+        expected_arrays["velocity_speed_over_u_inf"] = (
+            np.dtype(np.uint8), (metadata["volume_velocity"]["stored_byte_count"],)
+        )
+        filename = "compact-profile-predictions.npz"
     if case.get("profile_metadata") != metadata or row != {
         "case_id": cid, "path": source, "sha256": case.get("profile_sha256"), **metadata
     }:
         raise ValueError(f"{cid}: profile index, scored case or support metadata differs")
+    if scope == _SURFACE and any(
+        item["volume_velocity"]["submitted"] is not False
+        for item in (row, case["profile_metadata"])
+    ):
+        raise ValueError(f"{cid}: surface_only requires a false velocity submission marker")
 
     path = evaluator._safe_child(root, source, "pilot prediction")
+    order = tuple(expected_arrays)
     evaluator._preflight_npz(
         path,
-        order=compact.PREDICTION_ARRAYS,
+        order=order,
         label=f"{cid} pilot prediction",
         maximum_archive_bytes=evaluator._MAX_COMPACT_PREDICTION_NPZ_BYTES,
         maximum_uncompressed_bytes=evaluator._MAX_COMPACT_PREDICTION_NPZ_BYTES,
-        expected_arrays={
-            "cp_q_delta": (np.dtype(np.int16), (metadata["surface_cp"]["retained_point_count"],)),
-            "velocity_speed_over_u_inf": (
-                np.dtype(np.uint8), (metadata["volume_velocity"]["stored_byte_count"],)
-            ),
-        },
+        expected_arrays=expected_arrays,
         require_deflate=True,
     )
-    # The pilot already uses v2 delta Cp and shuffled velocity bytes. Load the
-    # logical arrays without interpolating, resampling or quantizing again.
-    artifact, sha = compact.load_compact_prediction_npz(path, support=support, metadata=metadata)
+    payload = path.read_bytes()
+    sha = hashlib.sha256(payload).hexdigest()
     if sha != row["sha256"]:
         raise ValueError(f"{cid}: prediction SHA-256 differs")
-    scores = compact.score_compact_profiles(artifact, support=support, metadata=metadata)
+    arrays = pilot_profiles.validate_profile_payload(payload, metadata, scope)
+    # Reject hidden ZIP content; stage only the exact bytes checked and scored.
+    if compact.deterministic_npz_bytes(arrays, order=order) != payload:
+        raise ValueError(f"{cid}: prediction bytes are not canonical")
+    # Full-mode replay delegates to FluidsBench score_compact_profiles.
+    replay = pilot_profiles.score_profile_payload(arrays, metadata, support, scope)
     values = case.get("metric_values")
-    for key, score in scores.items():
-        reported = values.get(key) if isinstance(values, dict) else None
-        if type(reported) not in (int, float) or not math.isfinite(score) or reported != score:
+    if not isinstance(values, dict):
+        raise ValueError(f"{cid}: missing scored case metrics")
+    if scope == _SURFACE:
+        if (
+            replay["velocity_profile_r2"] is not None
+            or "velocity_profile_r2" not in values
+            or values["velocity_profile_r2"] is not None
+        ):
+            raise ValueError(f"{cid}: expected a null pilot velocity score for surface_only")
+        metadata = {"surface_cp": metadata["surface_cp"]}
+        replay = {"cp_cut_r2": replay["cp_cut_r2"]}
+    for key, score in replay.items():
+        reported = values.get(key)
+        if (
+            type(reported) not in (int, float)
+            or score is None
+            or not math.isfinite(score)
+            or reported != score
+        ):
             raise ValueError(f"{cid}: recomputed {key} differs from scored case")
 
-    relative = f"artifacts/{cid}/compact-profile-predictions.npz"
+    relative = f"artifacts/{cid}/{filename}"
     target = out / relative
-    written = compact.write_compact_prediction_npz(
-        target, artifact, support=support, metadata=metadata
-    )
-    if written != sha:
-        raise ValueError(f"{cid}: compact prediction bytes changed")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as handle:
+        handle.write(payload)
     descriptor = {
         "format": "numpy-npz-v1",
         "file": relative,
         "sha256": sha,
         "byte_size": target.stat().st_size,
-        "array_order": list(compact.PREDICTION_ARRAYS),
+        "array_order": list(order),
         "ownership": "participant",
         "content": "predictions_only",
     }
-    return {"case_id": cid, "artifact": descriptor, **metadata}, scores
+    return {"case_id": cid, "artifact": descriptor, **metadata}, replay
 
 
 def stage_profiles(
@@ -192,6 +239,8 @@ def stage_profiles(
 
     ``scored`` is the verified native evaluate-entry directory, not a package.
     ``profiles.case(cid)`` supplies (support arrays, canonical support SHA-256).
+    Surface-only drafts contain and return Cp only. Full submissions keep
+    the compact-v2 format and both profile scores.
     Neither upstream verification nor FluidsBench release selection happens here.
     """
     root = evaluator._root_directory(scored, "pilot scored directory")
@@ -199,8 +248,7 @@ def stage_profiles(
         raise FileExistsError("profile destination already exists")
     if destination.resolve().is_relative_to(root):
         raise ValueError("profile destination must be outside the scored directory")
-    evaluator._require_contract()
-    identity, rows, cases = _inputs(root, profiles)
+    scope, identity, rows, cases = _inputs(root, profiles)
     chunks = []
     scores = {}
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -209,7 +257,7 @@ def stage_profiles(
         for start in range(0, len(rows), _CASES_PER_CHUNK):
             entries = []
             for i in range(start, min(start + _CASES_PER_CHUNK, len(rows))):
-                entry, metrics = _stage_case(root, profiles, out, rows[i], cases[i])
+                entry, metrics = _stage_case(root, profiles, out, rows[i], cases[i], scope)
                 entries.append(entry)
                 scores[entry["case_id"]] = metrics
             name = f"chunk-{len(chunks):03d}.json"

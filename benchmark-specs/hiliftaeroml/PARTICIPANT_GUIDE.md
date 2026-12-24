@@ -1,5 +1,7 @@
 # HiLiftAeroML closed-candidate participant guide
 
+**For new runs, use the [local scoring pilot](LOCAL_PILOT.md).** It supports surface-only (60/100 maximum) and combined (100/100 maximum) predictions without changing the weights. The instructions below describe the older, full-scope-only candidate replay, not the new pilot or a live intake route.
+
 This guide describes how to prepare and locally validate a HiLiftAeroML
 FluidsBench schema-v3 candidate. It is intentionally not an invitation to
 submit a result. The checked-in specification has `submissions_open: false`,
@@ -83,7 +85,7 @@ to replace one.
 
 ## 3. Predict all four native fields
 
-The current HiLiftAeroML candidate has one required scope: complete surface and
+The historical assembler has one required scope: complete surface and
 volume prediction. It does not define the DrivAerML `surface_only` zero-score
 fallback. Every selected case must supply:
 

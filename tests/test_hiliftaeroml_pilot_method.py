@@ -7,7 +7,7 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
-from reference.hiliftaeroml.pilot_method import check_method
+from reference.hiliftaeroml.pilot_method import check_method, scope_form
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,6 +51,101 @@ class PilotMethodTests(unittest.TestCase):
         for field in fields:
             self.assertTrue(any(field in message for message in blockers), (field, blockers))
 
+    def use_surface_fixture(self) -> None:
+        # Independent structural fixture: retain one model and its provenance.
+        # Do not use scope_form to sanitize a submitted config during validation.
+        self.entry["prediction_scope"] = "surface_only"
+        arch = self.method["architecture"]
+        arch["components"] = arch["components"][:1]
+        count = arch["components"][0]["parameter_count"]
+        arch["total_parameter_count"] = count
+        arch["submitter_trainable_parameter_count"] = count
+        arch["key_hyperparameters"] = arch["key_hyperparameters"][:1]
+        arch["input_features"] = arch["input_features"][:2]
+        arch["predicted_fields"] = arch["predicted_fields"][:2]
+        self.method["training"]["stages"].pop()
+        self.method["checkpoints"].pop()
+        del self.spatial["training"]["volume_input"]
+        del self.spatial["training"]["volume_supervision"]
+        del self.inference["volume_input"]
+        self.inference["direct_outputs"].pop()
+        self.inference["mappings"].pop(1)
+
+    def test_scope_form_is_a_copy_and_preserves_unresolved_evidence(self) -> None:
+        template = load(EXAMPLES / "package-config.template.json")
+        before = deepcopy(template)
+        full = scope_form(template, "surface_and_volume")
+        self.assertEqual(full, before)
+        self.assertIsNot(full["participant"], template["participant"])
+        surface = scope_form(template, "surface_only")
+        self.assertEqual(template, before)
+        method = surface["participant"]["methodology"]
+        self.assertEqual(
+            [field["field_id"] for field in method["architecture"]["predicted_fields"]],
+            ["surface-native.pressure", "surface-native.wall_shear_stress"],
+        )
+        self.assertNotIn("volume", json.dumps(method).lower())
+        self.assertEqual(surface["spatial_discretization"], before["spatial_discretization"])
+        self.assertEqual(method["checkpoints"], before["participant"]["methodology"]["checkpoints"])
+        self.assertEqual(scope_form(surface, "surface_only"), surface)
+        with self.assertRaisesRegex(ValueError, "prediction_scope"):
+            scope_form(template, "volume_only")
+
+    def test_scope_form_prunes_expanded_discretization_only_on_copy(self) -> None:
+        spatial = scope_form(self.config, "surface_only")["spatial_discretization"]
+        self.assertNotIn("volume_input", spatial["training"])
+        self.assertNotIn("volume_supervision", spatial["training"])
+        inference = spatial["inference"]
+        self.assertNotIn("volume_input", inference)
+        self.assertEqual(inference["direct_outputs"], self.inference["direct_outputs"][:1])
+        self.assertEqual(inference["mappings"], self.inference["mappings"][::2])
+        self.assertEqual(len(self.inference["mappings"]), 3)
+
+    def test_surface_only_needs_no_volume_evidence_and_cannot_weaken_full(self) -> None:
+        self.use_surface_fixture()
+        before = deepcopy(self.config)
+        self.assertEqual(check_method(self.config, self.entry), [])
+        self.assertEqual(self.config, before)
+        self.entry["prediction_scope"] = "surface_and_volume"
+        self.assertBlocked("flow-domain-native.velocity", "flow-domain-native.pressure",
+                           "volume_input", "volume_supervision")
+        self.spatial["training"]["volume_input"] = {"used": False}
+        self.spatial["training"]["volume_supervision"] = {"used": False}
+        self.inference["volume_input"] = {"used": False}
+        self.assertBlocked("volume-native-valid-points-v1")
+        self.entry["prediction_scope"] = "surface_only"
+        self.assertEqual(check_method(self.config, self.entry), [])
+
+    def test_surface_only_rejects_volume_claims_instead_of_silently_pruning(self) -> None:
+        self.entry["prediction_scope"] = "surface_only"
+        self.assertBlocked(
+            "predicted_fields", "training.volume_supervision", "inference.volume_input"
+        )
+        del self.spatial["training"]["volume_input"]
+        del self.spatial["training"]["volume_supervision"]
+        del self.inference["volume_input"]
+        self.assertBlocked("direct_outputs[1].domain", "mappings[1].support_id")
+
+    def test_surface_contract_and_compute_evidence_still_apply(self) -> None:
+        self.use_surface_fixture()
+        fields = self.method["architecture"]["predicted_fields"]
+        fields.pop()
+        fields[0]["component_count"] = 3
+        self.method["checkpoints"] = []
+        self.method["inference_compute"]["case_count"] -= 1
+        self.assertBlocked("surface-native.pressure", "surface-native.wall_shear_stress",
+                           "checkpoints", "inference_compute.case_count")
+
+    def test_surface_requires_both_mappings_and_valid_surface_source(self) -> None:
+        self.use_surface_fixture()
+        mappings = self.inference["mappings"]
+        scalar = mappings.pop()
+        self.assertBlocked("aerodynamic-case-coefficients-v1")
+        mappings[:] = [scalar]
+        scalar["source_output_id"] = "missing"
+        scalar["unmapped_fraction"] = 0.5
+        self.assertBlocked("surface-native-points-v1", "source_output_id", "unmapped_fraction")
+
     def test_subset_and_full_template_envelope_do_not_require_release_evidence(self) -> None:
         envelope = load(EXAMPLES / "package-config.template.json")
         envelope.update(self.config)
@@ -81,7 +176,7 @@ class PilotMethodTests(unittest.TestCase):
     def test_match_entry_identity_including_label_and_training(self) -> None:
         for field, value in (
             ("submission_id", "different-v1"), ("method_name", "different"),
-            ("split_id", "medium"), ("prediction_scope", "surface_only"),
+            ("split_id", "medium"), ("prediction_scope", "volume_only"),
             ("test_case_ids", self.entry["test_case_ids"][::-1]),
             ("training_regime", "pretrained_zero_shot"), ("target_data_used", "none"),
             ("external_pretraining", 0), ("pretraining_data", ["unreported"]),

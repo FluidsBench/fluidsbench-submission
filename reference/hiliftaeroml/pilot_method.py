@@ -8,6 +8,7 @@ just to make a complete submission pass a schema check.
 from __future__ import annotations
 
 import math
+from copy import deepcopy
 
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import best_match
@@ -20,13 +21,65 @@ _TEMPLATE = (
     candidate.ROOT / "examples/hiliftaeroml-v3-candidate/package-config.template.json"
 )
 _SPEC = candidate.DEFAULT_SPECIFICATION
-_SCOPE = "surface_and_volume"
+_SURFACE = "surface_only"
+_SCOPES = ("surface_and_volume", _SURFACE)
+_VOLUME_REPS = {"training": ("volume_input", "volume_supervision"), "inference": ("volume_input",)}
 _TRAINING = ("training_regime", "target_data_used", "external_pretraining", "pretraining_data")
 
 
-def _schema_errors(name: str, value: object, document: str, keys: set[str]) -> list[str]:
+def scope_form(config: dict, scope: str) -> dict:
+    """Copy a candidate *template* for the pilot scope, never convert a measured run.
+
+    Keep the placeholders for participant evidence. Do not call this on the
+    submitted record before validation: unexpected outputs must be reported.
+    """
+    if scope not in _SCOPES:
+        raise ValueError("prediction_scope must be surface_and_volume or surface_only")
+    form = deepcopy(config)
+    if scope != _SURFACE:
+        return form
+
+    architecture = form["participant"]["methodology"]["architecture"]
+    architecture["predicted_fields"] = [
+        field for field in architecture["predicted_fields"] if field["domain"] == "surface"
+    ]
+    for feature in architecture["input_features"]:
+        if feature["domain"] == "__REPLACE_WITH_CASE_SURFACE_VOLUME_OR_GLOBAL__":
+            feature["domain"] = "__REPLACE_WITH_CASE_SURFACE_OR_GLOBAL__"
+    # The stock template uses whole-object placeholders. Also support expanded
+    # representation forms without inventing counts or declaring unused inputs.
+    spatial = form["spatial_discretization"]
+    for phase, names in _VOLUME_REPS.items():
+        if isinstance(spatial[phase], dict):
+            for name in names:
+                spatial[phase].pop(name, None)
+    inference = spatial["inference"]
+    if isinstance(inference, dict):
+        if isinstance(inference.get("direct_outputs"), list):
+            inference["direct_outputs"] = [
+                row for row in inference["direct_outputs"] if row["domain"] != "volume"
+            ]
+        if isinstance(inference.get("mappings"), list):
+            inference["mappings"] = [
+                row for row in inference["mappings"]
+                if row["support_id"] != candidate.VOLUME_SUPPORT_ID
+            ]
+    return form
+
+
+def _schema_errors(
+    name: str, value: object, document: str, keys: set[str], *, surface_only: bool = False
+) -> list[str]:
     """Project the closed v3 schema onto the fields supplied before assembly."""
     schema = candidate.load_json(candidate.SCHEMA_ROOT / "v3" / f"{document}.schema.json")
+    if surface_only and document == "discretization":
+        # Local projection only. Accept omitted slots or the v3 unused form;
+        # never insert dummy representations to satisfy the package schema.
+        for phase, names in _VOLUME_REPS.items():
+            section = schema["properties"][phase]
+            for key in names:
+                section["required"].remove(key)
+                section["properties"][key]["properties"] = {"used": {"const": False}}
     fragment = {
         "$defs": schema["$defs"],
         "type": "object",
@@ -75,8 +128,8 @@ def _identity_errors(config: dict, participant: dict, entry: dict) -> list[str]:
     version = entry.get("schema_version")
     if entry.get("schema") != "hlpw6-aiml-entry-v1" or type(version) is not int or version != 1:
         errors.append("entry.schema and entry.schema_version must identify an HLPW6 v1 entry")
-    if entry.get("prediction_scope") != _SCOPE:
-        errors.append(f"entry.prediction_scope must be {_SCOPE} for the HiLiftAeroML candidate")
+    if entry.get("prediction_scope") not in _SCOPES:
+        errors.append("entry.prediction_scope must be surface_and_volume or surface_only")
     if config.get("split_id") != entry.get("split_id"):
         errors.append("config.split_id must match entry.split_id, even for shared case sets")
     try:
@@ -108,7 +161,7 @@ def _identity_errors(config: dict, participant: dict, entry: dict) -> list[str]:
     return errors
 
 
-def _participant_errors(participant: dict, case_count: int | None) -> list[str]:
+def _participant_errors(participant: dict, case_count: int | None, scope: str) -> list[str]:
     errors = []
     if participant["model_type"] not in participant["model_types"]:
         errors.append("participant.model_type must also appear in participant.model_types")
@@ -142,10 +195,24 @@ def _participant_errors(participant: dict, case_count: int | None) -> list[str]:
     submission = {
         **participant,
         "dataset_id": "hiliftaeroml",
-        "prediction_scope": _SCOPE,
+        "prediction_scope": scope,
         "parameter_count_millions": derived_parameter_count_millions(method),
     }
     contract = candidate.load_json(_SPEC.parent / "methodology-contract.json")
+    if scope == _SURFACE:
+        # Use the shared validator's scoped contract hook. The checked-in
+        # four-field contract and full-scope additional-field policy stay intact.
+        required = contract["required_predicted_fields"]
+        contract["required_predicted_fields_by_prediction_scope"] = {
+            scope: [field for field in required if field["domain"] == "surface"]
+        }
+        volume_ids = {field["field_id"] for field in required if field["domain"] == "volume"}
+        for index, field in enumerate(method["architecture"]["predicted_fields"]):
+            if field["domain"] != "surface" or field["field_id"] in volume_ids:
+                errors.append(
+                    f"participant.methodology.architecture.predicted_fields[{index}]: "
+                    "entry.prediction_scope surface_only permits only surface outputs"
+                )
     errors.extend(
         f"participant.{error}" for error in methodology_errors(
             submission, expected_case_count=case_count, contract=contract
@@ -197,28 +264,36 @@ def _representation_errors(path: str, rep: dict, *, inference: bool) -> list[str
     return errors
 
 
-def _discretization_errors(spatial: dict) -> list[str]:
+def _discretization_errors(spatial: dict, *, surface_only: bool) -> list[str]:
     errors = []
     for name, rep in spatial["training"].items():
         errors.extend(_representation_errors(f"training.{name}", rep, inference=False))
-    # The assembler assigns input IDs on a copy. They are not measurements.
-    inference = candidate._prepare_inference_discretization(spatial["inference"])
+    # The full assembler requires both input slots. In the surface pilot there
+    # is just one possible used input, so no ID collision or default to resolve.
+    inference = spatial["inference"]
+    if not surface_only:
+        inference = candidate._prepare_inference_discretization(inference)
     inputs = set()
     for name in candidate.INFERENCE_INPUT_CASE_RECORD_IDS:
+        if surface_only and name == "volume_input":
+            continue
         rep = inference[name]
         errors.extend(_representation_errors(f"inference.{name}", rep, inference=True))
-        if rep["used"]:
+        if rep["used"] and "case_record_id" in rep:
             if rep["case_record_id"] in inputs:
                 errors.append(f"inference.{name}.case_record_id must be unique among inputs")
             inputs.add(rep["case_record_id"])
 
+    supports = candidate.INFERENCE_OUTPUT_SUPPORT_IDS
+    if surface_only:
+        supports = {"surface": supports["surface"]}
     outputs = {}
     for index, output in enumerate(inference["direct_outputs"]):
         path = f"inference.direct_outputs[{index}]"
         if output["id"] in outputs:
             errors.append(f"{path}.id must be unique")
-        if output["domain"] not in candidate.INFERENCE_OUTPUT_SUPPORT_IDS:
-            errors.append(f"{path}.domain must be surface or volume for native case records")
+        if output["domain"] not in supports:
+            errors.append(f"{path}.domain must be {' or '.join(supports)} for native case records")
         outputs[output["id"]] = output["domain"]
         errors.extend(_representation_errors(
             f"{path}.representation", output["representation"], inference=True
@@ -228,15 +303,15 @@ def _discretization_errors(spatial: dict) -> list[str]:
         ))
 
     # Aerodynamic coefficients are integrated from the predicted surface fields.
-    domains = {
-        support: domain for domain, support in candidate.INFERENCE_OUTPUT_SUPPORT_IDS.items()
-    }
+    domains = {support: domain for domain, support in supports.items()}
     domains[candidate.SCALAR_SUPPORT_ID] = "surface"
     seen = set()
     for index, mapping in enumerate(inference["mappings"]):
         path = f"inference.mappings[{index}]"
         support = mapping["support_id"]
-        if support in seen or support not in domains:
+        if support not in domains:
+            errors.append(f"{path}.support_id must be one of {', '.join(domains)}")
+        elif support in seen:
             errors.append(f"{path}.support_id must identify a unique native support")
         seen.add(support)
         if mapping["source_output_id"] not in outputs:
@@ -256,14 +331,18 @@ def check_method(config: dict, entry: dict) -> list[str]:
 
     Pass the candidate config (schema, split_id, participant and
     spatial_discretization) and the pilot entry.json as decoded JSON objects.
-    Neither is modified. Evaluation, release bindings, native receipts and
-    per-case evidence are outside this metadata-only check.
+    entry.prediction_scope selects surface_and_volume or surface_only. In the
+    latter, omit volume representations or explicitly mark them unused.
+    Neither input is modified. Evaluation, release bindings, native receipts
+    and per-case evidence are outside this metadata-only check.
     """
     if not isinstance(config, dict) or not isinstance(entry, dict):
         return ["Provide config and entry.json as JSON objects"]
     errors = []
     if config.get("schema") != candidate.CONFIG_SCHEMA:
         errors.append(f"config.schema must be {candidate.CONFIG_SCHEMA}")
+    scope = entry.get("prediction_scope")
+    surface_only = scope == _SURFACE
     participant = config.get("participant")
     spatial = config.get("spatial_discretization")
     for name in ("split_id", "participant", "spatial_discretization"):
@@ -280,16 +359,16 @@ def check_method(config: dict, entry: dict) -> list[str]:
         )
         spatial_errors = _schema_errors(
             "spatial_discretization", spatial, "discretization",
-            set(template["spatial_discretization"]),
+            set(template["spatial_discretization"]), surface_only=surface_only,
         )
         errors.extend(participant_errors)
         errors.extend(spatial_errors)
         if not spatial_errors:
-            errors.extend(_discretization_errors(spatial))
-        if not participant_errors:
+            errors.extend(_discretization_errors(spatial, surface_only=surface_only))
+        if not participant_errors and scope in _SCOPES:
             cases = entry.get("test_case_ids")
             case_count = len(cases) if isinstance(cases, list) else None
-            errors.extend(_participant_errors(participant, case_count))
+            errors.extend(_participant_errors(participant, case_count, scope))
     except (OSError, ValueError, OverflowError) as error:
         errors.append(f"Cannot validate participant metadata: {error}")
     return errors

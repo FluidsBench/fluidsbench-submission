@@ -11,7 +11,9 @@ import numpy as np
 from ...scores import composite_component_group_scores, composite_overall_score
 from .. import compact_profiles, dimensional_units
 from .contracts import (
-    ARCHIVE_REVISION, DATASET_REVISION, case_identities, ContractError, contract_identity, dataset_root, official_splits, require_native_release, scoring,
+    ARCHIVE_REVISION, DATASET_REVISION, SCOPES, SURFACE_ONLY_UNAVAILABLE, ContractError,
+    case_identities, contract_identity, dataset_root, official_splits, require_native_release,
+    scope_domains, scoring,
 )
 from .jsonio import read_json, sha256_file
 from .packaging import verified_entry_support
@@ -20,7 +22,7 @@ from .regional_report import DEFINITION_ID, definition_digest
 from .support_pin import DEFAULT_SOURCE, open_profiles
 
 CONTRACT = "087ca50bd2393f1573ceed64a5e7bb42d6b1a32fc527d014cc118115cc5d460a"
-SCOPE = "surface_and_volume"
+FULL = "surface_and_volume"
 
 
 def check_contract() -> dict:
@@ -58,11 +60,26 @@ def check_contract() -> dict:
                 or any(item[k] != binding[k] for k in ("case_set_id", "case_count"))
                 or any(item.get(k) != v for k, v in read_json(path).items())):
             raise ContractError(f"{key}: split identity or case order differs")
-        pins = verified_entry_support(release, {
-            "split_id": key, "prediction_scope": SCOPE, "test_case_ids": item["case_ids"],
-        }, f"{key}--{SCOPE}")
-        if pins["provider"] != "direct_vtu":
-            raise ContractError("native VTU support is required")
+        for scope in SCOPES:
+            pins = verified_entry_support(release, {
+                "split_id": key, "prediction_scope": scope, "test_case_ids": item["case_ids"],
+            }, f"{key}--{scope}")
+            if pins["provider"] != "direct_vtu":
+                raise ContractError("native VTU support is required")
+    policy = read_json(root / "pilot-scopes-v1.json")
+    surface = policy["surface_only_policy"]
+    if (policy["schema"] != "fluidsbench-hiliftaeroml-pilot-scopes-v1"
+            or policy["dataset_id"] != spec["dataset_id"] or policy["submissions_open"] is not False
+            or policy["prediction_scopes"] != list(SCOPES) or policy["default_scope"] != FULL
+            or surface["component_weight_renormalization"] is not False
+            or surface["maximum_overall_score"] != scoring()["surface_only_maximum_score"]
+            or surface["unavailable_component_score"] != 0
+            or set(surface["unavailable_component_metric_ids"]) != SURFACE_ONLY_UNAVAILABLE
+            or policy["missing_raw_metrics"] != "omit"
+            or policy["ranking"] != "shared_within_split_and_release"):
+        raise ContractError("surface-only scoring policy differs from the pilot contract")
+    # Local view only. The older frozen assembler remains a distinct release.
+    spec["overall_score_composite"]["surface_only_policy"] = surface
     return spec
 
 
@@ -73,21 +90,37 @@ def check_id(value: str) -> None:
 
 def check_entry(entry: dict) -> None:
     check_id(entry["submission_id"])
-    if entry["prediction_scope"] != SCOPE:
-        raise ContractError("FluidsBench requires both surface and volume predictions")
+    scope_domains(entry["prediction_scope"])
     split = official_splits().get(entry["split_id"])
     if split is None or split["case_ids"] != entry["test_case_ids"]:
         raise ContractError("expected a complete, ordered official split")
 
 
-def check_scores(values: dict, spec: dict) -> dict:
-    """Use FluidsBench's independent reducer, not the pilot's reported scores."""
+def unavailable_metrics(spec: dict, scope: str) -> set[str]:
+    scope_domains(scope)
+    if scope == FULL:
+        return set()
+    return {m["id"] for m in spec["metrics"]
+            if m["id"].startswith("volume_") or m["id"] == "velocity_profile_r2"}
+
+
+def check_scores(values: dict, spec: dict, scope: str) -> dict:
+    """Cross-check the four scores independently with the FluidsBench reducer."""
     declaration = spec["overall_score_composite"]
-    scores = composite_component_group_scores(values, declaration, spec["component_score_groups"])
-    scores["overall_score"] = composite_overall_score(values, declaration)
+    if any(values.get(k) is not None for k in unavailable_metrics(spec, scope)):
+        raise ContractError("surface_only must not claim volume or velocity metrics")
+    fixed = () if scope == FULL else tuple(declaration["surface_only_policy"]["unavailable_component_metric_ids"])
+    scores = composite_component_group_scores(
+        values, declaration, spec["component_score_groups"], fixed_zero_component_ids=fixed
+    )
+    scores["overall_score"] = composite_overall_score(
+        values, declaration, fixed_zero_component_ids=fixed
+    )
     for key, value in scores.items():
         if not math.isclose(value, values[key], abs_tol=1e-10, rel_tol=1e-12):
             raise ContractError(f"FluidsBench recomputation differs: {key}")
+    if values["overall_score"] > scoring()[scope + "_maximum_score"]:
+        raise ContractError("overall score exceeds its prediction scope maximum")
     return scores
 
 
@@ -102,8 +135,8 @@ def audit(profiles: Path, split: str) -> dict:
         cp = support["cp_truth"] * 0.97
         speed = support["velocity_truth_speed_over_uinf"].astype(np.float64) * 1.02
         speed[~support["velocity_valid_mask"]] = np.nan
-        payload, metadata, values = encode_profiles(cp, speed, support, SCOPE)
-        arrays = validate_profile_payload(payload, metadata, SCOPE)
+        payload, metadata, values = encode_profiles(cp, speed, support, FULL)
+        arrays = validate_profile_payload(payload, metadata, FULL)
         expected = compact_profiles.encode_compact_predictions(
             support=support, cp_prediction=cp, velocity_speed_over_u_inf=speed
         )
@@ -112,8 +145,15 @@ def audit(profiles: Path, split: str) -> dict:
             expected["velocity_speed_over_u_inf"],
         ):
             raise ContractError(f"{cid}: profile ordering or encoding differs")
-        replay = score_profile_payload(arrays, metadata, support, SCOPE)
+        replay = score_profile_payload(arrays, metadata, support, FULL)
         controls = _control_scores(support, cp, speed)
+        # Check the Cp-only transport independently of the two-array path.
+        surface_payload, surface_meta, _ = encode_profiles(cp, None, support, "surface_only")
+        surface_arrays = validate_profile_payload(surface_payload, surface_meta, "surface_only")
+        surface = score_profile_payload(surface_arrays, surface_meta, support, "surface_only")
+        if (surface != {"cp_cut_r2": replay["cp_cut_r2"], "velocity_profile_r2": None}
+                or not np.array_equal(arrays["cp_q_delta"], surface_arrays["cp_q_delta"])):
+            raise ContractError(f"{cid}: Cp-only replay differs")
         for key, expected_value in controls.items():
             if not math.isclose(replay[key], expected_value, rel_tol=1e-10, abs_tol=1e-10):
                 raise ContractError(f"{cid}: independent {key} quadrature differs")
@@ -121,7 +161,7 @@ def audit(profiles: Path, split: str) -> dict:
                for k, value in values.items()):
             raise ContractError(f"{cid}: profile replay differs")
     return {"native_identity_coverage": coverage, "control": "perturbed_profiles_only", "cases_checked": len(ids), "split": split,
-            "source": DEFAULT_SOURCE, "contract_sha256": CONTRACT, "submissions_open": False}
+            "scopes_checked": list(SCOPES), "source": DEFAULT_SOURCE, "contract_sha256": CONTRACT, "submissions_open": False}
 
 
 def check_support_counts() -> dict:

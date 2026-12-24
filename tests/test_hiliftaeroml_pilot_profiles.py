@@ -1,4 +1,4 @@
-"""Synthetic pilot directories: no pilot import, release data or native fields needed."""
+"""Synthetic native directories using the bundled pilot encoder and no release data."""
 
 from __future__ import annotations
 
@@ -13,12 +13,12 @@ from jsonschema import Draft202012Validator
 
 from reference.hiliftaeroml import compact_profiles as compact
 from reference.hiliftaeroml.native_profiles import canonical_json_bytes
+from reference.hiliftaeroml.pilot import profiles as pilot_profiles
 from reference.hiliftaeroml.pilot_profiles import stage_profiles
 from tests.test_hiliftaeroml_compact_profiles import compact_case  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "benchmark-specs/hiliftaeroml"
-SCOPE = "surface_and_volume"
 MANIFEST = "a" * 64
 
 
@@ -36,9 +36,17 @@ def _write(path, value):
 
 @pytest.fixture
 def pilot(tmp_path, compact_case):
+    return _make_pilot(tmp_path, compact_case, "surface_and_volume")
+
+
+@pytest.fixture
+def surface_pilot(tmp_path, compact_case):
+    return _make_pilot(tmp_path, compact_case, "surface_only")
+
+
+def _make_pilot(tmp_path, compact_case, scope):
     support, predictions, *_ = compact_case
     digest = compact.support_sha256(support)
-    metadata = compact.compact_case_metadata(support)
     split = _read(SPEC / "splits/single_aoa_22.json")
     ids = split["case_ids"]  # Real, non-lexicographic order across multiple chunks.
     root = tmp_path / "private-scored"
@@ -48,7 +56,7 @@ def pilot(tmp_path, compact_case):
         "submission_id": "pilot-test",
         "split_id": split["split_id"],
         "test_case_ids": ids,
-        "prediction_scope": SCOPE,
+        "prediction_scope": scope,
         "contact_email": "private@example.invalid",
     }
     entry_sha = _write(root / "entry.json", entry)
@@ -58,7 +66,7 @@ def pilot(tmp_path, compact_case):
         "schema_version": 1,
         "status": "complete",
         "evaluation_kind": "native_predictions",
-        "prediction_scope": SCOPE,
+        "prediction_scope": scope,
         "profile_support_manifest_sha256": MANIFEST,
         "evaluator": evaluator,
         "dataset": {
@@ -74,39 +82,25 @@ def pilot(tmp_path, compact_case):
     }
     _write(root / "result.json", result)
     _write(root / "evaluation.json", {
-        "demonstration": False, "declared_scope": SCOPE, "entry_sha256": entry_sha,
+        "demonstration": False, "declared_scope": scope, "entry_sha256": entry_sha,
         "profile_support_manifest_sha256": MANIFEST, "evaluator_identity": evaluator,
-        "support_identity": f"{split['split_id']}--{SCOPE}",
+        "support_identity": f"{split['split_id']}--{scope}",
     })
 
-    # Mirror the pilot storage path rather than using the target NPZ writer.
+    cp = pilot_profiles.decode_cp(predictions["cp_q_delta"], support["cp_branch_point_offsets"])
+    speed = None
+    if scope == "surface_and_volume":
+        speed = np.full(compact.VELOCITY_ROW_COUNT, np.nan)
+        speed[support["velocity_valid_mask"]] = predictions["velocity_speed_over_u_inf"]
     samples = []
     for delta in (0, 1):
-        cp = predictions["cp_q_delta"].copy()
-        cp[0] += delta
-        speed = predictions["velocity_speed_over_u_inf"]
-        stored = {
-            "cp_q_delta": cp,
-            "velocity_speed_over_u_inf": compact.encode_velocity_storage(speed),
-        }
-        payload = compact.deterministic_npz_bytes(stored, order=tuple(stored))
-        # As in pilot encode_profiles, score branch-reset Cp and valid-row
-        # speeds before storage, independently of the compact NPZ decoder.
-        offsets = support["cp_branch_point_offsets"]
-        decoded = np.concatenate([
-            np.cumsum(cp[a:b], dtype=np.int64) for a, b in zip(offsets[:-1], offsets[1:])
-        ]) / 1024.0
-        full_speed = np.full(compact.VELOCITY_ROW_COUNT, np.nan)
-        full_speed[support["velocity_valid_mask"]] = speed
-        scores = {
-            "cp_cut_r2": compact._score_cp(decoded, support),
-            "velocity_profile_r2": compact._score_velocity(full_speed, support),
-        }
-        samples.append((payload, scores))
+        sample_cp = cp.copy()
+        sample_cp[0] += delta / 1024.0
+        samples.append(pilot_profiles.encode_profiles(sample_cp, speed, support, scope))
     (root / "profiles/cases").mkdir(parents=True)
     cases, rows = [], []
     for i, cid in enumerate(ids):
-        payload, scores = samples[i % 2]
+        payload, metadata, scores = samples[i % 2]
         relative = f"profiles/cases/{cid}.npz"
         (root / relative).write_bytes(payload)
         sha = hashlib.sha256(payload).hexdigest()
@@ -114,12 +108,13 @@ def pilot(tmp_path, compact_case):
         cases.append({
             "case_id": cid, "profile_sha256": sha, "profile_metadata": metadata,
             "native_surface_sidecars": {"compact_support_sha256": digest},
-            "native_volume_sidecars": {"compact_support_sha256": digest},
             "metric_values": {**scores, "c_lift_mae": 0.1},
             "forces": {"truth": {"Cl": 3.1}}, "private_path": str(root),
         })
+        if scope == "surface_and_volume":
+            cases[-1]["native_volume_sidecars"] = {"compact_support_sha256": digest}
     _write(root / "profiles/index.json", {
-        "schema": "hlpw6-aiml-profile-index-v1", "prediction_scope": SCOPE, "cases": rows,
+        "schema": "hlpw6-aiml-profile-index-v1", "prediction_scope": scope, "cases": rows,
     })
     _write(root / "metrics/cases.json", {"schema": "hlpw6-aiml-case-metrics-v1", "cases": cases})
     calls = []
@@ -319,3 +314,103 @@ def test_requires_directory_and_fresh_external_destination(pilot):
     with pytest.raises(FileExistsError):
         stage_profiles(root, profiles, out)
     assert not profiles.calls and not list(out.iterdir())
+
+
+def test_surface_only_stages_exact_cp_draft_without_v2_or_velocity(surface_pilot):
+    root, profiles, out = surface_pilot
+    cases = {case["case_id"]: case for case in _read(root / "metrics/cases.json")["cases"]}
+    chunks, scores = stage_profiles(root, profiles, out)
+    assert profiles.calls == list(scores) == list(cases)
+    assert [cid for chunk in chunks for cid in chunk["case_ids"]] == list(cases)
+    assert [len(chunk["case_ids"]) for chunk in chunks] == [10, 10, 10, 6]
+    files = set()
+    for i, chunk in enumerate(chunks):
+        name = f"chunk-{i:03d}.json"
+        files.add(name)
+        data = (out / name).read_bytes()
+        doc = json.loads(data)
+        assert data == canonical_json_bytes(doc)
+        assert b"velocity" not in data and b"private" not in data and b"truth" not in data
+        assert chunk == {
+            "file": name,
+            "case_ids": [item["case_id"] for item in doc["cases"]],
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+        entries = doc.pop("cases")
+        assert doc == {
+            "schema": "hiliftaeroml-surface-cp-profile-chunk-v1-draft",
+            "schema_version": "1.0",
+            "format": "fluidsbench-hiliftaeroml-surface-cp-profile-chunks-v1-draft",
+            "prediction_scope": "surface_only",
+            "submission_id": "pilot-test",
+            "dataset_id": "hiliftaeroml",
+            "split_id": "single_aoa_22",
+            "case_set_id": "caseset-85ecccd9ccda",
+        }
+        for entry in entries:
+            cid = entry["case_id"]
+            case = cases[cid]
+            assert scores[cid] == {"cp_cut_r2": case["metric_values"]["cp_cut_r2"]}
+            filename = f"artifacts/{cid}/surface-cp-predictions.npz"
+            files.add(filename)
+            payload = (out / filename).read_bytes()
+            assert payload == (root / f"profiles/cases/{cid}.npz").read_bytes()
+            assert entry == {
+                "case_id": cid,
+                "surface_cp": case["profile_metadata"]["surface_cp"],
+                "artifact": {
+                    "format": "numpy-npz-v1", "file": filename,
+                    "sha256": hashlib.sha256(payload).hexdigest(), "byte_size": len(payload),
+                    "array_order": ["cp_q_delta"], "ownership": "participant",
+                    "content": "predictions_only",
+                },
+            }
+            with np.load(out / filename, allow_pickle=False) as archive:
+                assert archive.files == ["cp_q_delta"]
+                assert archive["cp_q_delta"].dtype == np.int16
+    assert {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()} == files
+
+
+@pytest.mark.parametrize("change", [
+    "velocity_score", "volume_sidecars", "marker", "surface_digest", "order", "cp_score",
+    "prediction_sha", "extra_array", "overflow", "missing_null",
+])
+def test_surface_only_rejects_cross_scope_or_changed_evidence(surface_pilot, change):
+    root, profiles, out = surface_pilot
+    index = _read(root / "profiles/index.json")
+    metrics = _read(root / "metrics/cases.json")
+    row, case = index["cases"][0], metrics["cases"][0]
+    if change == "velocity_score":
+        case["metric_values"]["velocity_profile_r2"] = 0.0
+    elif change == "missing_null":
+        del case["metric_values"]["velocity_profile_r2"]
+    elif change == "volume_sidecars":
+        case["native_volume_sidecars"] = case["native_surface_sidecars"]
+    elif change == "marker":
+        for item in (row, case["profile_metadata"]):
+            item["volume_velocity"] = {"submitted": 0}  # Not JSON false.
+    elif change == "surface_digest":
+        case["native_surface_sidecars"]["compact_support_sha256"] = "0" * 64
+    elif change == "order":
+        for item in (row, case["profile_metadata"]):
+            item["surface_cp"]["prediction_order_sha256"] = "0" * 64
+    elif change == "cp_score":
+        case["metric_values"]["cp_cut_r2"] += 1e-10
+    elif change == "prediction_sha":
+        row["sha256"] = case["profile_sha256"] = "0" * 64
+    else:
+        path = root / row["path"]
+        with np.load(path, allow_pickle=False) as archive:
+            arrays = dict(archive)
+        if change == "extra_array":
+            arrays["velocity_speed_over_u_inf"] = np.zeros(4, dtype=np.uint8)
+        else:
+            arrays["cp_q_delta"][:2] = [32767, 1]
+        payload = compact.deterministic_npz_bytes(arrays, order=tuple(arrays))
+        path.write_bytes(payload)
+        row["sha256"] = case["profile_sha256"] = hashlib.sha256(payload).hexdigest()
+    _write(root / "profiles/index.json", index)
+    _write(root / "metrics/cases.json", metrics)
+    with pytest.raises(ValueError):
+        stage_profiles(root, profiles, out)
+    assert not out.exists()
