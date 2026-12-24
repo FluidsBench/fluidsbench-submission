@@ -1,0 +1,223 @@
+"""Stage compact-v2 chunks from an already verified HLPW6 native evaluation.
+
+The pilot's support manifest identifies the input, not a FluidsBench release.
+An index would assert an evaluator release binding, so deliberately omit it.
+"""
+
+from __future__ import annotations
+
+import math
+import tempfile
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from . import compact_profile_evaluator as evaluator
+from . import compact_profiles as compact
+from .native_profiles import load_json
+
+_SCOPE = "surface_and_volume"
+_CASES_PER_CHUNK = 10
+_SPEC = evaluator.COMPACT_PROFILE_CONTRACT_PATH.parent / "submission-spec.json"
+_DATASET = {
+    "id": "hiliftaeroml",
+    "repository": "nvidia/HiLiftAeroML",
+    "revision": "bbec30bcfc6103309c1375c5228b3ad0a586bfaf",
+}
+
+
+def _official_split(entry: dict) -> dict:
+    specification, _ = load_json(_SPEC, label="HiLiftAeroML specification")
+    binding = next(
+        (s for s in specification["splits"] if s["id"] == entry.get("split_id")), None
+    )
+    if binding is None:
+        raise ValueError("pilot split is not a FluidsBench split")
+    split, digest = load_json(_SPEC.parent / binding["index_file"], label="official split")
+    if (
+        digest != binding["sha256"]
+        or split["split_id"] != binding["id"]
+        or split["case_set_id"] != binding["case_set_id"]
+        or split["dataset_id"] != _DATASET["id"]
+        or split["case_ids"] != entry.get("test_case_ids")
+    ):
+        raise ValueError("pilot entry differs from the ordered FluidsBench split")
+    return split
+
+
+def _inputs(root: Path, profiles) -> tuple[dict, list[dict], list[dict]]:
+    def read(name: str) -> tuple[dict, str]:
+        return load_json(evaluator._safe_child(root, name, name), label=name)
+
+    entry, entry_sha = read("entry.json")
+    result, _ = read("result.json")
+    evaluation, _ = read("evaluation.json")
+    index, _ = read("profiles/index.json")
+    metrics, _ = read("metrics/cases.json")
+    if (
+        entry.get("schema") != "hlpw6-aiml-entry-v1"
+        or type(entry.get("schema_version")) is not int
+        or entry["schema_version"] != 1
+        or result.get("schema") != "hlpw6-aiml-result-v1"
+        or type(result.get("schema_version")) is not int
+        or result["schema_version"] != 1
+        or result.get("status") != "complete"
+        or result.get("evaluation_kind") != "native_predictions"
+        or result.get("dataset") != _DATASET
+        or result.get("submission") != entry
+        or evaluation.get("demonstration") is not False
+        or evaluation.get("entry_sha256") != entry_sha
+        or not isinstance(result.get("evaluator"), dict)
+        or evaluation.get("evaluator_identity") != result["evaluator"]
+        or index.get("schema") != "hlpw6-aiml-profile-index-v1"
+        or metrics.get("schema") != "hlpw6-aiml-case-metrics-v1"
+    ):
+        raise ValueError("expected a complete, matching native pilot evaluation")
+    if evaluation.get("declared_scope") != _SCOPE or any(
+        doc.get("prediction_scope") != _SCOPE for doc in (entry, result, index)
+    ):
+        raise ValueError("compact-v2 chunks require surface_and_volume predictions")
+    manifest = evaluator._require_sha(
+        result.get("profile_support_manifest_sha256"), "pilot support"
+    )
+    if (
+        evaluation.get("profile_support_manifest_sha256") != manifest
+        or getattr(profiles, "manifest_sha256", manifest) != manifest
+    ):
+        raise ValueError("pilot profile support manifest differs")
+
+    submission = entry.get("submission_id")
+    if not isinstance(submission, str) or not evaluator._SAFE_SUBMISSION_ID.fullmatch(submission):
+        raise ValueError("pilot submission_id is not a FluidsBench submission_id")
+    split = _official_split(entry)
+    ids = split["case_ids"]
+    declared = result.get("split")
+    if (
+        not isinstance(declared, dict)
+        or declared.get("official") is not True
+        or declared.get("split_id") != split["split_id"]
+        or declared.get("test_case_ids") != ids
+        or declared.get("test_case_count") != len(ids)
+        or declared.get("case_set_sha256") != split["case_set_sha256"]
+        or evaluation.get("support_identity") != f"{split['split_id']}--{_SCOPE}"
+    ):
+        raise ValueError("pilot result or evaluation split identity differs")
+    for doc in (index, metrics):
+        rows = doc.get("cases")
+        if not isinstance(rows, list) or [
+            row.get("case_id") if isinstance(row, dict) else None for row in rows
+        ] != ids:
+            raise ValueError("pilot cases must cover the exact ordered split")
+    identity = {
+        "schema": evaluator.COMPACT_PROFILE_CHUNK_SCHEMA,
+        "schema_version": evaluator.COMPACT_PROFILE_SCHEMA_VERSION,
+        "format": compact.COMPACT_PROFILE_FORMAT,
+        "contract_id": evaluator.COMPACT_PROFILE_CONTRACT_ID,
+        "contract_sha256": evaluator.COMPACT_PROFILE_CONTRACT_SHA256,
+        "submission_id": submission,
+        "dataset_id": split["dataset_id"],
+        "split_id": split["split_id"],
+        "case_set_id": split["case_set_id"],
+    }
+    return identity, index["cases"], metrics["cases"]
+
+
+def _stage_case(root: Path, profiles, out: Path, row: dict, case: dict) -> tuple[dict, dict]:
+    cid = case["case_id"]
+    source = f"profiles/cases/{cid}.npz"
+    support, digest = profiles.case(cid)
+    if digest != compact.support_sha256(support):
+        raise ValueError(f"{cid}: compact support digest differs")
+    for domain in ("surface", "volume"):
+        sidecars = case.get(f"native_{domain}_sidecars")
+        if not isinstance(sidecars, dict) or sidecars.get("compact_support_sha256") != digest:
+            raise ValueError(f"{cid}: native {domain} support binding differs")
+    metadata = compact.compact_case_metadata(support)
+    if case.get("profile_metadata") != metadata or row != {
+        "case_id": cid, "path": source, "sha256": case.get("profile_sha256"), **metadata
+    }:
+        raise ValueError(f"{cid}: profile index, scored case or support metadata differs")
+
+    path = evaluator._safe_child(root, source, "pilot prediction")
+    evaluator._preflight_npz(
+        path,
+        order=compact.PREDICTION_ARRAYS,
+        label=f"{cid} pilot prediction",
+        maximum_archive_bytes=evaluator._MAX_COMPACT_PREDICTION_NPZ_BYTES,
+        maximum_uncompressed_bytes=evaluator._MAX_COMPACT_PREDICTION_NPZ_BYTES,
+        expected_arrays={
+            "cp_q_delta": (np.dtype(np.int16), (metadata["surface_cp"]["retained_point_count"],)),
+            "velocity_speed_over_u_inf": (
+                np.dtype(np.uint8), (metadata["volume_velocity"]["stored_byte_count"],)
+            ),
+        },
+        require_deflate=True,
+    )
+    # The pilot already uses v2 delta Cp and shuffled velocity bytes. Load the
+    # logical arrays without interpolating, resampling or quantizing again.
+    artifact, sha = compact.load_compact_prediction_npz(path, support=support, metadata=metadata)
+    if sha != row["sha256"]:
+        raise ValueError(f"{cid}: prediction SHA-256 differs")
+    scores = compact.score_compact_profiles(artifact, support=support, metadata=metadata)
+    values = case.get("metric_values")
+    for key, score in scores.items():
+        reported = values.get(key) if isinstance(values, dict) else None
+        if type(reported) not in (int, float) or not math.isfinite(score) or reported != score:
+            raise ValueError(f"{cid}: recomputed {key} differs from scored case")
+
+    relative = f"artifacts/{cid}/compact-profile-predictions.npz"
+    target = out / relative
+    written = compact.write_compact_prediction_npz(
+        target, artifact, support=support, metadata=metadata
+    )
+    if written != sha:
+        raise ValueError(f"{cid}: compact prediction bytes changed")
+    descriptor = {
+        "format": "numpy-npz-v1",
+        "file": relative,
+        "sha256": sha,
+        "byte_size": target.stat().st_size,
+        "array_order": list(compact.PREDICTION_ARRAYS),
+        "ownership": "participant",
+        "content": "predictions_only",
+    }
+    return {"case_id": cid, "artifact": descriptor, **metadata}, scores
+
+
+def stage_profiles(
+    scored: Path, profiles, destination: Path
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, float]]]:
+    """Create a new profiles directory; return (chunk descriptors, scores by case).
+
+    ``scored`` is the verified native evaluate-entry directory, not a package.
+    ``profiles.case(cid)`` supplies (support arrays, canonical support SHA-256).
+    Neither upstream verification nor FluidsBench release selection happens here.
+    """
+    root = evaluator._root_directory(scored, "pilot scored directory")
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError("profile destination already exists")
+    if destination.resolve().is_relative_to(root):
+        raise ValueError("profile destination must be outside the scored directory")
+    evaluator._require_contract()
+    identity, rows, cases = _inputs(root, profiles)
+    chunks = []
+    scores = {}
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temporary:
+        out = Path(temporary) / "profiles"
+        for start in range(0, len(rows), _CASES_PER_CHUNK):
+            entries = []
+            for i in range(start, min(start + _CASES_PER_CHUNK, len(rows))):
+                entry, metrics = _stage_case(root, profiles, out, rows[i], cases[i])
+                entries.append(entry)
+                scores[entry["case_id"]] = metrics
+            name = f"chunk-{len(chunks):03d}.json"
+            sha = evaluator._write_json_exclusive(out / name, {**identity, "cases": entries}, name)
+            chunks.append(
+                {"file": name, "case_ids": [e["case_id"] for e in entries], "sha256": sha}
+            )
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError("profile destination already exists")
+        out.rename(destination)
+    return chunks, scores
