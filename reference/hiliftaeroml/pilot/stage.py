@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import re
 import shutil
 import tempfile
 import zipfile
@@ -31,11 +30,14 @@ def method_form(entry: dict) -> dict:
     participant = config["participant"]
     participant.update({k: entry[k] for k in TRAINING_DECLARATION_KEYS})
     participant.update(submission_id=entry["submission_id"], model=entry["method_name"])
-    match = re.fullmatch(r"(.+)-v1", entry["submission_id"])
-    if match:
-        participant["result_revision"]["series_id"] = match[1]
-    else:
-        participant.pop("result_revision")
+    series, version = entry["submission_id"].rsplit("-v", 1)
+    revision = participant["result_revision"]
+    revision.update(series_id=series, version=int(version))
+    if version != "1":
+        revision.update(supersedes="__REPLACE_WITH_PREDECESSOR__",
+                        change_summary="__REPLACE_WITH_ACTUAL_CHANGES__")
+    for key in ("access", "public_test_data_use", "result_data_license_spdx"):
+        participant["reproducibility"][key] = "__REPLACE_WITH_CONFIRMED_" + key.upper() + "__"
     return {k: config[k] for k in ("schema", "split_id", "participant", "spatial_discretization")}
 
 
@@ -136,4 +138,7 @@ def stage(source: Path, profiles: Path, destination: Path, *, checksum=None, con
         if destination.exists() or destination.is_symlink():
             raise FileExistsError("review destination appeared during staging")
         out.rename(destination)
-    return {k: review[k] for k in ("status", "ready_for_pr", "cases", "split_id")}
+    return {"status": review["status"], "ready_for_pr": False, "cases": len(rows),
+            "split_id": entry["split_id"], "review": str(destination / "review.json"),
+            "participant_blocker_count": len(review["participant_blockers"]),
+            "release_blocker_count": len(review["release_blockers"])}

@@ -13,6 +13,8 @@ Check the [activation checklist](CANDIDATE_ACTIVATION_CHECKLIST.md) before treat
 
 
 
+For a private checkpoint rehearsal, see the [local scoring pilot](LOCAL_PILOT.md). Its output is not a result PR or an approved candidate package.
+
 ## Official evaluation labels and case sets
 
 Each package declares exactly one `split_id`. The 14 accepted labels map to

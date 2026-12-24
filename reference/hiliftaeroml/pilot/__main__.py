@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from ..pilot_method import check_method
-from .audit import SCOPE, audit, check_contract, check_entry, check_scores
+from .audit import SCOPE, audit, check_contract, check_entry, check_id, check_scores
 from .contracts import ContractError, official_splits, require_native_release
 from .demo import create_demo
 from .entry import init_entry, load_entry
@@ -65,7 +65,7 @@ def parser():
             evaluate.add_argument("--demonstration", action="store_true")
     report = commands.add_parser("report")
     report.add_argument("scored", type=Path)
-    report.add_argument("--support", type=Path, required=True)
+    report.add_argument("--support", type=Path)
     report.add_argument("--case")
     report.add_argument("--output", type=Path, required=True)
     for name in ("init-method", "check-method"):
@@ -96,12 +96,19 @@ def run(args):
                  "validation": len(split["validation_case_ids"]), "scope": SCOPE}
                 for key, split in official_splits().items()]
     if cmd == "init-entry":
+        check_id(args.submission_id)
         init_entry(args.entry, split_id=args.split, scope=SCOPE, submission_id=args.submission_id,
                    method_name=args.method_name, contact_email=args.contact_email)
         return {"entry": str(args.entry / "entry.json"), "split_id": args.split}
     if cmd == "demo":
         return create_demo(args.root, SCOPE)
     if cmd == "report":
+        if read_json(args.scored / "result.json")["evaluation_kind"] == "demonstration":
+            if args.support or args.case:
+                raise ContractError("do not supply native profiles for a demonstration")
+            return write_report(args.scored, args.output)
+        if not args.support:
+            raise ContractError("native reports require --support")
         check_entry(load_entry(args.scored))
         return write_report(args.scored, args.output, open_profiles(args.support / "profiles"), case_id=args.case)
     entry = load_entry(args.entry)

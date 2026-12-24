@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -32,7 +33,11 @@ def check_contract() -> dict:
     if any(spec[k] != scoring()[k] for k in ("metrics", "overall_score_composite", "component_score_groups", "ranking")):
         raise ContractError("FluidsBench metric or weighting definitions have changed")
     dimensional_units.validate_contract()
-    binding = read_json(root / "candidate-evaluator-release-binding.json")["dataset_force_release_binding"]
+    force_path = root / "candidate-evaluator-release-binding.json"
+    # Includes the exact six case IDs and CSV hashes, aggregate and source manifest.
+    if sha256_file(force_path) != "e8c3fb7c08cba0cdaae47752bb0f765e9fd84b6b5220bbf3a440e98951e54b2b":
+        raise ContractError("force release binding differs")
+    binding = read_json(force_path)["dataset_force_release_binding"]
     if (binding["release_revision"] != DATASET_REVISION or binding["archive_source_inventory_revision"] != ARCHIVE_REVISION
             or binding["release_tag"] != "force-mom-overrides-v1.1"
             or len(binding["per_case_csv_sha256"]) != 6 or binding["aggregate"]["changed_rows"] != 6):
@@ -61,7 +66,13 @@ def check_contract() -> dict:
     return spec
 
 
+def check_id(value: str) -> None:
+    if len(value) > 80 or not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,}-v[1-9][0-9]*", value):
+        raise ContractError("use a FluidsBench submission ID such as team-model-v1 (max 80 characters)")
+
+
 def check_entry(entry: dict) -> None:
+    check_id(entry["submission_id"])
     if entry["prediction_scope"] != SCOPE:
         raise ContractError("FluidsBench requires both surface and volume predictions")
     split = official_splits().get(entry["split_id"])
@@ -102,6 +113,10 @@ def audit(profiles: Path, split: str) -> dict:
         ):
             raise ContractError(f"{cid}: profile ordering or encoding differs")
         replay = score_profile_payload(arrays, metadata, support, SCOPE)
+        controls = _control_scores(support, cp, speed)
+        for key, expected_value in controls.items():
+            if not math.isclose(replay[key], expected_value, rel_tol=1e-10, abs_tol=1e-10):
+                raise ContractError(f"{cid}: independent {key} quadrature differs")
         if any(not math.isclose(value, replay[k], rel_tol=1e-12, abs_tol=1e-12)
                for k, value in values.items()):
             raise ContractError(f"{cid}: profile replay differs")
@@ -139,3 +154,39 @@ def check_support_counts() -> dict:
                     raise ContractError(f"{cid}: volume mask binding differs")
             seen.add(cid)
     return {"case_sets": len(unique), "unique_cases": len(seen)}
+
+
+def _control_scores(support: dict, cp: np.ndarray, speed: np.ndarray) -> dict:
+    """Independent quadrature, not a second call to the encoding/scoring routines."""
+    # Two-point Gauss integrates the squared linear interpolant exactly. Centre
+    # on the physical graph, not individual disconnected branches or whole rows.
+    points = np.arange(len(cp) - 1)
+    offsets = support["cp_branch_point_offsets"]
+    points = np.delete(points, offsets[1:-1] - 1)
+    branches = np.searchsorted(offsets, points, side="right") - 1
+    groups = np.stack([support[k][branches] for k in (
+        "cp_branch_row_code", "cp_branch_graph_component_code")], axis=1)
+    _, group = np.unique(groups, axis=0, return_inverse=True)
+    weights = np.diff(support["cp_arc_length_in"])[points] / 2.0
+    fractions = np.array([0.5 - 0.5 / math.sqrt(3), 0.5 + 0.5 / math.sqrt(3)])
+
+    def interpolate(y):
+        return y[points, None] + np.diff(y)[points, None] * fractions
+
+    truth = interpolate(support["cp_truth"])
+    prediction = interpolate(np.rint(cp * 1024) / 1024)
+    means = np.bincount(group, weights * truth.mean(axis=1)) / np.bincount(group, weights)
+    cp_r2 = 1 - np.sum(weights[:, None] * (truth - prediction) ** 2) / np.sum(
+        weights[:, None] * (truth - means[group, None]) ** 2
+    )
+    # Compute station variance using deviations instead of subtracting moments.
+    residual, variance = 0.0, 0.0
+    valid = support["velocity_valid_mask"]
+    for rows in np.split(np.arange(len(speed)), support["velocity_station_row_offsets"][1:-1]):
+        rows = rows[valid[rows]]
+        w = support["velocity_line_length_weights_in"][rows]
+        target = support["velocity_truth_speed_over_uinf"][rows]
+        submitted = speed[rows].astype(np.float32).astype(np.float64)
+        residual += np.dot(w, (submitted - target) ** 2)
+        variance += np.dot(w, (target - np.average(target, weights=w)) ** 2)
+    return {"cp_cut_r2": float(cp_r2), "velocity_profile_r2": float(1 - residual / variance)}
