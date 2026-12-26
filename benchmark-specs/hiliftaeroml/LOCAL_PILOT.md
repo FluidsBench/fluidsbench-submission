@@ -1,8 +1,8 @@
 # HiLiftAeroML local scoring pilot
 
-**Closed rehearsal only. Do not open a result PR.** This workflow checks real predictions against native CFD and prepares private review files. It does not certify the candidate evaluator, approve a release or upload anything. It requires only this FluidsBench checkout, not another workshop repository or a dashboard.
+**Public intake is closed. Do not open a result PR.** Score real predictions against native CFD and [preview a public-v3 package](#public-v3-preview) locally. No HLPW6 installation, separate workshop checkout or dashboard is needed.
 
-For a full private submission test, see [CLOSED_TEST.md](../../CLOSED_TEST.md) and the [method form guide](CLOSED_METHOD.md). `package-closed` and `validate-closed` use a separate private format. `stage-review` remains a draft-only inspection tool.
+For the [private test kit](../../CLOSED_TEST.md), keep using `package-closed` and `validate-closed`. They use a separate format. `stage-review` produces drafts only, not a `submission.json`.
 
 Choose [one of 14 official labels](README.md#official-evaluation-labels-and-case-sets) matching training. Cover every test case in one declared scope.
 
@@ -11,7 +11,7 @@ Choose [one of 14 official labels](README.md#official-evaluation-labels-and-case
 | `surface_only` | Surface pressure and three-component wall shear | **60/100** |
 | `surface_and_volume` (default) | Surface fields plus volume pressure and three-component velocity | **100/100** |
 
-Both scopes use the [same fixed weights](pilot-scopes-v1.json) and 100-point scale within a split. A perfect surface-only run earns 25 points for surface fields, 25 for the integrated forces and 10 for Cp cuts. Volume fields and velocity profiles earn zero points; the other weights do not increase. Missing raw metrics display **Not submitted** in the HTML report and are omitted from the FluidsBench draft, not replaced by zeros. A partial full-scope run is never downgraded automatically.
+Both scopes use the [same fixed weights](pilot-scopes-v1.json) and 100-point scale within a split. A perfect surface-only run earns 25 points for surface fields, 25 for the integrated forces and 10 for Cp cuts. Volume fields and velocity profiles earn zero points; the other weights do not increase. Missing raw metrics display **Not submitted** in the HTML report and are omitted from the result, not replaced by zeros. A partial full-scope run is never downgraded automatically.
 
 Keep raw outputs, training and inference records, receipts, the model, and contact details private.
 
@@ -68,7 +68,7 @@ pilot fetch-support "$entry" "$support" --data "$data"
 pilot check-support "$entry" --support "$support"
 ```
 
-These commands can take `--case geo_LHC006_AoA_22` for an initial check. Repeat without the filter before scoring a complete split. Support uses the [FluidsBench compact-v3 release](https://github.com/FluidsBench/fluidsbench-submission/releases/tag/hiliftaeroml-compact-profiles-v3), FluidsBench native stencils, and the pinned NVIDIA dataset. The distribution format v3 is distinct from the compact-v2 participant prediction encoding and the schema-v3 result format.
+These commands can take `--case geo_LHC006_AoA_22` for an initial check. Repeat without the filter before scoring a complete split. Support uses the [FluidsBench compact-v3 release](https://github.com/FluidsBench/fluidsbench-submission/releases/tag/hiliftaeroml-compact-profiles-v3), FluidsBench native stencils, and the pinned NVIDIA dataset. The compact-v3 download supplies scoring support, not participant predictions.
 
 Run your model independently. Surface-only runs need no volume VTU, volume predictions or velocity profile. Shared reference and stencil archives can still contain both domains. For each case prepare zero-padded, ordered NPZ chunks per domain with exactly three arrays: `raw_point_ids` (int64, N, original zero-based VTU point IDs), `pressure` (float32, N, `(P-p_inf)/q_inf`), and `wall_shear` (surface, float32 N×3, `tau_wall/q_inf`) or `velocity` (volume, float32 N×3, `U/|U_inf|`). Use the installed reference recipe. IDs must increase across chunks; include every surface point, even those with zero area. For the combined scope, skip only volume rows with **raw reference** Float32 `avg(P) == 0`. Do not renumber. For example, with predictions under `$run/outputs`:
 
@@ -88,6 +88,7 @@ Repeat the export loop for each remaining case listed in `entry.json`. Then:
 ```bash
 pilot evaluate-entry "$entry" --support "$support" --output "$run/scored"
 pilot report "$run/scored" --support "$support" --output "$run/local.html"
+# Optional private draft; skip for the public-v3 preview.
 pilot stage-review "$run/scored" --profiles "$support/profiles" \
     --config "$run/method.json" --output "$run/review"
 ```
@@ -107,6 +108,50 @@ pilot stage-review "$run/submission.zip" --checksum "$run/submission.zip.sha256"
 
 `audit` exercises deliberately perturbed profile controls, not the participant's model. `stage-review` verifies the received package, recomputes profile metrics and checks case statistics, force coefficients and the composite. It cannot infer the original full fields or certify native execution from a ZIP. Success means the private draft was written, not that validation passed. Inspect `review.json`, the draft SI case metrics and the prediction-only chunks. Without `--config` it also produces an incomplete method form. Never commit these review files. Choose a fresh output directory for each attempt.
 
-## Before a public result PR
+## Public-v3 preview
 
-Surface-only drafts contain Cp-only prediction chunks, not the older two-array compact-v2 format. The public profile distribution and pilot support do not replace the old candidate's release bindings. The [candidate assembler](../../examples/hiliftaeroml-v3-candidate/README.md) still requires genuine native receipts and exact load evidence. The pilot's coordinate regions are for local review only; they cannot be relabelled as the older regional definition. There is no approved participant profile index or `submission.json` in this rehearsal. A full checkpoint rehearsal, evaluator and support review, final schema-v3 validation and explicit activation are still required. Once open, follow [SUBMITTING.md](../../SUBMITTING.md): one new versioned result directory per PR, not a ZIP.
+**Intake is closed.** Use a FluidsBench checkout with the `package` command. Start from a **complete native** `evaluate-entry` directory or a current TC4 pilot ZIP, not a demo, review draft or closed-test package. Complete the [method form](CLOSED_METHOD.md) for that entry. Both `surface_only` (cap **60/100**) and `surface_and_volume` (cap **100/100**) use the same commands.
+
+From the repository root, choose a **new, nonexistent** output root outside the checkout. For the scored run above:
+
+```bash
+profiles="$support/profiles"
+new_root="$run/public-v3"
+python -m reference.hiliftaeroml.pilot package "$run/scored" \
+  --config "$run/method.json" --profiles "$profiles" --output "$new_root"
+```
+
+**ZIP alternative:** after `fetch-profiles` above, use the original ZIP and its SHA-256 file instead. `package` requires `--sha256-file` for ZIP input, not the `--checksum` flag used by `stage-review` and `package-closed`.
+
+```bash
+profiles="$run/compact/profiles"
+new_root="$run/public-v3-from-zip"
+python -m reference.hiliftaeroml.pilot package "$run/submission.zip" \
+  --sha256-file "$run/submission.zip.sha256" --config "$run/method.json" \
+  --profiles "$profiles" --output "$new_root"
+```
+
+Either route creates `NEW_ROOT/submissions/hiliftaeroml/<id>/submission.json`. Validate **that file** with the same installed scoring profiles, not the result's `profiles/` directory:
+
+```bash
+result_id=team-model-v1  # replace with the entry's submission_id
+FLUIDSBENCH_HILIFT_PROFILES="$profiles" python scripts/validate_submission.py --candidate-dry-run \
+  "$new_root/submissions/hiliftaeroml/$result_id/submission.json"
+```
+
+Stop here. A passing dry run checks the local candidate only. It does not submit, approve or publish a result. Keep the package and inputs private.
+
+### Variable model point counts
+
+Add `--case-counts "$run/case-counts.json"` to either `package` command for variable non-native inputs or variable outputs before interpolation. Fixed counts, full unsampled native inputs and identity-mapped outputs need no file. Measure model points **before mapping**, not scored coverage or queries per pass.
+
+Keep this JSON separate from `method.json` and metric rows. Key `inputs` by effective `case_record_id` and `direct_outputs` by output `id`. Example fragment:
+
+```json
+{
+  "inputs": {"sampled-surface": {"geo_LHC006_AoA_22": 8192}},
+  "direct_outputs": {"coarse-surface": {"geo_LHC006_AoA_22": 4096}}
+}
+```
+
+Include only the representations needed. For each, supply a positive integer count for **every case in the split**, matching the method form's count and fraction summaries.

@@ -3,7 +3,7 @@
 New results use schema v3. **AirfRANS, AhmedML, WindsorML, DrivAerML and DrivAerNet++ are open for submissions.** Follow the selected [dataset guide](../benchmark-specs/README.md) and
 [submission workflow](../SUBMITTING.md); examples do not bypass release or approval gates.
 
-HiLiftAeroML and the remaining datasets are coming soon.
+HiLiftAeroML intake is closed. For new runs, use the [local public-v3 preview](../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview). The HiLiftAeroML example below is for historical full-scope replay.
 
 ## Dataset configurations
 

@@ -20,6 +20,7 @@ if __package__:
     from .profile_truth_publication import binding_errors as publication_binding_errors, publication_errors
     from .display_replacements import apply_display_replacements
     from .validate_submission import (
+        HILIFT_NATIVE_FORMAT,
         load_json,
         manifest_with_benchmark_contract,
         normalized_result_revision,
@@ -39,6 +40,7 @@ else:
     from profile_truth_publication import binding_errors as publication_binding_errors, publication_errors
     from display_replacements import apply_display_replacements
     from validate_submission import (
+        HILIFT_NATIVE_FORMAT,
         load_json,
         manifest_with_benchmark_contract,
         normalized_result_revision,
@@ -321,6 +323,109 @@ def json_bytes(value: Any) -> bytes:
     return f"{json.dumps(value, indent=2, ensure_ascii=True)}\n".encode()
 
 
+def _require_hilift_v3(row: dict[str, Any]) -> None:
+    """Never silently rescale scores or turn unavailable measurements into zeroes."""
+
+    profile = row.get("profile_data")
+    if (
+        row.get("dataset_id") != "hiliftaeroml"
+        or row.get("schema_version") != "3.0"
+        or not isinstance(profile, dict)
+        or profile.get("format") != HILIFT_NATIVE_FORMAT
+    ):
+        raise ValueError("HiLiftAeroML requires the native schema-v3 profile format")
+    scope = row.get("prediction_scope")
+    if scope not in ("surface_only", "surface_and_volume"):
+        raise ValueError("HiLiftAeroML requires a valid prediction_scope")
+    metrics = row.get("metric_values")
+    score = metrics.get("overall_score") if isinstance(metrics, dict) else None
+    maximum = 60 if scope == "surface_only" else 100
+    if type(score) not in (int, float) or not 0 <= score <= maximum:
+        raise ValueError(f"HiLiftAeroML {scope} overall_score must be between 0 and {maximum}")
+    if scope == "surface_only" and any(k.startswith(("volume_", "velocity_profile_")) for k in metrics):
+        raise ValueError("HiLiftAeroML surface_only must omit volume and velocity profile metrics")
+
+
+def _require_hilift_approval_open(submission: dict[str, Any]) -> None:
+    try:
+        from reference.hiliftaeroml.pilot.intake import intake_open
+
+        enabled = intake_open()
+    except (ImportError, OSError, ValueError, KeyError, TypeError) as error:
+        raise ValueError(f"HiLiftAeroML approval is closed: cannot verify intake: {error}") from error
+    if enabled is not True:
+        raise ValueError("HiLiftAeroML approval is closed until public intake is open")
+    _require_hilift_v3(submission)
+    support = submission.get("scoring_support")
+    if not isinstance(support, dict) or support.get("status") != "official" or submission.get("private_preview"):
+        raise ValueError("HiLiftAeroML approval requires an official source package, not a preview or candidate")
+
+
+def _populate_feed_fields(row: dict[str, Any], directory: Path, feed_directory: Path) -> None:
+    """Read package-local assets and project their repository-relative feed paths."""
+
+    def feed_path(path: Path) -> str:
+        return (feed_directory / path.relative_to(directory)).as_posix()
+
+    row["parameter_count"] = row.get("parameter_count_millions")
+    # .as_posix() keeps embedded feed paths platform-independent (Windows
+    # str(Path) would embed backslashes and change every feed byte).
+    profile_index_path = directory / row["profile_data"]["index_file"]
+    row["profile_data"]["index_file"] = feed_path(profile_index_path)
+    if profile_index_path.is_file():
+        row["profile_data"]["index_sha256"] = sha256_file(profile_index_path)
+    regional = row.get("regional_diagnostics")
+    if isinstance(regional, dict):
+        regional_path = directory / regional["file"]
+        row["regional_diagnostics"]["file"] = feed_path(regional_path)
+        if regional_path.is_file():
+            row["regional_diagnostics"]["sha256"] = sha256_file(regional_path)
+    if row.get("schema_version") == "3.0":
+        discretization_path = directory / row["spatial_discretization"]["file"]
+        row["spatial_discretization"]["file"] = feed_path(discretization_path)
+        if discretization_path.is_file():
+            discretization = load_json(discretization_path)
+            row["spatial_discretization"]["summary"] = discretization
+            case_manifest = discretization.get("case_manifest", {})
+            case_file = case_manifest.get("file")
+            if isinstance(case_file, str):
+                row["spatial_discretization"]["summary"]["case_manifest"]["file"] = (
+                    feed_path(directory / case_file)
+                )
+        case_metrics_path = directory / row["case_metrics"]["file"]
+        row["case_metrics"]["file"] = feed_path(case_metrics_path)
+        declared_artifacts = row.get("prediction_artifacts", [])
+        checks_path = directory / "prediction-artifact-checks.json"
+        prediction_status: dict[str, Any] = {
+            "sharing": "declared" if declared_artifacts else "not_declared",
+            "declared_artifact_count": len(declared_artifacts),
+            "maintainer_check_status": "not_recorded",
+            "checked_artifact_count": 0,
+        }
+        if checks_path.is_file():
+            checks = load_json(checks_path)
+            successful_statuses = {
+                "accessible",
+                "format_checked",
+                "metrics_recomputed",
+            }
+            prediction_status.update(
+                {
+                    "maintainer_check_status": "recorded",
+                    "checked_artifact_count": sum(
+                        1
+                        for check in checks.get("checks", [])
+                        if isinstance(check, dict)
+                        and check.get("status") in successful_statuses
+                    ),
+                    "checks": deepcopy(checks.get("checks", [])),
+                    "check_file": feed_path(checks_path),
+                    "check_sha256": sha256_file(checks_path),
+                }
+            )
+        row["prediction_artifact_status"] = prediction_status
+
+
 def source_rows_by_dataset(manifest: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     rows = {dataset["name"]: [] for dataset in manifest["datasets"]}
     # Until the official release, accepted packages remain in PRs only.
@@ -367,6 +472,14 @@ def source_rows_by_dataset(manifest: dict[str, Any]) -> dict[str, list[dict[str,
             and submission.get("approval", {}).get("status") not in allowed_approval_statuses
         ):
             continue
+        if submission.get("dataset_id") == "hiliftaeroml" and submission.get("schema_version") == "3.0":
+            if submission.get("approval", {}).get("status") != "approved":
+                continue  # Neither a contributor package nor a v3 prototype is a public row.
+            _require_hilift_approval_open(submission)
+            # Also protect direct feed builders, not only the CLI's validate_many pass.
+            errors, _ = validate_submission_file(path, manifest)
+            if errors:
+                raise ValueError("invalid HiLiftAeroML approval: " + "; ".join(errors))
         row = deepcopy(submission)
         row.pop("$schema", None)
         if ahmedml_pre_release is not None:
@@ -381,65 +494,7 @@ def source_rows_by_dataset(manifest: dict[str, Any]) -> dict[str, list[dict[str,
             row["record_type"] = airfrans_pre_release["record_type"]
         elif development_fixture is not None:
             row["record_type"] = development_fixture["record_type"]
-        row["parameter_count"] = row.get("parameter_count_millions")
-        # .as_posix() keeps embedded feed paths platform-independent (Windows
-        # str(Path) would embed backslashes and change every feed byte).
-        row["profile_data"]["index_file"] = (
-            (path.parent / row["profile_data"]["index_file"]).relative_to(ROOT).as_posix()
-        )
-        profile_index_path = ROOT / row["profile_data"]["index_file"]
-        if profile_index_path.is_file():
-            row["profile_data"]["index_sha256"] = sha256_file(profile_index_path)
-        regional = row.get("regional_diagnostics")
-        if isinstance(regional, dict):
-            regional_path = path.parent / regional["file"]
-            row["regional_diagnostics"]["file"] = regional_path.relative_to(ROOT).as_posix()
-            if regional_path.is_file():
-                row["regional_diagnostics"]["sha256"] = sha256_file(regional_path)
-        if submission.get("schema_version") == "3.0":
-            discretization_path = path.parent / submission["spatial_discretization"]["file"]
-            row["spatial_discretization"]["file"] = discretization_path.relative_to(ROOT).as_posix()
-            if discretization_path.is_file():
-                discretization = load_json(discretization_path)
-                row["spatial_discretization"]["summary"] = discretization
-                case_manifest = discretization.get("case_manifest", {})
-                case_file = case_manifest.get("file")
-                if isinstance(case_file, str):
-                    row["spatial_discretization"]["summary"]["case_manifest"]["file"] = (
-                        (path.parent / case_file).relative_to(ROOT).as_posix()
-                    )
-            case_metrics_path = path.parent / submission["case_metrics"]["file"]
-            row["case_metrics"]["file"] = case_metrics_path.relative_to(ROOT).as_posix()
-            declared_artifacts = submission.get("prediction_artifacts", [])
-            checks_path = path.parent / "prediction-artifact-checks.json"
-            prediction_status: dict[str, Any] = {
-                "sharing": "declared" if declared_artifacts else "not_declared",
-                "declared_artifact_count": len(declared_artifacts),
-                "maintainer_check_status": "not_recorded",
-                "checked_artifact_count": 0,
-            }
-            if checks_path.is_file():
-                checks = load_json(checks_path)
-                successful_statuses = {
-                    "accessible",
-                    "format_checked",
-                    "metrics_recomputed",
-                }
-                prediction_status.update(
-                    {
-                        "maintainer_check_status": "recorded",
-                        "checked_artifact_count": sum(
-                            1
-                            for check in checks.get("checks", [])
-                            if isinstance(check, dict)
-                            and check.get("status") in successful_statuses
-                        ),
-                        "checks": deepcopy(checks.get("checks", [])),
-                        "check_file": checks_path.relative_to(ROOT).as_posix(),
-                        "check_sha256": sha256_file(checks_path),
-                    }
-                )
-            row["prediction_artifact_status"] = prediction_status
+        _populate_feed_fields(row, path.parent, path.parent.relative_to(ROOT))
         if submission.get("approval", {}).get("status") == "approved":
             validation_metadata = submission["approval"]["validation"]
             validation_path = path.parent / validation_metadata["evidence_file"]
@@ -569,6 +624,13 @@ def published_metric_value(value: int | float, decimal_places: int) -> tuple[Dec
 
 
 def claim_eligibility(release_status: str, row: dict[str, Any]) -> dict[str, Any]:
+    if row.get("private_preview") is True:
+        return {
+            "academic_citation": False,
+            "promotion": False,
+            "reason_code": "private_preview",
+            "reason": "Private single-row rehearsal only; not a published result or ranking claim.",
+        }
     if release_status == "prototype_dummy_data":
         if row.get("approval", {}).get("status") == "approved":
             return {
@@ -690,6 +752,11 @@ def add_release_rankings(
                     release_status, row
                 )
                 continue
+            if row.get("dataset_id") == "hiliftaeroml" and row.get("schema_version") == "3.0":
+                _require_hilift_v3(row)
+                if metric_id != "overall_score" or direction != "higher":
+                    raise ValueError("HiLiftAeroML must rank by higher overall_score")
+                # Both scopes compete within the same split, without renormalizing.
             raw_value = row["metric_values"][metric_id]
             rounded, ranked_value, display_value = published_metric_value(raw_value, decimal_places)
             groups.setdefault(row["split_id"], []).append((row, rounded, ranked_value, display_value))
@@ -726,6 +793,46 @@ def add_release_rankings(
                     "tie_count": tie_count,
                 }
                 row["claim_eligibility"] = claim_eligibility(release_status, row)
+
+
+def preview_hilift_submission(path: Path, *, manifest: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Validate one staged contributor package and return a private, single-row ranking.
+
+    Closed intake uses candidate dry-run validation; open intake uses contributor
+    validation. Staged assets render at their usual repository-relative paths.
+    This never enumerates submissions, constructs claims, or writes files.
+    """
+
+    from reference.hiliftaeroml.pilot.intake import intake_open
+
+    path = Path(path).resolve()
+    if path.is_dir():
+        path = path / "submission.json"
+    if path.name != "submission.json":
+        raise ValueError("expected a HiLiftAeroML submission.json or package directory")
+    row = load_json(path)
+    _require_hilift_v3(row)
+    if "approval" in row or "maintainer_validation" in row:
+        raise ValueError("private preview requires an unapproved contributor package")
+    policy = manifest_with_benchmark_contract(load_json(MANIFEST_PATH) if manifest is None else manifest)
+    opened = intake_open() is True
+    errors, _ = validate_submission_file(
+        path, policy, contributor_stage=opened, candidate_dry_run=not opened, require_registered_path=False,
+    )
+    if errors:
+        raise ValueError("invalid HiLiftAeroML preview: " + "; ".join(errors))
+
+    row.pop("$schema", None)
+    _populate_feed_fields(row, path.parent, Path("submissions") / row["dataset_id"] / row["submission_id"])
+    row["private_preview"] = True
+    rows = {row["dataset"]: [row]}
+    annotate_result_revisions(rows)
+    current = latest_rows_by_dataset(rows)
+    add_release_rankings(policy, current)
+    preview = current[row["dataset"]][0]
+    if "ranking" not in preview:
+        raise ValueError("missing HiLiftAeroML ranking policy")
+    return preview
 
 
 def claim_record_path(row: dict[str, Any]) -> str:
@@ -806,6 +913,8 @@ def scoring_support_file_binding(row: dict[str, Any]) -> dict[str, str] | None:
 
 
 def build_claim_record(manifest: dict[str, Any], row: dict[str, Any], row_index: int) -> dict[str, Any]:
+    if row.get("private_preview") is True:
+        raise ValueError("a private preview cannot generate a claim record")
     release = manifest["data_release"]
     result_revision = feed_result_revision(row)
 
@@ -1378,6 +1487,8 @@ def approval_documents(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build the maintainer-owned v3 validation record and approval metadata."""
 
+    if submission.get("dataset_id") == "hiliftaeroml":
+        _require_hilift_approval_open(submission)
     reviewed_submission = deepcopy(submission)
     reviewed_submission.pop("approval", None)
     profile_index_path = directory / reviewed_submission["profile_data"]["index_file"]
@@ -1469,31 +1580,12 @@ def approve_submission(
         return [f"cannot read submission: {error}"]
     if submission.get("schema_version") != "3.0":
         return ["new approvals require submission schema_version=3.0"]
-    if submission.get("dataset_id") == "hiliftaeroml":
-        specification = load_json(
-            ROOT / "benchmark-specs" / "hiliftaeroml" / "submission-spec.json"
-        )
-        scoring_support = specification.get("scoring_support", {})
-        profile_definition = specification.get("profile_definition", {})
-        official_profile = (
-            submission.get("profile_data", {}).get("format")
-            == "fluidsbench-hiliftaeroml-compact-profile-chunks-v2-candidate"
-        )
-        if (
-            specification.get("status") != "official"
-            or scoring_support.get("status") != "official"
-            or scoring_support.get("submissions_open") is not True
-            or profile_definition.get("status") != "official"
-            or not official_profile
-            or profile_definition.get("profile_ground_truth", {}).get("status")
-            != "published"
-            or profile_definition.get("evaluator_support", {}).get("status")
-            != "published"
-        ):
-            return [
-                "HiLiftAeroML approval is closed until scoring support, profile "
-                "truth, and any compact evaluator support are officially published"
-            ]
+    hilift = submission.get("dataset_id") == "hiliftaeroml"
+    if hilift:
+        try:
+            _require_hilift_approval_open(submission)
+        except ValueError as error:
+            return [str(error)]
     existing_approval = submission.get("approval")
     if existing_approval is not None and not update_existing:
         return ["submission already has approval metadata; pass --update-existing to update its PR URL"]
@@ -1518,19 +1610,25 @@ def approve_submission(
 
     reviewed = deepcopy(submission)
     reviewed.pop("approval", None)
-    pre_errors, _ = validate_many([path])
+    if hilift and existing_approval is None:
+        pre_errors, _ = validate_many([path], contributor_stage=True)
+    else:
+        pre_errors, _ = validate_many([path])
     if pre_errors:
         return [f"cannot approve an invalid source package: {error}" for error in pre_errors]
 
-    validation, approved_submission = approval_documents(
-        reviewed,
-        path.parent,
-        validated_by=validated_by,
-        validated_at=validated_at,
-        approved_by=approved_by,
-        approved_at=approved_at,
-        pull_request_url=pull_request_url,
-    )
+    try:
+        validation, approved_submission = approval_documents(
+            reviewed,
+            path.parent,
+            validated_by=validated_by,
+            validated_at=validated_at,
+            approved_by=approved_by,
+            approved_at=approved_at,
+            pull_request_url=pull_request_url,
+        )
+    except ValueError as error:
+        return [str(error)]
     if dry_run:
         print(json.dumps({"maintainer_validation": validation, "submission": approved_submission}, indent=2))
         return []

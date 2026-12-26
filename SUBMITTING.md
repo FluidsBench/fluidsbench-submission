@@ -3,6 +3,24 @@
 Start with the [dataset index](benchmark-specs/README.md) and your dataset's quickstart.
 The steps below apply to every accepted dataset.
 
+## HiLiftAeroML public-v3 preview — intake closed
+
+**Do not open a result PR.** Follow the [local pilot](benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview)
+instead of the branch and contributor steps below. No HLPW6 installation is required.
+`surface_only` is capped at **60/100**; `surface_and_volume` at **100/100**. For surface only, volume and velocity-profile
+components earn zero points without reweighting.
+
+From the repository root, use a completed method form, matching scoring profiles and a new output root outside the checkout.
+Replace the placeholders below. For a native pilot ZIP, add `--sha256-file PATH` to `package`; omit it for a scored directory.
+For variable non-native inputs or outputs mapped by interpolation, see [when to add `--case-counts PATH`](benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#variable-model-point-counts).
+
+```text
+python -m reference.hiliftaeroml.pilot package <scored-or-zip> --config METHOD --profiles <profiles-dir> --output <NEW_ROOT>
+FLUIDSBENCH_HILIFT_PROFILES=<profiles-dir> python scripts/validate_submission.py --candidate-dry-run <NEW_ROOT>/submissions/hiliftaeroml/<id>/submission.json
+```
+
+A dry run is a local check only, not approval or publication. The [private test kit](CLOSED_TEST.md) uses a separate format.
+
 ## Set up your submission branch
 
 On GitHub, [fork the submission repository](https://github.com/FluidsBench/fluidsbench-submission/fork)

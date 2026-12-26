@@ -119,8 +119,7 @@ leaderboard uses `archive_url: null`; an official release must provide an immuta
 release-view URLs containing the release ID. The separate full `source_commit` records repository provenance without creating a
 self-referential commit hash.
 
-HiLiftAeroML selects the compact-v2 prediction format and remains closed for
-submissions. Its public comparison truth covers 1,355 unique cases and eight
+HiLiftAeroML intake remains closed. Its public comparison truth covers 1,355 unique cases and eight
 case sets; plot truth does not replace the authorized evaluator support.
 
 Official `asset_base_url` and `release_view_url` values are clean HTTPS directory bases: their final path segment is exactly the
@@ -172,7 +171,9 @@ SHA-256 before opening a dataset or publishing a new contract.
 
 ## HiLiftAeroML local support for a coordinated dry run
 
-HiLiftAeroML is coming soon. A maintainer with authorized native-profile truth
+For the [local public-v3 preview](../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview), set `FLUIDSBENCH_HILIFT_PROFILES` to the same scoring profiles used by `package` and run `--candidate-dry-run`. This does not authorize intake.
+
+**Historical compact-v2 replay only:** a maintainer with authorized native-profile truth
 and complete native outputs for the target case set can materialize an evaluator-owned scoring support release locally:
 
 ```bash

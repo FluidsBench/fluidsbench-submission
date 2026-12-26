@@ -29,7 +29,9 @@ def check_contract() -> dict:
     root = dataset_root()
     spec = read_json(root / "submission-spec.json")
     if spec["scoring_support"]["submissions_open"] is not False:
-        raise ContractError("this command is only for the closed pilot")
+        from .intake import intake_open
+        if not intake_open():
+            raise ContractError("invalid HiLiftAeroML intake state")
     if contract_identity() != CONTRACT:
         raise ContractError("the numerical pilot contract has changed")
     if any(spec[k] != scoring()[k] for k in ("metrics", "overall_score_composite", "component_score_groups", "ranking")):
@@ -167,7 +169,8 @@ def audit(profiles: Path, split: str) -> dict:
 def check_support_counts() -> dict:
     from ...scoring_support import load_support_release
 
-    candidate = read_json(dataset_root() / "submission-spec.json")["scoring_support"]["candidate_manifest"]
+    support = read_json(dataset_root() / "submission-spec.json")["scoring_support"]
+    candidate = support if support["status"] == "official" else support["candidate_manifest"]
     path = dataset_root() / candidate["manifest_file"]
     if sha256_file(path) != candidate["manifest_sha256"]:
         raise ContractError("candidate support manifest differs")

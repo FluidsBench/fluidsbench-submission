@@ -95,7 +95,7 @@ def stage_demo_profiles(
 
 
 def verify_profiles(
-    root: Path, reader, entry: dict, chunks: list, *, demo: bool
+    root: Path, reader, entry: dict, chunks: list, *, demo: bool, native_v3=False
 ) -> tuple[dict[str, dict[str, float]], set[str]]:
     """Rescore from support and NPZs; return scores and root-relative files except index.json."""
     root = evaluator._root_directory(root, "closed profiles")
@@ -112,7 +112,7 @@ def verify_profiles(
     if demo:
         header = _demo_identity(entry)
     else:
-        header = staging._native_identity(entry, staging._official_split(entry))
+        header = staging._native_identity(entry, staging._official_split(entry), native_v3=native_v3)
     ids = entry["test_case_ids"]
     size = staging._CASES_PER_CHUNK
     if len(chunks) != len(range(0, len(ids), size)):

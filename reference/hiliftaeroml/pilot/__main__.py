@@ -1,4 +1,4 @@
-"""Closed local HiLiftAeroML evaluation and review; no public result submission."""
+"""Local HiLiftAeroML evaluation, review and schema-v3 packaging."""
 
 from __future__ import annotations
 
@@ -79,6 +79,13 @@ def parser():
     review.add_argument("--profiles", type=Path, required=True)
     review.add_argument("--config", type=Path)
     review.add_argument("--output", type=Path, required=True)
+    native = commands.add_parser("package", help="Build a schema-v3 result tree; does not submit")
+    native.add_argument("source", type=Path, help="Native scored directory or verified ZIP")
+    native.add_argument("--sha256-file", type=Path, help="Required for ZIP input")
+    native.add_argument("--config", type=Path, required=True)
+    native.add_argument("--profiles", type=Path, required=True)
+    native.add_argument("--case-counts", type=Path, help="Measured variable representation sizes (JSON)")
+    native.add_argument("--output", type=Path, required=True, help="Fresh root outside this checkout")
     package = commands.add_parser("package-closed", help="Build a private one-result test tree")
     package.add_argument("source", type=Path, help="Scored directory or current native pilot ZIP")
     package.add_argument("--checksum", type=Path, help="Required for ZIP input")
@@ -98,6 +105,10 @@ def parser():
 
 def run(args):
     cmd = args.command
+    if cmd == "package":
+        from .intake import package_native
+        return package_native(args.source, args.output, profiles=args.profiles, config=args.config,
+                              checksum=args.sha256_file, case_counts=args.case_counts)
     if cmd in ("package-closed", "validate-closed"):
         from .closed import package_closed, validate_closed
 

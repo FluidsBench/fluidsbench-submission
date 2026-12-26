@@ -1,6 +1,6 @@
 # HiLiftAeroML closed-candidate participant guide
 
-**For new runs, use the [local scoring pilot](LOCAL_PILOT.md).** It supports surface-only (60/100 maximum) and combined (100/100 maximum) predictions without changing the weights. The instructions below describe the older, full-scope-only candidate replay, not the new pilot or a live intake route.
+**For new runs, use the [local scoring pilot](LOCAL_PILOT.md) and [public-v3 preview](LOCAL_PILOT.md#public-v3-preview).** Both `surface_only` (60/100 cap) and `surface_and_volume` (100/100 cap) use fixed weights. Intake remains closed. The instructions below are for historical full-scope replay only.
 
 This guide describes how to prepare and locally validate a HiLiftAeroML
 FluidsBench schema-v3 candidate. It is intentionally not an invitation to

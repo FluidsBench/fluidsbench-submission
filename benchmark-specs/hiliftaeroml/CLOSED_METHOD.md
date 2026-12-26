@@ -213,6 +213,8 @@ without sampling or connectivity, and verified one-to-one coverage:
   `volume.expected_count`. Check predicted counts, missing and duplicate counts
   too. Summarize over the selected cases. These counts describe the scoring
   support, **not** necessarily the training samples or pre-mapping outputs.
+  For the public-v3 preview, record variable non-native sizes during inference in a
+  [separate `--case-counts` JSON file](LOCAL_PILOT.md#variable-model-point-counts).
 - For a reported comparison use the same entity names in all three lists.
   Fractions use the same fixed/per-case shapes, in `[0,1]`. Compute each ratio
   from that case's represented and native counts before summarizing. If a
@@ -253,6 +255,8 @@ Run `pilot check-method "$entry" "$run/method.json"` again. If the run was
 already scored, check against the **scored entry** rather than a new entry with
 the same split. For a pilot ZIP the embedded entry is authoritative.
 
+- For the local [public-v3 preview](LOCAL_PILOT.md#public-v3-preview), pass the completed form to
+  `package` with `--config "$run/method.json"` for either a scored directory or a native ZIP.
 - For [private stage-review](LOCAL_PILOT.md), supply `--config "$run/method.json"`.
   Without it, staging produces an incomplete `method.draft.json`. Review
   `participant_blockers` separately from `release_blockers`.

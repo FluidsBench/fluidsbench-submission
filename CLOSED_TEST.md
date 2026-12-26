@@ -1,6 +1,6 @@
 # Test a HiLiftAeroML result for FluidsBench
 
-**Private trial. Do not push, email a ZIP or open a GitHub PR.** Run inference yourself, score locally against reference CFD, then rehearse adding **one new result directory**. No HLPW6 installation, cluster access or hosted dashboard is needed. The closed format is not the historical public schema-v3 candidate. Public intake remains closed.
+**Private trial. Do not push, email a ZIP or open a GitHub PR.** Run inference yourself, score locally against reference CFD, then rehearse adding **one new result directory**. No HLPW6 installation, cluster access or hosted dashboard is needed. This kit uses `package-closed` and `validate-closed`, not the separate [public-v3 preview](benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview). Public intake remains closed.
 
 ## 1. Install from the private kit
 

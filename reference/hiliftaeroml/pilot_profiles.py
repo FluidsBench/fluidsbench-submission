@@ -45,7 +45,7 @@ def _official_split(entry: dict) -> dict:
     return split
 
 
-def _inputs(root: Path, profiles) -> tuple[str, dict, list[dict], list[dict]]:
+def _inputs(root: Path, profiles, *, native_v3=False) -> tuple[str, dict, list[dict], list[dict]]:
     def read(name: str) -> tuple[dict, str]:
         return load_json(evaluator._safe_child(root, name, name), label=name)
 
@@ -106,15 +106,20 @@ def _inputs(root: Path, profiles) -> tuple[str, dict, list[dict], list[dict]]:
             row.get("case_id") if isinstance(row, dict) else None for row in rows
         ] != ids:
             raise ValueError("pilot cases must cover the exact ordered split")
-    return scope, _native_identity(entry, split), index["cases"], metrics["cases"]
+    return scope, _native_identity(entry, split, native_v3=native_v3), index["cases"], metrics["cases"]
 
 
-def _native_identity(entry: dict, split: dict) -> dict:
+def _native_identity(entry: dict, split: dict, *, native_v3=False) -> dict:
     submission = entry.get("submission_id")
     if not isinstance(submission, str) or not evaluator._SAFE_SUBMISSION_ID.fullmatch(submission):
         raise ValueError("pilot submission_id is not a FluidsBench submission_id")
     scope = entry["prediction_scope"]
-    if scope == _SURFACE:
+    if native_v3:
+        from .pilot.intake import FORMAT, CONTRACT
+        header = {"schema_version": "3.0", "format": FORMAT, "prediction_scope": scope,
+                  "contract_sha256": CONTRACT}
+    elif scope == _SURFACE:
+        # Legacy surface-only staging is not a native v3 submission.
         # This draft has no compact-v2 contract or release binding.
         header = {
             "schema": "hiliftaeroml-surface-cp-profile-chunk-v1-draft",

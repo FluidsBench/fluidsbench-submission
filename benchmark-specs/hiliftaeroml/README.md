@@ -3,7 +3,7 @@
 # HiLiftAeroML: prepare a candidate result
 
 **Public submissions are closed.** The [local scoring pilot](LOCAL_PILOT.md) accepts `surface_only` (maximum **60/100**) or `surface_and_volume` (maximum **100/100**) for all 14 splits. Both use the same weights. Missing volume fields and velocity profiles earn zero points; remaining weights do not increase.
-Start with the [private result rehearsal](../../CLOSED_TEST.md) to test the one-directory workflow. This does not open public intake.
+Use the [public-v3 preview](LOCAL_PILOT.md#public-v3-preview) to package and dry-run a scored directory or native pilot ZIP locally. No HLPW6 installation is required. The [private result rehearsal](../../CLOSED_TEST.md) uses a separate format.
 
 The [participant guide](PARTICIPANT_GUIDE.md) and [compact-v2 packaging example](../../examples/hiliftaeroml-v3-candidate/README.md) document the earlier, full-scope-only assembler. Its native receipts and profile bindings remain required for historical replay. Do not use that assembler to label a surface-only draft as a full result. See the [activation checklist](CANDIDATE_ACTIVATION_CHECKLIST.md).
 
@@ -129,7 +129,7 @@ within each graph, pools graph weighted SSE and SST within the case, and then
 macro-averages complete-case R2 equally. Physical connected-cut arc length is
 the weight; disconnected graphs must never be joined by a new scoring edge.
 
-Volume velocity uses exactly five stations: `B.2`, `B.3`, `C.1`, `C.2`, and
+For `surface_and_volume`, velocity uses exactly five stations: `B.2`, `B.3`, `C.1`, `C.2`, and
 `C.3`. Each station retains 801 requested rows, its authoritative validity
 mask, physical polyline arc-length weights, and explicit gaps. Truth is centered
 within each station; station SSE and SST are pooled within the case before the
@@ -137,9 +137,8 @@ equal-case macro average. Invalid runs remain serialized with zero weight and
 must not be interpolated or bridged in evaluator support; participant arrays
 contain only the valid rows in evaluator-defined order.
 
-Compact profile-v2 is the official and sole participant-facing profile
-representation. Earlier HiLift profile package formats are not accepted. The current
-`submission-spec.json` selects the unchanged compact contract. Its historical
+The public-v3 preview includes Cp cuts for both scopes and velocity profiles only for `surface_and_volume`.
+For historical full-scope replay, `submission-spec.json` selects compact-v2. The original
 `-candidate` identifiers and contract metadata remain frozen to preserve the
 validated support, all 23 package archives, and their recorded scores.
 Representation selection does not publish support or attest the implementation.
@@ -256,7 +255,9 @@ metrics, component scores, weights, and overall score are unchanged.
 
 ## Closed schema-v3 workflow
 
-Use the configuration template and instructions in
+For the [public-v3 preview](LOCAL_PILOT.md#public-v3-preview), use `package` and set `FLUIDSBENCH_HILIFT_PROFILES` for the candidate dry run.
+
+**Historical full-scope replay only:** use the configuration template and instructions in
 [`../../examples/hiliftaeroml-v3-candidate/`](../../examples/hiliftaeroml-v3-candidate/)
 and [`PARTICIPANT_GUIDE.md`](PARTICIPANT_GUIDE.md). The assembler consumes the
 native evaluator's complete case-set aggregate, separate surface and volume
@@ -270,7 +271,7 @@ Validate a resulting directory with `scripts/validate_submission.py` in
 closed candidate contract. It does not open submissions, grant owner approval,
 or create a leaderboard entry.
 
-The machine-readable authorities are:
+The historical replay uses these machine-readable authorities:
 
 - [`submission-spec.json`](submission-spec.json) for metrics, weights, split
   aliases, and lifecycle status;

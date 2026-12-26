@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -119,6 +120,8 @@ OPEN_REPRODUCIBILITY_CONTRACTS = {
     "2.0": "open-reproducibility-2.0",
     "3.0": "open-reproducibility-3.0",
 }
+# Keep the native replay dependencies out of unrelated and historical validation.
+HILIFT_NATIVE_FORMAT = "fluidsbench-hiliftaeroml-native-profile-chunks-v3"
 HILIFT_PROFILE_IMPLEMENTATION_BINDING = {
     "status": "unbound_worktree_candidate",
     "activation_effect": "none",
@@ -5908,6 +5911,16 @@ def validate_regional_diagnostics(
         add(f"regional-diagnostics.json is invalid: {error}")
 
 
+def _is_hilift_native(submission: dict[str, Any]) -> bool:
+    profile = submission.get("profile_data")
+    return (
+        submission.get("schema_version") == "3.0"
+        and submission.get("dataset_id") == "hiliftaeroml"
+        and isinstance(profile, dict)
+        and profile.get("format") == HILIFT_NATIVE_FORMAT
+    )
+
+
 def validate_open_reproducibility(
     add: Any,
     directory: Path,
@@ -6058,7 +6071,15 @@ def validate_open_reproducibility(
         add("submitted_evaluation evidence requires an official dataset specification")
 
     ground_truth_source = "the leaderboard manifest"
-    if candidate_dry_run and submission.get("dataset_id") == "hiliftaeroml":
+    native_hilift = _is_hilift_native(submission)
+    if native_hilift:
+        # The same pinned evaluator support is authoritative for preview and
+        # approval. The leaderboard's display truth is not a scoring input.
+        from reference.hiliftaeroml.pilot.intake import support_binding
+
+        ground_truth = support_binding()
+        ground_truth_source = "the HiLiftAeroML native profile support binding"
+    elif candidate_dry_run and submission.get("dataset_id") == "hiliftaeroml":
         profile_definition = dataset_spec.get("profile_definition")
         ground_truth = (
             profile_definition.get("candidate_dry_run_profile_ground_truth", {})
@@ -6122,8 +6143,8 @@ def validate_open_reproducibility(
     if sha256_file(validation_path) != validation_metadata.get("evidence_sha256"):
         add("maintainer-validation.json does not match approval.validation.evidence_sha256")
     try:
-        validation = load_json(validation_path)
-    except (OSError, json.JSONDecodeError) as error:
+        validation = load_submission_json(validation_path) if native_hilift else load_json(validation_path)
+    except (OSError, json.JSONDecodeError, SubmissionJSONError) as error:
         add(f"cannot read maintainer validation evidence: {error}")
         return
     for error in schema_errors(
@@ -6132,6 +6153,10 @@ def validate_open_reproducibility(
         schema_version="v3" if submission_schema_version == "3.0" else "v2",
     ):
         add(f"maintainer-validation.json {error}")
+    if not isinstance(validation, dict):
+        return
+    if native_hilift and "prediction_artifact_checks_sha256" in validation:
+        add("HiLiftAeroML native receipts must not declare prediction artifact checks")
 
     for key in ("submission_id", "dataset_id", "split_id", "case_set_id"):
         if validation.get(key) != submission.get(key):
@@ -6150,7 +6175,8 @@ def validate_open_reproducibility(
         if validation.get(validation_key) != submitted_value:
             add(f"maintainer-validation.json {validation_key} must match submission profile_data")
         if validation.get(validation_key) != ground_truth.get(manifest_key):
-            add(f"maintainer-validation.json {validation_key} must match the leaderboard manifest")
+            source = ground_truth_source if native_hilift else "the leaderboard manifest"
+            add(f"maintainer-validation.json {validation_key} must match {source}")
 
     try:
         submitted_date = date.fromisoformat(submission["submitted_at"])
@@ -6949,6 +6975,54 @@ def allows_unmeasured_drivaernetplusplus_timing(
     )
 
 
+def _validate_hilift_native(
+    add: Any,
+    path: Path,
+    submission: dict[str, Any],
+    manifest: dict[str, Any],
+    dataset_spec: dict[str, Any],
+    spec_split: dict[str, Any],
+    *,
+    contributor_stage: bool,
+    candidate_dry_run: bool,
+) -> dict[str, int]:
+    """Replay native v3 evidence without delegating acceptance or maintainer review."""
+    from reference.hiliftaeroml.pilot import intake
+
+    if path.name != "submission.json" or submission["profile_data"]["format"] != intake.FORMAT:
+        raise ValueError("expected a native HiLiftAeroML submission.json")
+    if "prediction_artifacts" in submission or "regional_diagnostics" in submission:
+        raise ValueError("native packages do not accept prediction_artifacts or regional_diagnostics")
+    if contributor_stage and "approval" in submission:
+        raise ValueError("contributors must leave approval absent")
+
+    opened = intake.intake_open()
+    status = submission["scoring_support"]["status"]
+    if candidate_dry_run:
+        if opened is not False or status != "candidate":
+            raise ValueError("candidate dry-run requires closed intake and candidate scoring support")
+        support = dataset_spec["scoring_support"]
+        if any(key in binding for binding in (support, support["candidate_manifest"])
+               for key in ("owner_approval", "publication_validation")):
+            raise ValueError("candidate scoring support must not claim approval or publication validation")
+    elif opened is not True or status != "official":
+        raise ValueError("public intake is closed or scoring support is not official; "
+                         "closed candidates require --candidate-dry-run")
+
+    profiles = os.environ.get("FLUIDSBENCH_HILIFT_PROFILES")
+    if not profiles or not profiles.strip():
+        raise ValueError("set FLUIDSBENCH_HILIFT_PROFILES to the pinned native scoring profiles")
+    stats = intake.validate_native(path.parent, profiles=Path(profiles))
+    evidence = load_submission_json(path.parent / "evaluation-evidence.json")
+    if not isinstance(evidence, dict) or evidence.get("status") != "submitted_evaluation":
+        raise ValueError("native packages require evaluation-evidence.status=submitted_evaluation")
+    validate_open_reproducibility(
+        add, path.parent, submission, evidence, manifest, dataset_spec, spec_split,
+        contributor_stage=contributor_stage, candidate_dry_run=candidate_dry_run,
+    )
+    return {"cases": stats["cases"], "series": stats["series"]}
+
+
 def validate_submission_file(
     path: Path,
     manifest: dict[str, Any] | None = None,
@@ -7012,6 +7086,15 @@ def validate_submission_file(
         add(error)
     if errors:
         return errors, stats
+
+    native_hilift = _is_hilift_native(submission)
+    if native_hilift:
+        if dev_intake:
+            add("--dev-intake is not supported for native HiLiftAeroML submissions")
+        if profile_support_release is not None or opened_profile_support_release is not None:
+            add("native HiLiftAeroML uses FLUIDSBENCH_HILIFT_PROFILES, not --profile-support-release")
+        if errors:
+            return errors, stats
 
     if manifest is None:
         manifest = manifest_with_benchmark_contract(load_json(MANIFEST_PATH))
@@ -7265,7 +7348,7 @@ def validate_submission_file(
         add(f"missing benchmark specification: {spec_path.relative_to(ROOT)}")
         return errors, stats
     dataset_spec = load_json(spec_path)
-    if dataset["slug"] == "hiliftaeroml":
+    if dataset["slug"] == "hiliftaeroml" and not native_hilift:
         try:
             dataset_spec = hilift_candidate_profile_view(
                 dataset_spec, spec_path,
@@ -7331,6 +7414,19 @@ def validate_submission_file(
     )
     if submission.get("dataset_version") != dataset_spec.get("dataset_version"):
         add(f"dataset_version must equal {dataset_spec.get('dataset_version')!r} from the benchmark specification")
+    if native_hilift:
+        # Native replay binds its own evaluator revision, not the historical
+        # compact-v2 reference in the candidate specification.
+        if not errors:
+            try:
+                stats = _validate_hilift_native(
+                    add, path, submission, manifest, dataset_spec, spec_split,
+                    contributor_stage=contributor_stage, candidate_dry_run=candidate_dry_run,
+                )
+            except (ImportError, OSError, ValueError, LookupError, TypeError, AttributeError,
+                    ArithmeticError, StopIteration) as error:
+                add(f"HiLiftAeroML native validation failed: {error}")
+        return errors, stats
     if submission.get("evaluation", {}).get("reference_version") != dataset_spec.get("evaluation_reference_version"):
         add(
             "evaluation.reference_version must equal the evaluator release declared by the benchmark specification"

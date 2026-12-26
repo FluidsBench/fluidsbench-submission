@@ -1,6 +1,7 @@
 # HiLiftAeroML compact-v2 candidate packaging
 
-Compact-v2 is the sole selected participant profile representation. Public
+For new runs in either scope, use the [local public-v3 preview](../../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview).
+This compact-v2 example is for historical full-scope replay only. Public
 submissions remain closed: immutable evaluator support publication, complete
 implementation bindings, source pins, and release-specific owner approval are
 still required. See the [participant guide](../../benchmark-specs/hiliftaeroml/PARTICIPANT_GUIDE.md)

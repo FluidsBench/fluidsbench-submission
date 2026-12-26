@@ -5,8 +5,8 @@ The authoritative repositories are `FluidsBench/fluidsbench-submission` and
 
 AirfRANS Full, Scarce and AoA extrapolation, AhmedML, WindsorML, DrivAerML and
 DrivAerNet++ accept packages through contributor validation and maintainer approval.
-AirfRANS Reynolds remains closed. HiLiftAeroML, BlendedNet, Rotor37 and VKI-LS59
-are coming soon. The latest HiLiftAeroML scientific work is retained.
+AirfRANS Reynolds and HiLiftAeroML remain closed. The HiLiftAeroML [public-v3 preview](../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview)
+is for local validation only. BlendedNet, Rotor37 and VKI-LS59 are coming soon.
 
 The initial source has no inherited Git history or trial submissions. The
 leaderboard remains empty and unreleased until an explicit official publication.
