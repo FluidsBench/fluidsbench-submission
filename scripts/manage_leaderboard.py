@@ -17,6 +17,7 @@ from typing import Any
 from urllib.parse import unquote, urlencode, urlsplit, urlunsplit
 
 if __package__:
+    from .ci_submission_scope import changed_packages
     from .profile_truth_publication import binding_errors as publication_binding_errors, publication_errors
     from .display_replacements import apply_display_replacements
     from .validate_submission import (
@@ -37,6 +38,7 @@ if __package__:
         validate_submission_file,
     )
 else:
+    from ci_submission_scope import changed_packages
     from profile_truth_publication import binding_errors as publication_binding_errors, publication_errors
     from display_replacements import apply_display_replacements
     from validate_submission import (
@@ -1693,6 +1695,10 @@ def main() -> int:
     build_parser = subparsers.add_parser("build", help="validate and regenerate all leaderboard feeds")
     check_parser = subparsers.add_parser("check", help="validate submissions and verify generated feeds")
     check_parser.add_argument(
+        "--ci-diff", type=Path,
+        help="Use the captured merge diff for package-only PRs targeting main. All other events validate every package.",
+    )
+    check_parser.add_argument(
         "--workers", type=int, choices=range(1, 5), default=1,
         help="Number of parallel package validators (default: 1).",
     )
@@ -1752,9 +1758,18 @@ def main() -> int:
     paths = getattr(args, "paths", None) or None
     stored_manifest = load_json(MANIFEST_PATH)
     manifest = manifest_with_benchmark_contract(stored_manifest)
+    if getattr(args, "ci_diff", None) is not None:
+        paths = changed_packages(ROOT, args.ci_diff)
+        if paths:
+            print(f"Changed packages to check alongside the full result index: {len(paths)}", flush=True)
+            for directory in paths:
+                print(f"  {directory.relative_to(ROOT)}", flush=True)
+        else:
+            print("Checking the full submission archive.", flush=True)
     errors, totals = validate_many(
         paths, manifest=manifest, dev_intake=args.dev_intake, allow_empty=True,
         workers=getattr(args, "workers", 1),
+        check_all_metadata=args.command == "check" and bool(paths),
     )
     if errors:
         return print_errors(errors)
@@ -1771,8 +1786,9 @@ def main() -> int:
         errors = check_generated_feeds(stored_manifest)
         if errors:
             return print_errors(errors)
+        noun = "submission" if totals["submissions"] == 1 else "submissions"
         print(
-            f"Validated {totals['submissions']} submissions, {totals['cases']} cases, and "
+            f"Validated {totals['submissions']} {noun}, {totals['cases']} cases, and "
             f"{totals['series']} profile series; generated feeds are synchronized."
         )
     else:
