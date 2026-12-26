@@ -70,9 +70,17 @@ Once the required checks and review have passed, add each eligible PR to the mer
 enter the queue together. Reviewers can continue with the next PR while GitHub checks the combined changes. If the
 queue removes a PR, look at the failing job before retrying. A new push supersedes a previous run on the same PR only.
 
-The two required jobs each run `python scripts/manage_leaderboard.py check --workers 4`. Independent packages run in
-separate processes. Duplicate identifiers, result revision history and generated feeds are still checked across the
-repository. For local debugging use the default single worker or select 1–4 workers. A process failure fails the check.
+Both required jobs run the full test suite. On PRs to `main` that only add or edit ordinary files within submission
+packages, the expensive package checks cover every changed package. Both jobs still check identifiers, revision
+relationships and generated feeds across the repository. Contributor scope and provenance requirements are unchanged.
+
+Each job captures the merged tree's diff against its verified first parent before testing. The archive job reads that
+same comparison without needing Git history in the extracted tree. Deletions, renames, shared files, uncertain diffs
+and non-PR events all select the full archive. Every merge group checks all submissions before the merge. For a manual
+override of a package-only PR, run the full checks on the exact proposed merge tree first.
+
+Run `python scripts/manage_leaderboard.py check --workers 4` locally for a full check. The default is one worker.
+A process failure fails the check.
 
 ## Activate a dataset support release
 
