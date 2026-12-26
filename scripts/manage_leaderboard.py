@@ -1692,6 +1692,10 @@ def main() -> int:
     validate_parser.add_argument("paths", nargs="*", type=Path)
     build_parser = subparsers.add_parser("build", help="validate and regenerate all leaderboard feeds")
     check_parser = subparsers.add_parser("check", help="validate submissions and verify generated feeds")
+    check_parser.add_argument(
+        "--workers", type=int, choices=range(1, 5), default=1,
+        help="Number of parallel package validators (default: 1).",
+    )
     for intake_parser in (validate_parser, build_parser, check_parser):
         intake_parser.add_argument(
             "--dev-intake",
@@ -1739,14 +1743,19 @@ def main() -> int:
         )
         if errors:
             return print_errors(errors)
-        action = "Prepared" if args.dry_run else "Approved and rebuilt feeds for"
+        action = "Approved" if args.skip_feed_build else "Approved and rebuilt feeds for"
+        if args.dry_run:
+            action = "Prepared"
         print(f"{action} {args.path}.")
         return 0
 
     paths = getattr(args, "paths", None) or None
     stored_manifest = load_json(MANIFEST_PATH)
     manifest = manifest_with_benchmark_contract(stored_manifest)
-    errors, totals = validate_many(paths, manifest=manifest, dev_intake=args.dev_intake, allow_empty=True)
+    errors, totals = validate_many(
+        paths, manifest=manifest, dev_intake=args.dev_intake, allow_empty=True,
+        workers=getattr(args, "workers", 1),
+    )
     if errors:
         return print_errors(errors)
     errors = release_contract_errors(manifest)

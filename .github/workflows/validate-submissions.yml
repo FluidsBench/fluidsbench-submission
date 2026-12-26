@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# Only supersede earlier checks on this same PR. Keep every merge group and
+# branch push independent, even when multiple maintainers merge at once.
+concurrency:
+  group: validate-submissions-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -73,7 +79,7 @@ jobs:
           intake_args=()
           python scripts/validate_submission.py --contributor-stage "${intake_args[@]}" "$submission_dir"
       - name: Validate source submissions and verify generated feeds
-        run: python scripts/manage_leaderboard.py check
+        run: python scripts/manage_leaderboard.py check --workers 4
 
   history-free-source:
     runs-on: ubuntu-latest
@@ -99,4 +105,4 @@ jobs:
           python -m pytest -q
           python scripts/validate_scoring_supports.py
           # This also validates all source submissions.
-          python scripts/manage_leaderboard.py check
+          python scripts/manage_leaderboard.py check --workers 4

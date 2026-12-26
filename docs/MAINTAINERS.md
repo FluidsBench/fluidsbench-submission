@@ -48,7 +48,9 @@ Use this approval workflow for all open datasets listed in the [dataset index](.
    feeds.
 5. A maintainer can run the **Maintainer approve and regenerate** workflow with the exact submission path, validator/approver
    identities, validation timestamp, and approval date. Select the submission branch; the approval PR targets the dispatched branch.
-   The workflow creates the validation record, binds its PR URL and rebuilds the feeds.
+   The workflow creates the validation record, binds its PR URL and verifies all feeds. When the release status is
+   `unreleased`, the feeds stay empty and the workflow leaves the shared manifest timestamp unchanged. Other release
+   states retain the normal feed rebuild and release checks.
    Wait for the dispatch to finish updating the draft, then review its final diff. Because the workflow uses `GITHUB_TOKEN`,
    [GitHub requires](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
    a maintainer to select **Approve workflows to run** on the generated PR. Approve the checks for the latest
@@ -61,6 +63,16 @@ Use this approval workflow for all open datasets listed in the [dataset index](.
 External pull requests are restricted to one entirely new submission directory. Maintainers may deliberately apply the restricted
 `trusted-maintenance` label to allow a reviewed external repository-maintenance contribution; validation/approval changes must still
 come from a maintainer-owned branch.
+
+## Concurrent reviews
+
+Once the required checks and review have passed, add each eligible PR to the merge queue. Independent approvals can
+enter the queue together. Reviewers can continue with the next PR while GitHub checks the combined changes. If the
+queue removes a PR, look at the failing job before retrying. A new push supersedes a previous run on the same PR only.
+
+The two required jobs each run `python scripts/manage_leaderboard.py check --workers 4`. Independent packages run in
+separate processes. Duplicate identifiers, result revision history and generated feeds are still checked across the
+repository. For local debugging use the default single worker or select 1–4 workers. A process failure fails the check.
 
 ## Activate a dataset support release
 
