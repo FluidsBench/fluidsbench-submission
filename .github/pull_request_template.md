@@ -2,6 +2,7 @@
 
 - Dataset:
 - Split:
+- Prediction scope (if applicable):
 - Submission ID:
 - Model:
 
@@ -34,7 +35,8 @@
       declared open result-data licence.
 - [ ] **Validation and review:** I successfully ran
       `python3 scripts/validate_submission.py --contributor-stage <submission-directory>` and retained the
-      calculation evidence that maintainers may request. This command covers all five open datasets.
+      calculation evidence that maintainers may request. For HiLiftAeroML native v3 I set
+      `FLUIDSBENCH_HILIFT_PROFILES` to the installed scoring profiles used for packaging.
 
 ## Optional metric verification
 

@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from reference.hiliftaeroml.pilot import intake
+from reference.hiliftaeroml.pilot.contracts import EVALUATOR_VERSION, SCOPES
 from scripts import manage_leaderboard as manager
 from scripts import validate_submission as validator
 
@@ -45,7 +46,7 @@ def native(tmp_path, monkeypatch):
     (root / "profiles").mkdir(parents=True)
     (root / "profiles/index.json").write_text("{}")
     evidence = root / "evaluation-evidence.json"
-    evidence.write_text('{"status":"submitted_evaluation"}')
+    evidence.write_text(json.dumps({"status": "submitted_evaluation", "reference_version": EVALUATOR_VERSION}))
     submission = {
         "schema_version": "3.0", "submission_id": root.name, "submitted_at": "2025-01-01",
         "dataset": dataset["name"], "dataset_id": dataset["slug"], "dataset_version": "test",
@@ -53,7 +54,7 @@ def native(tmp_path, monkeypatch):
         "model_type": "test", "model_types": ["test"], "prediction_scope": "surface_only",
         "methodology": {"record_kind": "submitter_reported"},
         "reproducibility": {"contract_version": "open-reproducibility-3.0"},
-        "evaluation": {"reference_version": "native", "evidence_file": evidence.name,
+        "evaluation": {"reference_version": EVALUATOR_VERSION, "evidence_file": evidence.name,
                        "evidence_sha256": validator.sha256_file(evidence)},
         "profile_data": {"format": intake.FORMAT, "index_file": "profiles/index.json",
                          "profile_ground_truth_release_id": truth["release_id"],
@@ -64,12 +65,16 @@ def native(tmp_path, monkeypatch):
         "metric_values": {"overall_score": 0},
     }
 
-    def validate(**kwargs):
+    def validate(*, spec_version=EVALUATOR_VERSION, **kwargs):
         spec = {
             "status": "official" if gate.return_value else "owner_review_required",
             "dataset_id": dataset["slug"], "dataset_version": "test", "splits": [split],
-            "evaluation_reference_version": "historical-compact",
-            "scoring_support": {"candidate_manifest": {"status": "candidate"}},
+            "evaluation_reference_version": spec_version if gate.return_value else "historical-compact",
+            "scoring_support": (
+                {"status": "official", "submissions_open": True} if gate.return_value else
+                {"status": "owner_review_required", "submissions_open": False,
+                 "candidate_manifest": {"status": "candidate"}}
+            ),
         }
         (spec_dir / "submission-spec.json").write_text(json.dumps(spec))
         path = root / "submission.json"
@@ -115,8 +120,10 @@ def test_native_error_is_reported_without_legacy_fallback(native):
     assert stats == {"cases": 0, "series": 0}
 
 
-def test_open_intake_requires_official_status_and_registered_metadata(native):
+@pytest.mark.parametrize("scope", SCOPES)
+def test_open_intake_requires_official_status_and_registered_metadata(native, scope):
     validate, submission, _, _, gate, replay = native
+    submission["prediction_scope"] = scope
     gate.return_value = True
     assert validate()[0]
     assert validate(candidate_dry_run=True)[0]
@@ -127,6 +134,39 @@ def test_open_intake_requires_official_status_and_registered_metadata(native):
     assert not validate()[0]
     submission["submission_id"] = "wrong-directory-v1"
     assert "must be stored at" in str(validate()[0])
+
+
+@pytest.mark.parametrize("profile_format", [validator.HILIFT_PROFILE_FORMAT, "fluidsbench-profile-chunks-v1"])
+def test_launched_release_never_dispatches_legacy_profiles(native, monkeypatch, profile_format):
+    validate, submission, _, profiles, gate, replay = native
+    gate.return_value = True
+    submission["profile_data"]["format"] = profile_format
+    legacy = Mock(side_effect=AssertionError("legacy release must not be opened"))
+    monkeypatch.setattr(validator, "hilift_candidate_profile_view", legacy)
+    for status in ("candidate", "official"):
+        submission["scoring_support"]["status"] = status
+        for flags in ({}, {"contributor_stage": True}, {"dev_intake": True},
+                      {"candidate_dry_run": True, "profile_support_release": profiles}):
+            assert "requires native schema-v3" in str(validate(**flags)[0])
+    replay.assert_not_called()
+    legacy.assert_not_called()
+
+
+def test_official_evaluator_is_pinned_across_spec_submission_and_evidence(native):
+    validate, submission, root, _, gate, replay = native
+    gate.return_value = True
+    submission["scoring_support"]["status"] = "official"
+    previous = "historical-compact"
+    assert EVALUATOR_VERSION in str(validate(spec_version=previous)[0])
+    submission["evaluation"]["reference_version"] = previous
+    assert EVALUATOR_VERSION in str(validate(spec_version=previous)[0])
+    assert EVALUATOR_VERSION in str(validate(contributor_stage=True)[0])
+    replay.assert_not_called()
+    submission["evaluation"]["reference_version"] = EVALUATOR_VERSION
+    evidence = root / "evaluation-evidence.json"
+    evidence.write_text(json.dumps({"status": "submitted_evaluation", "reference_version": previous}))
+    submission["evaluation"]["evidence_sha256"] = validator.sha256_file(evidence)
+    assert "evaluation-evidence.json reference_version" in str(validate()[0])
 
 
 def test_native_approval_still_binds_reviewed_metadata_and_truth(native):

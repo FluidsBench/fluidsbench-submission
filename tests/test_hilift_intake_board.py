@@ -228,3 +228,59 @@ def test_historical_prototype_keeps_existing_feed_policy(tmp_path, manifest):
         assert "private_preview" not in row
         manifest["data_release"]["status"] = "official"
         assert not board.source_rows_by_dataset(manifest)["HiLiftAeroML"]
+
+
+@pytest.mark.parametrize("schema_version", ["2.0", "3.0"])
+def test_open_intake_rejects_old_format_even_with_approval_label(tmp_path, manifest, schema_version):
+    manifest["data_release"]["status"] = "official"
+    row = contributor()
+    row["schema_version"] = schema_version
+    row["profile_data"]["format"] = "fluidsbench-hiliftaeroml-compact-profile-chunks-v2-candidate"
+    path = stage(tmp_path, row)
+    with (
+        patch.object(board, "ROOT", tmp_path), patch.object(board, "submission_files", return_value=[path]),
+        patch(GATE, return_value=True),
+    ):
+        assert not board.source_rows_by_dataset(manifest)["HiLiftAeroML"]
+        board.write_json(path, {**row, "approval": {"status": "approved"}})
+        with pytest.raises(ValueError, match="native"):
+            board.source_rows_by_dataset(manifest)
+
+
+def test_unreleased_publication_checks_native_truth_not_display_catalog(manifest):
+    manifest["data_release"].update(
+        status="unreleased",
+        profile_ground_truth_publication={
+            "release_id": "test-release", "manifest_sha256": "a" * 64,
+            "manifest_url": "https://example.test/test-release/manifest.json",
+        },
+    )
+    manifest["datasets"][0]["scoring_support"] = {"status": "official", "submissions_open": True}
+    truth = {"release_id": "native-test", "manifest_sha256": "b" * 64}
+    spec = {"profile_definition": {"profile_ground_truth": truth}}
+    with (
+        patch.object(board, "submission_files", side_effect=AssertionError),
+        patch.object(board, "load_json", return_value=spec),
+        patch.object(board.Path, "read_bytes", return_value=b""),
+        patch.object(board, "publication_errors", return_value=[]) as verify,
+    ):
+        assert board.source_rows_by_dataset(manifest) == {"HiLiftAeroML": []}
+        board.release_contract_errors(manifest)
+        assert verify.call_args.kwargs["dataset_truth_bindings"]["hiliftaeroml"] == truth
+
+
+def test_check_compares_stored_manifest_not_overlay(manifest):
+    manifest["data_release"]["status"] = "unreleased"
+    overlay = deepcopy(manifest)
+    overlay["datasets"][0]["profile_definition"] = {"format": FORMAT}
+    with (
+        patch.object(board.sys, "argv", ["manage_leaderboard.py", "check"]),
+        patch.object(board, "load_json", return_value=manifest),
+        patch.object(board, "manifest_with_benchmark_contract", return_value=overlay),
+        patch.object(board, "validate_many", return_value=([], {})),
+        patch.object(board, "release_contract_errors", return_value=[]) as validate_release,
+        patch.object(board, "check_generated_feeds", return_value=["stale datasets"]) as check,
+    ):
+        assert board.main() == 1
+        validate_release.assert_called_once_with(overlay)
+        check.assert_called_once_with(manifest)

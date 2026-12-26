@@ -1,6 +1,6 @@
 # HiLiftAeroML dimensional exports
 
-HiLiftAeroML is coming soon. Its package assembler converts native dimensional
+The [HiLiftAeroML native v3 packager](QUICKSTART.md) converts native dimensional
 field errors to SI once, using the [export contract](dimensional-export-si-v1.json).
 The native evaluator's per-case inverse scale is applied before conversion;
 case errors are then averaged with equal case weights.
@@ -20,4 +20,4 @@ scale must not be replaced by the load-normalization `qRef`.
 The assembler and validator pin the contract's SHA-256. Synthetic regression
 cases in `tests/test_hiliftaeroml_dimensional_units.py` check unit factors,
 equal-case aggregation, unchanged sufficient statistics and duplicate-conversion
-rejection. Those checks do not execute a submitted model or open submissions.
+rejection. Those checks do not execute a submitted model.

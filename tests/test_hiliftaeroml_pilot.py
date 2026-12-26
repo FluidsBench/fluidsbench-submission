@@ -1,6 +1,7 @@
 """Integration checks for the private review flow, independent of native downloads."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -21,9 +22,24 @@ from reference.hiliftaeroml.pilot_fields import map_fields
 from reference.hiliftaeroml.pilot_method import check_method
 
 
-def test_split_and_independent_release_binding():
+@pytest.mark.parametrize("archived", [True, False], ids=["compact-candidate", "native-release"])
+def test_split_and_independent_release_binding(archived, monkeypatch):
+    from reference.hiliftaeroml.pilot import audit, intake
+
+    if archived:
+        # Redirect only the declaration, never the independent support, split,
+        # or scientific contract checks, which still resolve under dataset_root.
+        fixture = Path(__file__).parent / "fixtures/hiliftaeroml-candidate-spec.json"
+        live = dataset_root() / "submission-spec.json"
+        monkeypatch.setattr(audit, "read_json", lambda path: read_json(fixture if path == live else path))
     spec = check_contract()
-    assert spec["scoring_support"]["submissions_open"] is False
+    if archived:
+        assert spec["scoring_support"]["submissions_open"] is False
+    else:
+        assert spec["status"] == spec["scoring_support"]["status"] == "official"
+        assert spec["scoring_support"]["submissions_open"] is True
+        assert spec["profile_definition"]["format"] == intake.FORMAT
+        assert intake.intake_open() is True
     assert len(official_splits()) == 14
     assert check_support_counts() == {"case_sets": 8, "unique_cases": 1355}
     assert DEFAULT_SOURCE == (

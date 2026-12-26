@@ -1,4 +1,4 @@
-# Filling `init-method` for a closed HiLiftAeroML rehearsal
+# Filling `init-method` for HiLiftAeroML native v3
 
 Use one private form per **entry, split, scope and inference campaign**. The form
 records what actually ran. It is not a submission, permission to publish, or a
@@ -213,7 +213,7 @@ without sampling or connectivity, and verified one-to-one coverage:
   `volume.expected_count`. Check predicted counts, missing and duplicate counts
   too. Summarize over the selected cases. These counts describe the scoring
   support, **not** necessarily the training samples or pre-mapping outputs.
-  For the public-v3 preview, record variable non-native sizes during inference in a
+  For native v3 submissions, record variable non-native sizes during inference in a
   [separate `--case-counts` JSON file](LOCAL_PILOT.md#variable-model-point-counts).
 - For a reported comparison use the same entity names in all three lists.
   Fractions use the same fixed/per-case shapes, in `[0,1]`. Compute each ratio
@@ -249,14 +249,15 @@ For an existing example of the nested objects, inspect **only the structure** of
 [`spatial_discretization` in the Full360 candidate](../../examples/hiliftaeroml-v3-candidate/transolver-full360-candidate-config.json).
 Its measurements and rule bindings are not defaults for this pilot.
 
-## 4. Recheck and hand off privately
+## 4. Recheck before packaging
 
 Run `pilot check-method "$entry" "$run/method.json"` again. If the run was
 already scored, check against the **scored entry** rather than a new entry with
 the same split. For a pilot ZIP the embedded entry is authoritative.
 
-- For the local [public-v3 preview](LOCAL_PILOT.md#public-v3-preview), pass the completed form to
+- For [native v3 submission](LOCAL_PILOT.md#package-a-native-v3-result), pass the completed form to
   `package` with `--config "$run/method.json"` for either a scored directory or a native ZIP.
+  Review the resulting public metadata, then [validate and submit](QUICKSTART.md#4-validate-and-open-the-pr). Do not include the form itself.
 - For [private stage-review](LOCAL_PILOT.md), supply `--config "$run/method.json"`.
   Without it, staging produces an incomplete `method.draft.json`. Review
   `participant_blockers` separately from `release_blockers`.

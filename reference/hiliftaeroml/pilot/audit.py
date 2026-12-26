@@ -1,4 +1,4 @@
-"""Check the native preview against the existing, still-closed FluidsBench spec."""
+"""Verify the native scoring contract independently of participant input."""
 
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def check_scores(values: dict, spec: dict, scope: str) -> dict:
 
 def audit(profiles: Path, split: str) -> dict:
     """Run non-perfect numerical controls. Never persist controls as predictions."""
-    check_contract()
+    spec = check_contract()
     coverage = check_support_counts()
     reader = open_profiles(profiles)
     ids = official_splits()[split]["case_ids"] if split != "all" else sorted(reader.records)
@@ -163,7 +163,7 @@ def audit(profiles: Path, split: str) -> dict:
                for k, value in values.items()):
             raise ContractError(f"{cid}: profile replay differs")
     return {"native_identity_coverage": coverage, "control": "perturbed_profiles_only", "cases_checked": len(ids), "split": split,
-            "scopes_checked": list(SCOPES), "source": DEFAULT_SOURCE, "contract_sha256": CONTRACT, "submissions_open": False}
+            "scopes_checked": list(SCOPES), "source": DEFAULT_SOURCE, "contract_sha256": CONTRACT, "submissions_open": spec["scoring_support"]["submissions_open"]}
 
 
 def check_support_counts() -> dict:
@@ -173,14 +173,14 @@ def check_support_counts() -> dict:
     candidate = support if support["status"] == "official" else support["candidate_manifest"]
     path = dataset_root() / candidate["manifest_file"]
     if sha256_file(path) != candidate["manifest_sha256"]:
-        raise ContractError("candidate support manifest differs")
+        raise ContractError("support manifest differs")
     unique = {s["case_set_id"]: s["case_ids"] for s in official_splits().values()}
     native = case_identities("native")
     seen = set()
     for case_set, ids in unique.items():
         release = load_support_release(path, case_set)
         if list(release.cases) != ids:
-            raise ContractError(f"{case_set}: candidate support order differs")
+            raise ContractError(f"{case_set}: support order differs")
         for cid, case in release.cases.items():
             instances = {s["support_id"]: s for s in case["support_instances"]}
             for domain, name in (("surface", "surface-native-points-v1"), ("volume", "volume-native-valid-points-v1")):

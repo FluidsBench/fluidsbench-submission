@@ -52,7 +52,7 @@ def _fixture(scope="surface_only"):
     ids = official_splits()[split]["case_ids"]
     entry = {"submission_id": "spatial-test-v1", "split_id": split, "test_case_ids": ids,
              "prediction_scope": scope}
-    binding = read_json(dataset_root() / "submission-spec.json")["scoring_support"]["candidate_manifest"]
+    binding = read_json(dataset_root() / "submission-spec.json")["scoring_support"]
     support = {key: binding[key] for key in ("release_id", "manifest_sha256")}
     rows = [{"case_id": cid, "supports": []} for cid in ids]
     training = {}

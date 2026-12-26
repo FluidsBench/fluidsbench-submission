@@ -188,7 +188,7 @@ def main() -> int:
         print(json.dumps(result, indent=2, allow_nan=False))
         return 2 if isinstance(result, dict) and result.get("participant_blockers") else 0
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, AttributeError, ArithmeticError, IndexError) as error:
-        print(f"HiLiftAeroML closed pilot: {error}", file=sys.stderr)
+        print(f"HiLiftAeroML: {error}", file=sys.stderr)
         return 2
 
 

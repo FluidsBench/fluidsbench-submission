@@ -1,9 +1,7 @@
 # Submission examples
 
-New results use schema v3. **AirfRANS, AhmedML, WindsorML, DrivAerML and DrivAerNet++ are open for submissions.** Follow the selected [dataset guide](../benchmark-specs/README.md) and
+New results use schema v3. **AirfRANS, AhmedML, WindsorML, DrivAerML, DrivAerNet++ and HiLiftAeroML are open for submissions.** Follow the selected [dataset guide](../benchmark-specs/README.md) and
 [submission workflow](../SUBMITTING.md); examples do not bypass release or approval gates.
-
-HiLiftAeroML intake is closed. For new runs, use the [local public-v3 preview](../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview). The HiLiftAeroML example below is for historical full-scope replay.
 
 ## Dataset configurations
 
@@ -13,7 +11,7 @@ HiLiftAeroML intake is closed. For new runs, use the [local public-v3 preview](.
 | [WindsorML](windsorml-v3-candidate/README.md) | Complete native point/cell inference, all eight split labels, 16 fixed/relative profiles, checkpoint verification and package validation. |
 | [DrivAerML](drivaerml-v3-candidate/README.md)       | Requires matching scoring support, evaluator, profile-v10, and profile-truth bindings. Unresolved release tokens block assembly. Config-v2 describes a schema-v3 package with the common methodology record and scope-specific outputs.                                    |
 | [DrivAerNet++](drivaernetplusplus-v3-candidate/README.md) | Pressure-only predictions at every native surface point of all 1,154 test designs; prepared support and resumable evaluation. |
-| [HiLiftAeroML](hiliftaeroml-v3-candidate/README.md) | Supports all official labels, native fields, disconnected Cp graphs, five velocity stations, and optional zero-weight regions. Requires complete truth-load coverage and authorized local compact-v2 support; evaluator-revision and public-release gates remain unresolved. |
+| [HiLiftAeroML native v3](../benchmark-specs/hiliftaeroml/QUICKSTART.md) | All 14 splits, surface only or surface and volume. Use `pilot package` for PRs to `main`. The [compact-v2 example](hiliftaeroml-v3-candidate/README.md) is historical replay only. |
 
 Illustrative values in the DrivAerML [methodology example](drivaerml-v3-candidate/methodology.example.json) show structure only.
 Never substitute example values or invented hashes for actual method records or missing release bindings. Maintainers review and approve packages before leaderboard publication.

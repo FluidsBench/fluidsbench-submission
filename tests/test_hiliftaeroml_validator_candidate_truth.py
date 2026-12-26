@@ -162,6 +162,24 @@ def test_candidate_compact_support_preopen_cache_is_exact_per_case_set(
     )
     assert first is handle
     assert second is handle
+
+    # Neither an existing handle nor a fresh pre-open may cross even a
+    # partially promoted lifecycle boundary. Keep the old binding intact.
+    for transition in (
+        {"status": "official"},
+        {"scoring_support": {"status": "official"}},
+        {"scoring_support": {"submissions_open": True}},
+    ):
+        specification.update(transition)
+        for handles in (cache, {}):
+            assert validator._preopened_hilift_compact_support_for_submission(
+                path=tmp_path / "submission.json",
+                manifest=manifest,
+                support_release_root=support_root,
+                cache=handles,
+            ) is None
+        for key in transition:
+            del specification[key]
     assert calls == [
         {
             "release_root": support_root,

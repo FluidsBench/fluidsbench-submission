@@ -1,12 +1,12 @@
 <a id="hiliftaeroml-closed-candidate-submission-contract"></a>
 
-# HiLiftAeroML: prepare a candidate result
+# HiLiftAeroML native v3
 
-**Public submissions are closed.** The [local scoring pilot](LOCAL_PILOT.md) accepts `surface_only` (maximum **60/100**) or `surface_and_volume` (maximum **100/100**) for all 14 splits. Both use the same weights. Missing volume fields and velocity profiles earn zero points; remaining weights do not increase.
-Use the [public-v3 preview](LOCAL_PILOT.md#public-v3-preview) to package and dry-run a scored directory or native pilot ZIP locally. No HLPW6 installation is required. The [private result rehearsal](../../CLOSED_TEST.md) uses a separate format.
+**Open for submissions to `main` on all 14 splits.** Follow the [quickstart](QUICKSTART.md) and [participant guide](PARTICIPANT_GUIDE.md). No HLPW6 installation is required.
 
-The [participant guide](PARTICIPANT_GUIDE.md) and [compact-v2 packaging example](../../examples/hiliftaeroml-v3-candidate/README.md) document the earlier, full-scope-only assembler. Its native receipts and profile bindings remain required for historical replay. Do not use that assembler to label a surface-only draft as a full result. See the [activation checklist](CANDIDATE_ACTIVATION_CHECKLIST.md).
+The [official support release](submission-spec.json) is `hiliftaeroml-native-all-splits-support-v1`. Numerical evaluator `hlpw6-aiml-evaluator-v0.3.0` is pinned to `249e111dd24c7b4e88e97269059d3bad536b2efa`. Use the current `main` checkout for packaging and validation.
 
+Both scopes use fixed weights. `surface_only` is capped at **60/100**: volume fields and velocity profiles earn zero points without reweighting. `surface_and_volume` is capped at **100/100**. Cover the entire split in either scope.
 
 ## Official evaluation labels and case sets
 
@@ -100,7 +100,7 @@ tables are reference and provenance records. Scored truth is canonical native
 surface reintegration, so participants must not substitute table values for
 their prediction-side integration.
 
-The bounded candidate composite is:
+The bounded native v3 composite is:
 
 | Component                      | Transform                            | Weight |
 | ------------------------------ | ------------------------------------ | -----: |
@@ -137,11 +137,7 @@ equal-case macro average. Invalid runs remain serialized with zero weight and
 must not be interpolated or bridged in evaluator support; participant arrays
 contain only the valid rows in evaluator-defined order.
 
-The public-v3 preview includes Cp cuts for both scopes and velocity profiles only for `surface_and_volume`.
-For historical full-scope replay, `submission-spec.json` selects compact-v2. The original
-`-candidate` identifiers and contract metadata remain frozen to preserve the
-validated support, all 23 package archives, and their recorded scores.
-Representation selection does not publish support or attest the implementation.
+Native v3 uses `fluidsbench-hiliftaeroml-native-profile-chunks-v3`: Cp cuts for both scopes and velocity profiles only for `surface_and_volume`.
 Participant artifacts contain predictions only; evaluator-owned alignment,
 topology, weights, masks, and truth remain outside the package.
 
@@ -154,7 +150,9 @@ and cannot be used for metric recomputation. Its exact cross-repository binding
 is
 [`public-compact-profile-truth-binding-v1.json`](public-compact-profile-truth-binding-v1.json).
 
-### Official compact profile-v2 representation
+### Historical compact profile-v2 representation (not accepted for intake)
+
+The original identifiers and evidence for the 23 package archives are frozen for historical replay.
 
 Compact profile-v2 removes geometry and topology arrays from the participant
 profile artifacts. The evaluator owns that immutable support,
@@ -190,7 +188,7 @@ and
 The prediction-free two-build materialization and compatibility evidence for
 all 1,355 cases is
 [`compact-profile-all-case-support-validation-v1.json`](compact-profile-all-case-support-validation-v1.json).
-It is the selected current local candidate binding for all eight official case
+It was the local candidate binding for all eight official case
 sets; the package rebind and its ten independent A/B package checks are
 recorded in
 [`compact-profile-all-case-support-rebind-v1.json`](compact-profile-all-case-support-rebind-v1.json).
@@ -224,6 +222,8 @@ activate or implicitly revise that older attestation.
 
 ## Regional reporting
 
+The following regional-v2 contract describes historical replay only. Do not attach pilot reports to native v3 submissions.
+
 <details>
 <summary>Read regional reporting requirements</summary>
 
@@ -253,11 +253,13 @@ metrics, component scores, weights, and overall score are unchanged.
 
 </details>
 
-## Closed schema-v3 workflow
+## Native v3 workflow
 
-For the [public-v3 preview](LOCAL_PILOT.md#public-v3-preview), use `package` and set `FLUIDSBENCH_HILIFT_PROFILES` for the candidate dry run.
+[Package](LOCAL_PILOT.md#package-a-native-v3-result) with `python -m reference.hiliftaeroml.pilot package`, then [validate the new directory](QUICKSTART.md#4-validate-and-open-the-pr) with `FLUIDSBENCH_HILIFT_PROFILES` and `--contributor-stage`. Only the generated native v3 directory belongs in a result PR.
 
-**Historical full-scope replay only:** use the configuration template and instructions in
+## Historical candidate replay
+
+The [private rehearsal](../../CLOSED_TEST.md) and compact-v2 candidate are not submission routes. For historical full-scope replay with frozen fixtures only, use the configuration template and instructions in
 [`../../examples/hiliftaeroml-v3-candidate/`](../../examples/hiliftaeroml-v3-candidate/)
 and [`PARTICIPANT_GUIDE.md`](PARTICIPANT_GUIDE.md). The assembler consumes the
 native evaluator's complete case-set aggregate, separate surface and volume
@@ -273,19 +275,13 @@ or create a leaderboard entry.
 
 The historical replay uses these machine-readable authorities:
 
-- [`submission-spec.json`](submission-spec.json) for metrics, weights, split
-  aliases, and lifecycle status;
+- The frozen candidate specification for historical metrics, weights and split aliases, not the active submission specification;
 - [`methodology-contract.json`](methodology-contract.json) for required model
   outputs;
-- [`native-profile-format-v2.json`](native-profile-format-v2.json) for the sole
-  accepted prediction-only profile serialization;
+- [`native-profile-format-v2.json`](native-profile-format-v2.json) for the historical compact-v2 serialization;
 - [`public-compact-profile-truth-binding-v1.json`](public-compact-profile-truth-binding-v1.json)
   for the non-scoring all-case browser-plot truth;
 - [`regional-diagnostics-v2.json`](regional-diagnostics-v2.json) for optional
   report-only regions; and
 - [`candidate-evaluator-release-binding.json`](candidate-evaluator-release-binding.json)
   for the fail-closed release hand-off.
-
-The compact-v2 representation is official. Its evaluator-owned scoring support
-is not yet public for every enabled case set, so publishing the plot-only
-derivative does not open profile intake.

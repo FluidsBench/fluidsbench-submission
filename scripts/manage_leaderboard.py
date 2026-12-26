@@ -136,6 +136,15 @@ def is_valid_published_at(value: Any) -> bool:
     return parsed.tzinfo is not None
 
 
+def profile_truth_publication_path(release_id: str) -> Path:
+    """Resolve a validated publication ID without falling back to a different layout."""
+
+    base = ROOT / "benchmark-specs"
+    if release_id == "profile-truth-publication-v4":
+        return base / release_id / "manifest.json"
+    return base / f"{release_id}.json"
+
+
 def release_contract_errors(manifest: dict[str, Any]) -> list[str]:
     """Return release-level provenance errors that must block an official feed."""
 
@@ -230,12 +239,20 @@ def release_contract_errors(manifest: dict[str, Any]) -> list[str]:
     if publication is not None:
         publication_errors_found = publication_binding_errors(publication)
         if not publication_errors_found:
-            publication_path = ROOT / "benchmark-specs" / f"{publication['release_id']}.json"
+            publication_path = profile_truth_publication_path(publication["release_id"])
             try:
                 airfrans_spec = ROOT / "benchmark-specs/airfrans/submission-spec.json"
                 truth_bindings = {}
                 if airfrans_spec.is_file():
                     truth_bindings["airfrans"] = load_json(airfrans_spec)["profile_definition"]["profile_ground_truth"]
+                # Native HiLift submissions bind evaluator truth, not the browser catalog.
+                if any(
+                    dataset.get("slug") == "hiliftaeroml"
+                    and dataset.get("scoring_support", {}).get("status") == "official"
+                    for dataset in manifest.get("datasets", [])
+                ):
+                    spec = load_json(ROOT / "benchmark-specs/hiliftaeroml/submission-spec.json")
+                    truth_bindings["hiliftaeroml"] = spec["profile_definition"]["profile_ground_truth"]
                 publication_errors_found = publication_errors(
                     publication_path.read_bytes(), publication, manifest,
                     dataset_truth_bindings=truth_bindings,
@@ -472,7 +489,10 @@ def source_rows_by_dataset(manifest: dict[str, Any]) -> dict[str, list[dict[str,
             and submission.get("approval", {}).get("status") not in allowed_approval_statuses
         ):
             continue
-        if submission.get("dataset_id") == "hiliftaeroml" and submission.get("schema_version") == "3.0":
+        if submission.get("dataset_id") == "hiliftaeroml" and (
+            submission.get("schema_version") == "3.0"
+            or submission.get("approval", {}).get("status") == "approved"
+        ):
             if submission.get("approval", {}).get("status") != "approved":
                 continue  # Neither a contributor package nor a v3 prototype is a public row.
             _require_hilift_approval_open(submission)
@@ -1643,7 +1663,7 @@ def approve_submission(
         if errors:
             operation_errors.extend(f"generated approval is invalid: {error}" for error in errors)
         if not operation_errors and rebuild_feeds:
-            manifest = load_json(MANIFEST_PATH)
+            manifest = manifest_with_benchmark_contract(load_json(MANIFEST_PATH))
             operation_errors.extend(release_contract_errors(manifest))
         if not operation_errors and rebuild_feeds:
             operation_errors.extend(build(manifest))
@@ -1724,7 +1744,8 @@ def main() -> int:
         return 0
 
     paths = getattr(args, "paths", None) or None
-    manifest = manifest_with_benchmark_contract(load_json(MANIFEST_PATH))
+    stored_manifest = load_json(MANIFEST_PATH)
+    manifest = manifest_with_benchmark_contract(stored_manifest)
     errors, totals = validate_many(paths, manifest=manifest, dev_intake=args.dev_intake, allow_empty=True)
     if errors:
         return print_errors(errors)
@@ -1737,7 +1758,8 @@ def main() -> int:
             return print_errors(errors)
         print(f"Built compact leaderboard feeds from {totals['submissions']} validated submissions.")
     elif args.command == "check":
-        errors = check_generated_feeds(manifest)
+        # Comparing the overlay to itself would hide stale generated profile/support metadata.
+        errors = check_generated_feeds(stored_manifest)
         if errors:
             return print_errors(errors)
         print(

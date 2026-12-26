@@ -29,18 +29,19 @@ citation eligibility, or promotion eligibility.
 ## Review and approve a result
 
 The official reference publication is pinned by `data_release.profile_ground_truth_publication` in
-[`leaderboard/manifest.json`](../leaderboard/manifest.json). It covers the five open datasets and binds their native CFD
+[`leaderboard/manifest.json`](../leaderboard/manifest.json). It binds the published native CFD
 references to an immutable website source commit. `python scripts/manage_leaderboard.py check` verifies its local manifest.
-The evaluator and package reference fingerprints remain exact; AirfRANS uses its dataset-specific truth manifest.
+HiLiftAeroML and AirfRANS use dataset-specific evaluator truth. HiLiftAeroML’s compact browser catalog is plot-only.
+To recheck all HiLiftAeroML reference bindings and both profile controls, run `python benchmark-specs/hiliftaeroml/validate_native_release.py --mirror PATH` with the downloaded compact-v3 release directory. This verifies the recorded archive and extracted member identities, not a fresh download of the native meshes.
 Website publication verifies the downloaded reference catalog and publication manifest before deployment. Publishing this
 reference metadata does not publish submitted results or activate another dataset.
 
-Use this approval workflow for all five open datasets listed in the [dataset index](../benchmark-specs/README.md).
+Use this approval workflow for all open datasets listed in the [dataset index](../benchmark-specs/README.md).
 
 1. Commit exactly one new submission directory. Do not modify schemas, specifications, validators, workflows, generated feeds, or
    existing submissions in the same pull request. Use a new globally unique `<series-id>-vN` submission ID and the revision rules
    in the [result reference](RESULT_FORMAT.md#result-versions).
-2. Target the repository’s submission branch. AirfRANS accepts Full, Scarce and AoA; Reynolds remains closed. The other open datasets accept the scopes listed in the dataset index.
+2. Target `main`. AirfRANS accepts Full, Scarce and AoA; Reynolds remains closed. The other open datasets accept the scopes listed in the dataset index.
 3. Complete the pull request checklist and resolve all automated validation failures.
 4. Maintainers review scientific provenance, public-evaluation-use eligibility, metadata, submitted values, result-data licence,
    and any declared artifact metadata, then merge the contributor package while it is still unapproved and absent from public
@@ -119,7 +120,7 @@ leaderboard uses `archive_url: null`; an official release must provide an immuta
 release-view URLs containing the release ID. The separate full `source_commit` records repository provenance without creating a
 self-referential commit hash.
 
-HiLiftAeroML intake remains closed. Its public comparison truth covers 1,355 unique cases and eight
+HiLiftAeroML public comparison truth covers 1,355 unique cases and eight
 case sets; plot truth does not replace the authorized evaluator support.
 
 Official `asset_base_url` and `release_view_url` values are clean HTTPS directory bases: their final path segment is exactly the
@@ -169,9 +170,19 @@ Each open dataset uses owner-approved ordered case IDs with `case_id_status=offi
 The submission binds the exact split digest. Review the case order, counts and
 SHA-256 before opening a dataset or publishing a new contract.
 
-## HiLiftAeroML local support for a coordinated dry run
+## HiLiftAeroML native v3 review
 
-For the [local public-v3 preview](../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview), set `FLUIDSBENCH_HILIFT_PROFILES` to the same scoring profiles used by `package` and run `--candidate-dry-run`. This does not authorize intake.
+Accept only [native v3](../benchmark-specs/hiliftaeroml/QUICKSTART.md) on `main`: all 14 splits, `surface_only` (60/100 cap) or `surface_and_volume` (100/100). Require official support `hiliftaeroml-native-all-splits-support-v1` and numerical evaluator `hlpw6-aiml-evaluator-v0.3.0` at `249e111dd24c7b4e88e97269059d3bad536b2efa`.
+
+Contributor and maintainer CI use `scripts/prepare_hilift_validation.py` to install the pinned scoring profiles for the splits present in the checkout. For local review, set `FLUIDSBENCH_HILIFT_PROFILES` to the matching installed profiles directory. Use `--contributor-stage` for contributor checks and the normal maintainer workflow for approval. A passing check does not certify inference or publish a row.
+
+Reject compact-v2 candidates, rehearsal packages and review drafts. Preserve historical fixtures and receipts unchanged; do not point replay tests at the live release or use candidate validation for intake.
+
+<a id="hiliftaeroml-local-support-for-a-coordinated-dry-run"></a>
+
+## Historical HiLiftAeroML compact-v2 support
+
+The commands below describe the historical checkout with its frozen candidate specification, not current `main`.
 
 **Historical compact-v2 replay only:** a maintainer with authorized native-profile truth
 and complete native outputs for the target case set can materialize an evaluator-owned scoring support release locally:
@@ -214,7 +225,7 @@ records how the authority record/payload hashes occupy the support format's
 four legacy source-hash provenance slots. The completed two-build all-case
 evidence is
 [`compact-profile-all-case-support-validation-v1.json`](../benchmark-specs/hiliftaeroml/compact-profile-all-case-support-validation-v1.json).
-It is the selected local support binding. This evidence does not open submissions.
+It records the historical local binding, not the official native v3 release.
 
 Keep this benchmark/evaluator-owned support outside participant packages. Creating it does not publish support, approve the evaluator, or open submissions.
 

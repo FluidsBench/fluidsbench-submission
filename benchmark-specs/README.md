@@ -12,7 +12,7 @@ For validation commands and the pull-request target, see [Submitting a result](.
 | WindsorML | Open for submissions | Eight prescribed splits; surface and volume | [Quickstart](windsorml/QUICKSTART.md) · [Dataset guide](windsorml/README.md) |
 | DrivAerML | Open for submissions | Eight prescribed splits; surface and volume, or surface only | [Quickstart](drivaerml/QUICKSTART.md) · [Participant guide](drivaerml/PARTICIPANT_GUIDE.md) |
 | DrivAerNet++ | Open for submissions | Pressure at every native surface point of the 1,154 official-test designs | [Quickstart](drivaernetplusplus/QUICKSTART.md) · [Specification](drivaernetplusplus/submission-spec.json) |
-| HiLiftAeroML | Closed; local preview only | 14 splits; surface only (60/100 cap) or surface and volume (100/100) | [Local pilot](hiliftaeroml/LOCAL_PILOT.md) · [Public-v3 preview](hiliftaeroml/LOCAL_PILOT.md#public-v3-preview) |
+| HiLiftAeroML | Open for submissions | Native v3 on all 14 splits; surface only (60/100 cap) or surface and volume (100/100) | [Quickstart](hiliftaeroml/QUICKSTART.md) · [Participant guide](hiliftaeroml/PARTICIPANT_GUIDE.md) · [Specification](hiliftaeroml/submission-spec.json) |
 | BlendedNet | Coming soon | Proposed geometry-holdout split | [Specification](blendednet/submission-spec.json) |
 | Rotor37 | Coming soon | Evaluation support is being prepared | [Specification](rotor37/submission-spec.json) |
 | VKI-LS59 | Coming soon | Evaluation support is being prepared | [Specification](vki-ls59/submission-spec.json) |

@@ -30,7 +30,10 @@ New submissions use schema v3. The material under [`examples/v3-template/`](../e
 and prediction-manifest formats; dataset-specific submission templates can be completed only after the dataset owner marks its
 scoring support `official` and opens submissions.
 
-The tree shows the generic JSON profile layout. HiLiftAeroML intake is closed; use the [local public-v3 preview](../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview) for either scope.
+The tree shows the generic JSON profile layout. [HiLiftAeroML native v3](../benchmark-specs/hiliftaeroml/QUICKSTART.md)
+also requires `native-replay.json` and uses `fluidsbench-hiliftaeroml-native-profile-chunks-v3`. Preserve the generated
+profile index, prediction-only chunks and per-case NPZ files. Both scopes include Cp cuts; only `surface_and_volume` includes velocity profiles.
+Historical compact-v2 and private rehearsal packages are not eligible.
 Maintainers alone add `maintainer-validation.json` and, optionally, `prediction-artifact-checks.json` after submission.
 
 ## Metrics, spatial metadata, and profiles
@@ -88,7 +91,7 @@ Sharing full or example prediction fields is optional. When used, `prediction_ar
 Face dataset manifest. A maintainer may add one `prediction-artifact-checks.json` index recording accessibility, format, or explicit
 metric-recomputation checks. Normal CI validates metadata and local hashes only and never downloads multi-gigabyte artifacts.
 
-Profile data is kept out of the scalar leaderboard feed. The generic JSON format below is used where the dataset contract selects it. The historical HiLiftAeroML full-scope replay uses its [compact-v2 prediction-only NPZ format](../benchmark-specs/hiliftaeroml/PARTICIPANT_GUIDE.md#5-produce-the-official-compact-v2-profiles); do not convert it to this example. In the generic format, each chunk contains a manageable group of test geometries using compact
+Profile data is kept out of the scalar leaderboard feed. Use the generic JSON example only where the dataset contract selects it. In this format, each chunk contains a manageable group of test geometries using compact
 parallel arrays:
 
 ```json
@@ -117,8 +120,9 @@ New maintainer validation records must match
 [`schemas/v3/maintainer-validation.schema.json`](../schemas/v3/maintainer-validation.schema.json).
 
 For schema v3, `profile_data.profile_ground_truth_release_id` and
-`profile_data.profile_ground_truth_manifest_sha256` must exactly match `data_release.profile_ground_truth` in the leaderboard
-manifest. The same values are repeated in the submitter-authored evaluation evidence and the maintainer validation record.
+`profile_data.profile_ground_truth_manifest_sha256` must match the applicable truth binding. Use the dataset-specific
+scoring truth for HiLiftAeroML native v3 and AirfRANS, not the leaderboard display truth; otherwise use `data_release.profile_ground_truth`
+in the leaderboard manifest. The same values are repeated in the submitter-authored evaluation evidence and the maintainer validation record.
 
 The profile index records the SHA-256 checksum and case IDs for each chunk. The generic format uses normal JSON so pull requests remain readable; hosting can compress it during delivery. For HiLiftAeroML, keep the generated prediction-only profiles separate from the scoring support used for validation.
 
@@ -192,6 +196,8 @@ composite from the submitted component values, so `overall_score` cannot be supp
 area-weighted surface-field L2 values; DrivAerNet++ currently uses its one active area-weighted pressure L2; Rotor37 uses its six
 existing RRMSE quantities; and VKI-LS59 uses its eight existing RRMSE quantities. Supplementary metrics remain visible but do not
 silently enter the ranking score.
+
+HiLiftAeroML uses fixed weights across both scopes. For `surface_only`, omit unavailable raw metrics; volume and velocity-profile components contribute zero points, capping the score at 60/100. `surface_and_volume` can earn 100/100.
 
 Each specification also publishes the leaderboard `ranking` contract: metric ID, direction, decimal places, decimal rounding rule,
 and competition-ranking method. The decimal places must equal that metric's display digits in the release manifest. FluidsBench

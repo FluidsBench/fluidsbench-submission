@@ -1,19 +1,8 @@
 # HiLiftAeroML compact-v2 candidate packaging
 
-For new runs in either scope, use the [local public-v3 preview](../../benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#public-v3-preview).
-This compact-v2 example is for historical full-scope replay only. Public
-submissions remain closed: immutable evaluator support publication, complete
-implementation bindings, source pins, and release-specific owner approval are
-still required. See the [participant guide](../../benchmark-specs/hiliftaeroml/PARTICIPANT_GUIDE.md)
-for the fourteen training/evaluation labels, complete native-field requirements,
-metrics, method records, and remaining gates.
+**Historical full-scope replay only.** For all 14 splits and both scopes, follow the [native v3 quickstart](../../benchmark-specs/hiliftaeroml/QUICKSTART.md) to submit to `main`. The compact-v2 format below is not accepted, even if its schema-v3 envelope passes a candidate dry run.
 
-The format contract and wire identifiers retain their historical `-candidate`
-suffix. They are immutable identities, not the current lifecycle state. The
-current [submission specification](../../benchmark-specs/hiliftaeroml/submission-spec.json)
-selects that exact compact contract as official and rejects earlier native-v1
-participant packages. Existing evaluator support, prediction bytes, validation
-receipts remain the authority for support identities.
+These commands describe the frozen candidate checkout and support, not the live specification. Preserve the original `-candidate` identifiers, prediction bytes and validation receipts. Do not relabel these files as native v3.
 
 <a id="prepare-the-configuration-and-native-products"></a>
 
@@ -158,7 +147,7 @@ The [all-case support validation](../../benchmark-specs/hiliftaeroml/compact-pro
 covers all 1,355 unique cases and eight case sets. Its
 [rebind receipt](../../benchmark-specs/hiliftaeroml/compact-profile-all-case-support-rebind-v1.json)
 records compatibility and independent package checks. Historical commands in
-these receipts describe the original runs; use the commands above for new work.
+these receipts describe the original runs, not the native v3 submission workflow.
 
 The frozen base evaluator revision does not attest the later compact adapter or
 regional-v2 implementation. Their provenance remains explicitly

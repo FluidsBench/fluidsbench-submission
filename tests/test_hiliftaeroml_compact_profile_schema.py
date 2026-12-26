@@ -86,13 +86,12 @@ def valid_chunk() -> dict:
     }
 
 
-def test_compact_profile_contract_is_official_exclusive_and_excludes_full_surface_l2() -> None:
+def test_candidate_compact_profile_contract_is_exclusive_and_excludes_full_surface_l2() -> None:
     contract = load("benchmark-specs/hiliftaeroml/native-profile-format-v2.json")
     assert contract["format"] == FORMAT
     assert contract["contract_id"] == CONTRACT_ID
-    # The immutable wire contract remains byte-compatible with all retained
-    # support and result packages; the current spec owns format selection.
-    specification = load("benchmark-specs/hiliftaeroml/submission-spec.json")
+    # Official within the archived candidate only, not an intake format.
+    specification = load("tests/fixtures/hiliftaeroml-candidate-spec.json")
     definition = specification["profile_definition"]
     assert definition["status"] == "official"
     assert definition["format"] == FORMAT

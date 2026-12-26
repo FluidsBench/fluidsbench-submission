@@ -1,10 +1,13 @@
 """Release and encoding boundaries for the native v3 result tree."""
 
+from pathlib import Path
+
 import pytest
 
 from reference.hiliftaeroml import pilot_profiles
 from reference.hiliftaeroml.pilot import intake
-from reference.hiliftaeroml.pilot.contracts import SCOPES, official_splits
+from reference.hiliftaeroml.pilot.contracts import EVALUATOR_VERSION, SCOPES, official_splits
+from reference.hiliftaeroml.pilot.jsonio import read_json
 from reference.hiliftaeroml.pilot.support_pin import PROFILE_SHA256
 from scripts import manage_leaderboard, prepare_hilift_validation, validate_submission
 
@@ -14,10 +17,30 @@ def test_release_consumers_use_same_wire_format_and_pins():
     assert intake.FORMAT == manage_leaderboard.HILIFT_NATIVE_FORMAT
     assert intake.FORMAT == validate_submission.HILIFT_NATIVE_FORMAT
     assert intake.support_binding()["manifest_sha256"] == PROFILE_SHA256
-    assert not intake.intake_open()
+    assert intake.intake_open() is True
     spec, support = intake._release()
-    assert support["status"] == "candidate"
-    assert len(spec["splits"]) == 14
+    assert spec["status"] == support["status"] == "official"
+    assert spec["scoring_support"]["submissions_open"] is True
+    assert spec["evaluation_reference_version"] == EVALUATOR_VERSION == "hlpw6-aiml-evaluator-v0.3.0"
+    assert spec["profile_definition"]["format"] == intake.FORMAT
+    assert validate_submission._hilift_legacy_profiles_disabled(spec)
+    assert len(spec["splits"]) == len(official_splits()) == 14
+    assert {split["id"] for split in spec["splits"]} == set(official_splits())
+    assert set(SCOPES) == {"surface_only", "surface_and_volume"}
+
+
+def test_frozen_candidate_has_no_intake_and_keeps_legacy_replay(monkeypatch):
+    frozen = read_json(Path(__file__).parent / "fixtures/hiliftaeroml-candidate-spec.json")
+    assert frozen["profile_definition"]["format"] == validate_submission.HILIFT_PROFILE_FORMAT
+    assert not validate_submission._hilift_legacy_profiles_disabled(frozen)
+    monkeypatch.setattr(
+        intake, "read_json", lambda path: frozen if path.name == "submission-spec.json" else read_json(path)
+    )
+    assert intake.intake_open() is False
+    # A partial opening must not let old packages enter the public lifecycle.
+    frozen["scoring_support"]["submissions_open"] = True
+    assert validate_submission._hilift_legacy_profiles_disabled(frozen)
+    assert intake.intake_open() is False
 
 
 @pytest.mark.parametrize("scope", SCOPES)

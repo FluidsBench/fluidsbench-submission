@@ -485,6 +485,8 @@ def manifest_with_benchmark_contract(manifest: dict[str, Any]) -> dict[str, Any]
         if not spec_path.is_file():
             continue
         specification = load_json(spec_path)
+        if slug == "hiliftaeroml" and "submission_format" in specification:
+            dataset["submission_format"] = specification["submission_format"]
         metrics = [
             metric
             for metric in specification.get("metrics", [])
@@ -5911,6 +5913,16 @@ def validate_regional_diagnostics(
         add(f"regional-diagnostics.json is invalid: {error}")
 
 
+def _hilift_legacy_profiles_disabled(specification: dict[str, Any]) -> bool:
+    # Also fail closed during a partial transition to an official release.
+    support = specification.get("scoring_support", {})
+    return (
+        specification.get("status") == "official"
+        or support.get("status") == "official"
+        or support.get("submissions_open") is True
+    )
+
+
 def _is_hilift_native(submission: dict[str, Any]) -> bool:
     profile = submission.get("profile_data")
     return (
@@ -6319,6 +6331,9 @@ def validate_profiles(
     opened_profile_support_release: HiLiftCompactSupportRelease | None = None,
     case_metrics: dict[str, Any] | None = None,
 ) -> dict[str, int]:
+    if submission.get("dataset_id") == "hiliftaeroml" and _hilift_legacy_profiles_disabled(dataset_spec):
+        add("HiLiftAeroML legacy profile intake is closed; native v3 requires native replay")
+        return {"cases": 0, "series": 0}
     candidate_contract_validation = candidate_dry_run
     profile_format = submission["profile_data"].get(
         "format", "fluidsbench-profile-chunks-v1"
@@ -6988,9 +7003,12 @@ def _validate_hilift_native(
 ) -> dict[str, int]:
     """Replay native v3 evidence without delegating acceptance or maintainer review."""
     from reference.hiliftaeroml.pilot import intake
+    from reference.hiliftaeroml.pilot.contracts import EVALUATOR_VERSION
 
     if path.name != "submission.json" or submission["profile_data"]["format"] != intake.FORMAT:
         raise ValueError("expected a native HiLiftAeroML submission.json")
+    if submission["evaluation"]["reference_version"] != EVALUATOR_VERSION:
+        raise ValueError(f"evaluation.reference_version must equal {EVALUATOR_VERSION!r}")
     if "prediction_artifacts" in submission or "regional_diagnostics" in submission:
         raise ValueError("native packages do not accept prediction_artifacts or regional_diagnostics")
     if contributor_stage and "approval" in submission:
@@ -7008,6 +7026,8 @@ def _validate_hilift_native(
     elif opened is not True or status != "official":
         raise ValueError("public intake is closed or scoring support is not official; "
                          "closed candidates require --candidate-dry-run")
+    elif dataset_spec.get("evaluation_reference_version") != EVALUATOR_VERSION:
+        raise ValueError(f"official evaluation_reference_version must equal {EVALUATOR_VERSION!r}")
 
     profiles = os.environ.get("FLUIDSBENCH_HILIFT_PROFILES")
     if not profiles or not profiles.strip():
@@ -7016,6 +7036,8 @@ def _validate_hilift_native(
     evidence = load_submission_json(path.parent / "evaluation-evidence.json")
     if not isinstance(evidence, dict) or evidence.get("status") != "submitted_evaluation":
         raise ValueError("native packages require evaluation-evidence.status=submitted_evaluation")
+    if evidence.get("reference_version") != EVALUATOR_VERSION:
+        raise ValueError(f"evaluation-evidence.json reference_version must equal {EVALUATOR_VERSION!r}")
     validate_open_reproducibility(
         add, path.parent, submission, evidence, manifest, dataset_spec, spec_split,
         contributor_stage=contributor_stage, candidate_dry_run=candidate_dry_run,
@@ -7349,6 +7371,14 @@ def validate_submission_file(
         return errors, stats
     dataset_spec = load_json(spec_path)
     if dataset["slug"] == "hiliftaeroml" and not native_hilift:
+        # The legacy profile schema remains readable for historical dry runs.
+        # Never fall through to generic profiles or compact-v2 on a live release.
+        if (
+            _hilift_legacy_profiles_disabled(dataset_spec)
+            or (submission_schema_version == "3.0" and not candidate_dry_run)
+        ):
+            add(f"HiLiftAeroML intake requires native schema-v3 profile_data.format={HILIFT_NATIVE_FORMAT!r}")
+            return errors, stats
         try:
             dataset_spec = hilift_candidate_profile_view(
                 dataset_spec, spec_path,
@@ -7601,8 +7631,11 @@ def _preopened_hilift_compact_support_for_submission(
             / "hiliftaeroml"
             / "submission-spec.json"
         )
+        specification = load_json(specification_path)
+        if _hilift_legacy_profiles_disabled(specification):
+            return None
         specification = hilift_candidate_profile_view(
-            load_json(specification_path), specification_path,
+            specification, specification_path,
             candidate_dry_run=True,
             support_root=support_release_root,
         )

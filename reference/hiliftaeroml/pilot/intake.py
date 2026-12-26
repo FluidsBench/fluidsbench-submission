@@ -51,6 +51,16 @@ def intake_open() -> bool:
     definition = spec["profile_definition"]
     truth = definition["profile_ground_truth"]
     return (spec["status"] == support["status"] == "official"
+            and spec["evaluation_reference_version"] == EVALUATOR_VERSION
+            and support["dataset_evaluator_binding"]["evaluator_reference_version"] == EVALUATOR_VERSION
+            and support["dataset_evaluator_binding"]["contract_sha256"] == CONTRACT
+            and definition["status"] == "official"
+            and definition["file"] == "native-profile-format-v3.json"
+            and definition["sha256"] == sha256_file(dataset_root() / "native-profile-format-v3.json")
+            and truth["distribution_sha256"] == DISTRIBUTION_SHA256
+            and truth["distribution_url"] == DEFAULT_SOURCE + "/distribution.json"
+            and definition["accepted_profile_formats"] == [FORMAT]
+            and definition["prior_profile_formats_accepted"] is False
             and support["submissions_open"] is True
             and definition["format"] == FORMAT
             and truth.get("status") == "published"
@@ -61,7 +71,7 @@ def intake_open() -> bool:
 def _release() -> tuple[dict, dict]:
     spec = check_contract()
     support = spec["scoring_support"]
-    if not intake_open():
+    if support["submissions_open"] is not True:
         if (spec["status"] != "owner_review_required" or support["submissions_open"] is not False
                 or support["status"] != "owner_review_required"):
             raise ContractError("expected a closed candidate or a reviewed official release")
@@ -236,4 +246,5 @@ def package_native(source: Path, destination: Path, *, profiles: Path, config: P
             raise FileExistsError("output appeared during packaging")
         tree.rename(target)
     return {**stats, **scope_summary(scope), "ready_for_pr": False, "status": support["status"],
+            "next_step": "--contributor-stage" if support["status"] == "official" else "--candidate-dry-run",
             "overall_score": values["overall_score"], "result_directory": str(target / relative)}
