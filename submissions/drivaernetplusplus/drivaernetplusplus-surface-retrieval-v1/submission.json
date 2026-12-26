@@ -1,0 +1,922 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "drivaernetplusplus-surface-retrieval-v1",
+  "result_revision": {
+    "series_id": "drivaernetplusplus-surface-retrieval",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial result from a frozen triple backbone and a training-only reference bank."
+  },
+  "model": "LillianFlow",
+  "model_type": "Retrieval-augmented correction",
+  "model_types": [
+    "Retrieval-augmented correction",
+    "Transformer",
+    "Ensemble"
+  ],
+  "training_regime": "pretrained_official_train",
+  "target_data_used": "official_train",
+  "external_pretraining": true,
+  "pretraining_data": [
+    {
+      "name": "Same-task DrivAerNet++ public CarBench weights",
+      "url": "https://github.com/Mohamedelrefaie/CarBench/tree/66202db98e7564fb73367211cf81b278e83e6306/checkpoints"
+    }
+  ],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Noncommercial research using public CarBench checkpoints and training-only retrieval. All trainable counts refer to the deployed fitted components. Training examples, cached donor fields, hyperparameters and unused experiments are excluded from parameter counts. Before final inference we inspected public split IDs, sizes, hashes, documentation, leaderboard entries and method descriptions. We used the public test fields solely for final scoring. Metadata and the submission ID were updated after sealing predictions. Re-evaluation of those identical predictions returned identical case metrics. No test fields used for fitting or selection. Independent validation is relative to this project only.",
+    "architecture": {
+      "description": "Fixed CarBench ensemble with training-only retrieval, local geometric matching, pointwise residual networks, donor attention and a convex risk gate. No test-time optimization, sampling or reflection.",
+      "total_parameter_count": 11969895,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 111536,
+      "components": [
+        {
+          "id": "transolver-large",
+          "family": "Physics-attention transformer",
+          "role": "Frozen pressure backbone (transolver-large)",
+          "description": "Evaluate the published checkpoint in FP32 on all native coordinates and oriented normals. Combine Large, Transolver and Plus with weights 0.6, 0.2 and 0.2.",
+          "parameter_count": 7587109
+        },
+        {
+          "id": "transolver",
+          "family": "Physics-attention transformer",
+          "role": "Frozen pressure backbone (transolver)",
+          "description": "Evaluate the published checkpoint in FP32 on all native coordinates and oriented normals. Combine Large, Transolver and Plus with weights 0.6, 0.2 and 0.2.",
+          "parameter_count": 2463177
+        },
+        {
+          "id": "transolver-plus",
+          "family": "Physics-attention transformer",
+          "role": "Frozen pressure backbone (transolver-plus)",
+          "description": "Evaluate the published checkpoint in FP32 on all native coordinates and oriented normals. Combine Large, Transolver and Plus with weights 0.6, 0.2 and 0.2.",
+          "parameter_count": 1808073
+        },
+        {
+          "id": "gate-5-risk",
+          "family": "Pointwise risk MLP",
+          "role": "Final spatial mixing (gate-5-risk)",
+          "description": "66 inputs and SiLU hidden widths 32,16. Four softmax weights over the two corrected and two blend fields. Average that result with the full-bank four-head correction.",
+          "parameter_count": 2740
+        },
+        {
+          "id": "gates",
+          "family": "Residual ensemble and gate",
+          "role": "Three residual heads and mixture (gates)",
+          "description": "Three 58-input joint networks and a 66-input mixture gate with 48 and 24 hidden units. Combine base, local, joint and three-seed mean.",
+          "parameter_count": 4542
+        },
+        {
+          "id": "joint8",
+          "family": "Residual MLP",
+          "role": "Local and joint corrections (joint8)",
+          "description": "SiLU hidden widths 64,64,32 with 35 local features or 58 local plus retrieval features.",
+          "parameter_count": 10049
+        },
+        {
+          "id": "local8",
+          "family": "Residual MLP",
+          "role": "Local and joint corrections (local8)",
+          "description": "SiLU hidden widths 64,64,32 with 35 local features or 58 local plus retrieval features.",
+          "parameter_count": 8577
+        },
+        {
+          "id": "model-a0",
+          "family": "Masked donor attention and gating",
+          "role": "Two-bank correction (model-a0)",
+          "description": "98 context values and up to twelve masked donor vectors of width 16. A sigmoid blend and four independently fitted corrections with standard or hard-region weighting.",
+          "parameter_count": 11490
+        },
+        {
+          "id": "model-a1",
+          "family": "Masked donor attention and gating",
+          "role": "Two-bank correction (model-a1)",
+          "description": "98 context values and up to twelve masked donor vectors of width 16. A sigmoid blend and four independently fitted corrections with standard or hard-region weighting.",
+          "parameter_count": 11490
+        },
+        {
+          "id": "model-blend",
+          "family": "Masked donor attention and gating",
+          "role": "Two-bank correction (model-blend)",
+          "description": "98 context values and up to twelve masked donor vectors of width 16. A sigmoid blend and four independently fitted corrections with standard or hard-region weighting.",
+          "parameter_count": 9505
+        },
+        {
+          "id": "model-h0",
+          "family": "Masked donor attention and gating",
+          "role": "Two-bank correction (model-h0)",
+          "description": "98 context values and up to twelve masked donor vectors of width 16. A sigmoid blend and four independently fitted corrections with standard or hard-region weighting.",
+          "parameter_count": 11490
+        },
+        {
+          "id": "model-h1",
+          "family": "Masked donor attention and gating",
+          "role": "Two-bank correction (model-h1)",
+          "description": "98 context values and up to twelve masked donor vectors of width 16. A sigmoid blend and four independently fitted corrections with standard or hard-region weighting.",
+          "parameter_count": 11490
+        },
+        {
+          "id": "seed0",
+          "family": "Residual ensemble and gate",
+          "role": "Three residual heads and mixture (seed0)",
+          "description": "Three 58-input joint networks and a 66-input mixture gate with 48 and 24 hidden units. Combine base, local, joint and three-seed mean.",
+          "parameter_count": 10049
+        },
+        {
+          "id": "seed1",
+          "family": "Residual ensemble and gate",
+          "role": "Three residual heads and mixture (seed1)",
+          "description": "Three 58-input joint networks and a 66-input mixture gate with 48 and 24 hidden units. Combine base, local, joint and three-seed mean.",
+          "parameter_count": 10049
+        },
+        {
+          "id": "seed2",
+          "family": "Residual ensemble and gate",
+          "role": "Three residual heads and mixture (seed2)",
+          "description": "Three 58-input joint networks and a 66-input mixture gate with 48 and 24 hidden units. Combine base, local, joint and three-seed mean.",
+          "parameter_count": 10049
+        },
+        {
+          "id": "v6-scales",
+          "family": "Constrained least squares",
+          "role": "Training residual calibration (v6-scales)",
+          "description": "Sixteen scalar multipliers on geometric agreement and residual dispersion bins. Derived from training-only out-of-fold retrieval.",
+          "parameter_count": 16
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "mix",
+          "name": "Backbone weights",
+          "value": "0.6,0.2,0.2",
+          "description": "Large, Transolver, Plus respectively.",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "gate-5-risk",
+            "gates",
+            "joint8",
+            "local8",
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1",
+            "seed0",
+            "seed1",
+            "seed2",
+            "v6-scales"
+          ]
+        },
+        {
+          "id": "bank",
+          "name": "Training bank sizes",
+          "value": "1600,3200,5817",
+          "description": "Nested by campaign order. Six matches per bank and twelve local neighbors per match.",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "gate-5-risk",
+            "gates",
+            "joint8",
+            "local8",
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1",
+            "seed0",
+            "seed1",
+            "seed2",
+            "v6-scales"
+          ]
+        },
+        {
+          "id": "risk",
+          "name": "Final risk weight",
+          "value": 0.5,
+          "description": "Other half from the full-bank V10 correction.",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "gate-5-risk",
+            "gates",
+            "joint8",
+            "local8",
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1",
+            "seed0",
+            "seed1",
+            "seed2",
+            "v6-scales"
+          ]
+        }
+      ],
+      "input_features": [
+        {
+          "id": "position",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "gate-5-risk",
+            "gates",
+            "joint8",
+            "local8",
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1",
+            "seed0",
+            "seed1",
+            "seed2",
+            "v6-scales"
+          ],
+          "name": "Native xyz",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Unscaled Cartesian positions in original order."
+        },
+        {
+          "id": "orientation",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "gate-5-risk",
+            "gates",
+            "joint8",
+            "local8",
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1",
+            "seed0",
+            "seed1",
+            "seed2",
+            "v6-scales"
+          ],
+          "name": "Oriented surface normals",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Derived from native face connectivity."
+        },
+        {
+          "id": "bank-p",
+          "component_ids": [
+            "v6-scales",
+            "joint8",
+            "local8",
+            "gates",
+            "seed0",
+            "seed1",
+            "seed2",
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1",
+            "gate-5-risk"
+          ],
+          "name": "Frozen training pressure",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Training donors only. Native kinematic pressure converted into residuals with frozen predictions and aligned by geometry."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus",
+            "gate-5-risk",
+            "gates",
+            "joint8",
+            "local8",
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1",
+            "seed0",
+            "seed1",
+            "seed2",
+            "v6-scales"
+          ],
+          "production": "direct_model_output",
+          "description": "Final scalar kinematic gauge pressure p in m^2/s^2 at every original point."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Raw coordinates and unit normals. Decode pressure as output times 117.25 minus 94.5. Correction features use geometric spans and fixed scales, with bounded activations. No split-level test statistics.",
+      "preprocessing": "Derive oriented normals from native polygons. Rank training surfaces by bounding boxes and 28 longitudinal sections. Mask close duplicates. Transfer training residuals using local geometric matches with normal and spacing information. Compute neighborhood summaries on the query geometry.",
+      "sampling": "Full native surfaces at inference. V6 full training fields. V8, V9 and V10 used 8192 points per training query. V11 used 4096 fixed points per training query. Frozen upstream checkpoint training is reported separately."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "upstream",
+          "status": "performed_upstream",
+          "component_ids": [
+            "transolver-large",
+            "transolver",
+            "transolver-plus"
+          ],
+          "description": "Three public same-task pretrained weights. No gradients to upstream networks here. We cannot independently verify all upstream development exposure.",
+          "upstream_reference": "https://github.com/Mohamedelrefaie/CarBench/tree/66202db98e7564fb73367211cf81b278e83e6306/checkpoints"
+        },
+        {
+          "id": "v6",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v6-scales"
+          ],
+          "description": "Fit calibration coefficients from four-fold out-of-fold matches of 160 training designs.",
+          "procedure": {
+            "kind": "other",
+            "description": "Closed form weighted least squares per bin using native area and design normalization. Clamp target residual to +/-100 and fitted scales to [0,1].",
+            "duration": {
+              "description": "One aggregate fit on four-fold sufficient statistics."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "Single CPU workstation counted as one host, exact allocation unrecorded",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.11388888888888889,
+            "aggregate_device_hours": 0.11388888888888889,
+            "measurement_notes": "Approximate 07:06:04 to 07:12:54 UTC from first completed case through coefficient calculation, including waits for donor results and seven CPU workers. Start of first case not timed. Estimated one allocation during fitting using historical phase logs. Excludes separate preprocessing, bank construction, exploration and evaluation.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "v8",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "joint8",
+            "local8"
+          ],
+          "description": "Local and joint MLPs on 960 training designs.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber delta 2.5 on residual clipped at +/-120 and divided by 20.",
+              "weighting": "Native point area and per-design relative scaling. Two V10 heads additionally triple difficult-point weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.002,
+                "schedule": "Cosine over epochs ending at 0.00015, weight decay 0.001."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 12
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            20261215,
+            20261215
+          ],
+          "compute": {
+            "hardware": "Single CPU workstation counted as one host, exact allocation unrecorded",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.06236111111111111,
+            "aggregate_device_hours": 0.06236111111111111,
+            "measurement_notes": "Local then joint. Two consecutive fits, 110.3 and 114.2 seconds, eight CPU threads. Estimated one allocation during fitting using historical phase logs. Excludes separate preprocessing, bank construction, exploration and evaluation.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": null,
+              "model": null
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "v9-residual",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "seed0",
+            "seed1",
+            "seed2"
+          ],
+          "description": "Three initializations and shuffles on 1280 training designs.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber delta 2.5 on clipped, scaled residuals.",
+              "weighting": "Native point area and per-design relative scaling. Two V10 heads additionally triple difficult-point weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.002,
+                "schedule": "Cosine over epochs ending at 0.00015, weight decay 0.001."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 12
+            }
+          },
+          "run_count": 3,
+          "stochastic": true,
+          "random_seeds": [
+            20261215,
+            4719,
+            10603
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 in Colab",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.037083333333333336,
+            "aggregate_device_hours": 0.037083333333333336,
+            "measurement_notes": "Summed rounded fit durations of 45.4, 44.1 and 44.0 seconds. Estimated one allocation during fitting using historical phase logs. Excludes separate preprocessing, bank construction, exploration and evaluation.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "v9-gate",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "gates"
+          ],
+          "description": "Mixture gate fitted on 320 distinct training designs.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean of binary, four-way and calibrated mixture Huber losses with delta 2.5.",
+              "weighting": "Native point area and per-design relative scaling. Two V10 heads additionally triple difficult-point weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.002,
+                "schedule": "Cosine over epochs ending at 0.00015, weight decay 0.001."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 14
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261215
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 in Colab",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.007361111111111111,
+            "aggregate_device_hours": 0.007361111111111111,
+            "measurement_notes": "Recorded gate fit duration, rounded. Estimated one allocation during fitting using historical phase logs. Excludes separate preprocessing, bank construction, exploration and evaluation.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "v10",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "model-a0",
+            "model-a1",
+            "model-blend",
+            "model-h0",
+            "model-h1"
+          ],
+          "description": "One blend and two pairs of attention corrections on 1024 training designs. The alternative flat network was discarded.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber delta 8 on pressure correction.",
+              "weighting": "Native point area and per-design relative scaling. Two V10 heads additionally triple difficult-point weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.002,
+                "schedule": "Cosine over epochs ending at 0.00012, weight decay 0.003."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 12
+            }
+          },
+          "run_count": 5,
+          "stochastic": true,
+          "random_seeds": [
+            20261216,
+            20261216,
+            4719,
+            20261216,
+            4719
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 in Colab",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.1418888888888889,
+            "aggregate_device_hours": 0.1418888888888889,
+            "measurement_notes": "Seed order blend, a0, a1, h0, h1. Sum of five selected model timers, excluding the unselected flat ablation. Estimated one allocation during fitting using historical phase logs. Excludes separate preprocessing, bank construction, exploration and evaluation.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "v11",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "gate-5-risk"
+          ],
+          "description": "Final risk network fitted on all 320 training queries after five-fold development. Excluded the queried cars from the retrieval pool while fitting.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Huber delta 55 on pressure.",
+              "weighting": "Native point area and per-design relative scaling. Two V10 heads additionally triple difficult-point weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.003,
+                "schedule": "Cosine over epochs ending at 0.00015, weight decay 0.003."
+              }
+            ],
+            "batch": {
+              "value": 8192,
+              "unit": "points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 10
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            261216
+          ],
+          "compute": {
+            "hardware": "One NVIDIA Tesla T4 in Colab",
+            "hardware_identity_basis": "submitter_reported",
+            "measurement_basis": "estimated",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.0011711792544444202,
+            "aggregate_device_hours": 0.0011711792544444202,
+            "measurement_notes": "Final all-query fit only. The full 18-fit ablation and refit campaign took about 69.6 seconds in training timers. Estimated one allocation during fitting using historical phase logs. Excludes separate preprocessing, bank construction, exploration and evaluation.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "transolver-large",
+        "component_ids": [
+          "transolver-large"
+        ],
+        "sha256": "44f7a1949681baf5f5d2509c24d82e751789ab275056fe8c7c3cd83f56417562",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transolver_large.pth as loaded. SHA-256 covers the entire file.",
+        "role": "Frozen pressure backbone",
+        "selection_rule": "Frozen before test access. Published CarBench checkpoint fixed during development."
+      },
+      {
+        "id": "transolver",
+        "component_ids": [
+          "transolver"
+        ],
+        "sha256": "ca7001e3d258fd1b9d315c13b75e50c5d28a4035f2bdf93beeadabddfa56994c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transolver.pth as loaded. SHA-256 covers the entire file.",
+        "role": "Frozen pressure backbone",
+        "selection_rule": "Frozen before test access. Published CarBench checkpoint fixed during development."
+      },
+      {
+        "id": "transolver-plus",
+        "component_ids": [
+          "transolver-plus"
+        ],
+        "sha256": "0f8f6401fd3aa4c20b4f19fde76211c98d891ac0f8c233089ca88cf3e8506a5d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transolver_plus.pth as loaded. SHA-256 covers the entire file.",
+        "role": "Frozen pressure backbone",
+        "selection_rule": "Frozen before test access. Published CarBench checkpoint fixed during development."
+      },
+      {
+        "id": "gate-5-risk",
+        "component_ids": [
+          "gate-5-risk"
+        ],
+        "sha256": "240bc0a24586e1443e3c11aeb880618725aa7bf459aa067f491858fc8d3b6bb7",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "gate_5_risk.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Final spatial mixing",
+        "selection_rule": "Frozen before test access. V11 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "gates",
+        "component_ids": [
+          "gates"
+        ],
+        "sha256": "53c4e124e6508738f0f3cc9d892b3cd8b1a7858fc4a431bffb41e273d3438af2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "gates.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Three residual heads and mixture",
+        "selection_rule": "Frozen before test access. V9 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "joint8",
+        "component_ids": [
+          "joint8"
+        ],
+        "sha256": "8cd767abfc8591e50ae30a1e3e26da726b2e5717d5aeabbcef38f4fb8d1a6453",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "joint8.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Local and joint corrections",
+        "selection_rule": "Frozen before test access. V8 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "local8",
+        "component_ids": [
+          "local8"
+        ],
+        "sha256": "be3f41a70281b128c965789c901a9cd15893a1d09c20e606d1e853bd944b288b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "local8.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Local and joint corrections",
+        "selection_rule": "Frozen before test access. V8 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "model-a0",
+        "component_ids": [
+          "model-a0"
+        ],
+        "sha256": "2b0713a48c27dfd61566cf026a49683a7ce187492b5c9b872b479734afc1852e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "model_a0.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Two-bank correction",
+        "selection_rule": "Frozen before test access. V10 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "model-a1",
+        "component_ids": [
+          "model-a1"
+        ],
+        "sha256": "64ff4e40b4bd2fe12d219cb853722a07ec52859a3b50e3ac86ac88b9def687a1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "model_a1.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Two-bank correction",
+        "selection_rule": "Frozen before test access. V10 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "model-blend",
+        "component_ids": [
+          "model-blend"
+        ],
+        "sha256": "530990c1b5e083ab75c30db5ec1873ac6b9195d87921516e008fe88196cea4aa",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "model_blend.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Two-bank correction",
+        "selection_rule": "Frozen before test access. V10 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "model-h0",
+        "component_ids": [
+          "model-h0"
+        ],
+        "sha256": "a0c2fa234b09915acd82cb379060ee794d1656df2c2713771218a8d07fd5353c",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "model_h0.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Two-bank correction",
+        "selection_rule": "Frozen before test access. V10 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "model-h1",
+        "component_ids": [
+          "model-h1"
+        ],
+        "sha256": "5a0166a8e8fef3af967dec08a367480f1b5093fa34715a3795a707291693c314",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "model_h1.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Two-bank correction",
+        "selection_rule": "Frozen before test access. V10 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "seed0",
+        "component_ids": [
+          "seed0"
+        ],
+        "sha256": "6fb922bdddbe8f351bf13cc344e6d5e39dff32adae2cc4eb77cf08165ab69dec",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "seed0.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Three residual heads and mixture",
+        "selection_rule": "Frozen before test access. V9 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "seed1",
+        "component_ids": [
+          "seed1"
+        ],
+        "sha256": "a84e421c03aa2ce2c110567125c1f10266c4594301375d3a8dddbb914200a27a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "seed1.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Three residual heads and mixture",
+        "selection_rule": "Frozen before test access. V9 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "seed2",
+        "component_ids": [
+          "seed2"
+        ],
+        "sha256": "1519056e0789bbc016091680c1293aa3da46d6b631703035120756be22e90bd6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "seed2.npz as loaded. SHA-256 covers the entire file.",
+        "role": "Three residual heads and mixture",
+        "selection_rule": "Frozen before test access. V9 retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      },
+      {
+        "id": "v6-scales",
+        "component_ids": [
+          "v6-scales"
+        ],
+        "sha256": "85607309f0c624533b6c66c6b8d6a3d2a070d2fd2d780f22898504bff2df5c7b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v7.json as loaded. Only sixteen coefficients are fitted. Other entries are fixed configuration.",
+        "role": "Training residual calibration",
+        "selection_rule": "Frozen before test access. V6 calibration retained in the locked V11 joint ensemble after training-only fits and development evaluation. One prespecified validation gate, no test-based selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware_identity_basis": "machine_recorded",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "Tesla T4"
+      },
+      "devices_per_job": 1,
+      "max_concurrent_jobs": 1,
+      "max_concurrent_device_count": 1,
+      "hardware": "Colab Tesla T4, 15637086208 bytes, 8 logical CPUs, Intel(R) Xeon(R) CPU @ 2.00GHz",
+      "execution": {
+        "precision": "mixed",
+        "batch_size": 1,
+        "batch_unit": "native surface per backbone forward",
+        "warmup_cases": 0,
+        "software": "python 3.13.18, torch 2.14.1+cu130, cuda 13.0, numpy 2.4.6, scipy 1.16.3",
+        "notes": "FP32 backbone, mixed FP32/FP64 geometry, matching and fusion. Training bank resident on local SSD, no test feature reuse."
+      },
+      "peak_device_memory_bytes": 8902624768,
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "setup_wall_time_seconds": 0.8878537790005794,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 19515.673144663997,
+      "aggregate_device_time_seconds": 19515.673144663997,
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 19515.673144663997,
+          "aggregate_device_time_seconds": 19515.673144663997
+        }
+      ],
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "One full campaign. Sum of nonoverlapping timed blocks of up to 48 designs. Raw bytes staged in host shared memory before timing. Includes mesh parsing, features, transfers, all forwards, CPU retrieval with six worker processes and return of native outputs to host. GPU synchronized at boundaries and counted throughout, including idle time. File staging, prediction serialization, setup, private backup and scoring outside compute boundary. Peak allocated by PyTorch. CPU and GPU overlap."
+    }
+  },
+  "submitter_name": "LoveLillian",
+  "institution": "Independent Researcher",
+  "paper_url": "",
+  "submitted_at": "2026-12-17",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "Independent noncommercial research. Under the submitter’s supervision, Astra carried out model design, implementation, experiments and evaluation for LillianFlow. The frozen RC1 predictions are unchanged.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 11.969895,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "../python/bin/python3 scripts/drivaernetplusplus.py evaluate-entry ../entry-v1 --output ../result-v1 --support-root ../support --resume && ../python/bin/python3 scripts/drivaernetplusplus.py package --evaluation-root ../result-v1/evaluation --config ../config.json --discretization-cases ../discretization.jsonl --checkpoint transolver-large=../transolver_large.pth --checkpoint transolver=../transolver.pth --checkpoint transolver-plus=../transolver_plus.pth --checkpoint gate-5-risk=../gate_5_risk.npz --checkpoint gates=../gates.npz --checkpoint joint8=../joint8.npz --checkpoint local8=../local8.npz --checkpoint model-a0=../model_a0.npz --checkpoint model-a1=../model_a1.npz --checkpoint model-blend=../model_blend.npz --checkpoint model-h0=../model_h0.npz --checkpoint model-h1=../model_h1.npz --checkpoint seed0=../seed0.npz --checkpoint seed1=../seed1.npz --checkpoint seed2=../seed2.npz --checkpoint v6-scales=../v7.json --output submissions/drivaernetplusplus/drivaernetplusplus-surface-retrieval-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "d4b0708101b999b365897ce86937b3f2a133c6811834cad951a6f5fed2ed68be"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "dae41e4a56b859a6b38e6fd26ebb8953b28e07cd65e684494370cc198ce0e4c7"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "60bbc61e94f712d12c456296b644b3daae6b973ae83e277a76d51b81a05d97cc",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 86.69960288045144,
+    "surface_pressure_rel_l2": 13.300397119548572,
+    "surface_pressure_equal_entity_rel_l2": 13.73830761599492,
+    "surface_pressure_rel_l1": 8.924856880336169,
+    "surface_pressure_r2": 0.9665716902248398
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
