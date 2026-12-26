@@ -66,6 +66,12 @@ jobs:
               output.write(f"path={requested.relative_to(root)}\n")
               output.write(f"id={relative.parts[1]}\n")
           PY
+      - name: Prepare pinned HiLiftAeroML profiles if needed
+        run: |
+          profiles="$(python -B scripts/prepare_hilift_validation.py --runner-temp "$RUNNER_TEMP")"
+          if [[ -n "$profiles" ]]; then
+            printf 'FLUIDSBENCH_HILIFT_PROFILES=%s\n' "$profiles" >> "$GITHUB_ENV"
+          fi
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Test WindsorML contributor packaging and dev registration

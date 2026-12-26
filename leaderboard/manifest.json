@@ -63,9 +63,9 @@
       "series_count": 0
     },
     "profile_ground_truth_publication": {
-      "release_id": "profile-truth-publication-v3",
-      "manifest_url": "https://raw.githubusercontent.com/FluidsBench/fluidsbench/profile-truth-publication-v3/assets/data/profile-ground-truth/profile-truth-publication-v3/manifest.json",
-      "manifest_sha256": "8517acb8de8331803f0a26973172876894f6667a8d6db39998b08d610320f45f"
+      "release_id": "profile-truth-publication-v4",
+      "manifest_url": "https://raw.githubusercontent.com/FluidsBench/fluidsbench-submission/d87210097a29b5d355036d6ae6948cbda448d72e/benchmark-specs/profile-truth-publication-v4/manifest.json",
+      "manifest_sha256": "65e2ab220cfcffc05b77dbae6c4647290a4b2c3489b90aa52f963ee198324d63"
     },
     "profile_ground_truth_overrides": {
       "ahmedml": {
@@ -2840,7 +2840,7 @@
           "description": "Flow-regime extrapolation from pre-stall training cases to post-stall test cases."
         }
       ],
-      "submission_format": "hiliftaeroml_native_candidate_v3",
+      "submission_format": "hiliftaeroml_native_v3",
       "metric_ids": [
         "overall_score",
         "field_score",
@@ -3162,32 +3162,39 @@
         }
       ],
       "scoring_support": {
-        "status": "owner_review_required",
-        "submissions_open": false,
-        "closed_reason": "Closed owner-review candidate: immutable public source-content pins, public profile-truth publication, and owner scientific approval remain pending. The immutable evaluator revision is frozen only for closed candidate dry runs and has no activation effect.",
-        "candidate_manifest": {
-          "status": "candidate",
-          "release_id": "hiliftaeroml-native-all-splits-support-v1-candidate",
-          "manifest_file": "scoring-support/hiliftaeroml-native-all-splits-support-v1-candidate/manifest.json",
-          "manifest_url": "https://github.com/neilashton/fluidsbench-submission/blob/dev/benchmark-specs/hiliftaeroml/scoring-support/hiliftaeroml-native-all-splits-support-v1-candidate/manifest.json",
-          "manifest_sha256": "98a9a8d015e42c80f5993e30da94201011bebf67ff44d5574a7ef68a8b5dfbee"
-        },
+        "status": "official",
+        "submissions_open": true,
         "dataset_evaluator_binding": {
           "status": "frozen",
-          "repository_url": "https://github.com/neilashton/fluidsbench-submission",
-          "evaluator_reference_version": "hiliftaeroml-evaluator-v0.1-candidate",
-          "evaluator_code_revision": "68899f780d96b70f2badb5658971c87af0b17172",
-          "activation_rule": "This frozen revision may be used only for closed maintainer-local candidate dry runs; it does not publish profile truth, record owner approval, open submissions, or activate a public or private leaderboard."
+          "repository_url": "https://github.com/FluidsBench/fluidsbench-submission",
+          "evaluator_reference_version": "hlpw6-aiml-evaluator-v0.3.0",
+          "evaluator_code_revision": "249e111dd24c7b4e88e97269059d3bad536b2efa",
+          "contract_sha256": "087ca50bd2393f1573ceed64a5e7bb42d6b1a32fc527d014cc118115cc5d460a"
         },
         "coverage_contract": {
-          "dimensionality": "3D surface and 3D flow domain",
+          "dimensionality": "All native surface points; all retained native volume points for surface_and_volume only",
           "rule": "complete_original_public_release_entities",
           "inference_may_be_chunked": true,
           "chunk_metrics_must_use_additive_sufficient_statistics": true,
           "complete_case_and_entity_coverage_required": true,
           "full_prediction_artifact_required": false,
           "case_aggregation": "calculate_each_case_then_macro_average_cases_equally",
-          "public_ground_truth": "Ground-truth fields are in the public dataset release."
+          "public_ground_truth": "Ground-truth fields are in the public dataset release.",
+          "prediction_scopes": [
+            "surface_only",
+            "surface_and_volume"
+          ],
+          "surface_only_policy": {
+            "unavailable_component_metric_ids": [
+              "volume_velocity_rel_l2",
+              "volume_pressure_rel_l2",
+              "velocity_profile_r2"
+            ],
+            "unavailable_component_score": 0,
+            "component_weight_renormalization": false,
+            "maximum_overall_score": 60
+          },
+          "missing_raw_metrics": "omit"
         },
         "public_supports": [
           {
@@ -3215,7 +3222,7 @@
           "surface_or_curve_primary": "physical_measure_weighted",
           "surface_or_curve_secondary": "equal_native_entity",
           "flow_domain_primary": "equal_valid_native_entity",
-          "flow_domain_secondary": "not_part_of_closed_candidate",
+          "flow_domain_secondary": "not_scored",
           "point_or_vertex_physical_weights": "surface_only_deterministic_mass_lumped_dual_area_from_the_exact_public_mesh",
           "vector_rule": "one_entity_weight_multiplies_the_squared_vector_magnitude",
           "chunk_rule": "sum_numerators_and_denominators_across_chunks_then_take_one_square_root"
@@ -3241,21 +3248,29 @@
             "mae_rmse": "current native-evaluator per-component convention over 3*N weighted scalar components"
           }
         },
-        "candidate_migration_notes": [
-          "The closed schema-v3 candidate removes the legacy diagnostic volume_velocity_physical_rel_l2 and volume_pressure_physical_rel_l2 requirements. The native Table-5 evaluator has never published or consumed volume dual-volume support; its frozen primary contract is equal valid native nodes. This candidate migration is not an activated public scoring change because submissions remain closed and unapproved.",
-          "Relative field metrics are bound to the frozen Table-5 nondimensional targets, while the existing paper-compatible MAE/RMSE metrics remain dimensional. A candidate aggregate must emit and audit both bases from the same per-case inference stream.",
-          "The closed candidate replaces the stale prototype 16-station velocity panel with the five frozen Table-5 stations B.2, B.3, C.1, C.2, and C.3. Velocity profiles use physical polyline arc length and within-station centering; Cp retains exact rows A-J with physical connected-cut arc length and independently centered connected graphs. This is not an activated public profile-contract change while submissions remain closed."
-        ],
-        "owner_decisions_required": [
-          "pin_exact_public_release_archive_and_extracted_member_content_sha256_for_all_1355_unique_evaluation_cases",
-          "confirm_public_source_array_names_associations_retained_volume_mask_and_raw_point_order",
-          "publish_and_approve_authoritative_surface_dual_area_support",
-          "approve_all_exact_split_bindings_and_candidate_scoring_support_release",
-          "exercise_and_audit_same_stream_nondimensional_relative_and_dimensional_absolute_field_aggregation",
-          "freeze_lossless_cp_connected_graph_and_five_station_velocity_profile_serialization_and_public_truth_release",
-          "owner_approve_the_frozen_dataset_evaluator_git_revision_without_public_activation",
-          "approve_the_zero_weight_regional_contract_and_complete_split_aggregator"
-        ]
+        "release_id": "hiliftaeroml-native-all-splits-support-v1",
+        "manifest_url": "https://raw.githubusercontent.com/FluidsBench/fluidsbench-submission/d87210097a29b5d355036d6ae6948cbda448d72e/benchmark-specs/hiliftaeroml/releases/hiliftaeroml-native-all-splits-support-v1/manifest.json",
+        "manifest_sha256": "8f1a05c0594c9a970dbd067f4e59718d8d615a68a0f689ad2b701f91cfbc50e1",
+        "publication_validation": {
+          "status": "passed",
+          "manifest_sha256": "8f1a05c0594c9a970dbd067f4e59718d8d615a68a0f689ad2b701f91cfbc50e1",
+          "contract_sha256": "087ca50bd2393f1573ceed64a5e7bb42d6b1a32fc527d014cc118115cc5d460a",
+          "case_count": 2811,
+          "unique_cases": 1355,
+          "support_instance_count": 8433,
+          "profile_manifest_sha256": "69b83bb89506d88ca18cb002f57bb9e48d087e61c267c6885b83840e567ca1d9",
+          "normalized_support_sha256": "c37a9c623dac04a221f21fbcb56c85f3d5796a2c0ed8a6d35453e14753e6bb8a",
+          "validator_file": "validate_native_release.py",
+          "validator_sha256": "5e2d017bf4ab41ebd075b470dc11d1ed9cd77cbb0b875e67abd4164a0bf1fe82",
+          "validated_at": "2026-12-26T12:34:27+00:00",
+          "validated_by": "Mistral Vibe (automated native release validation)",
+          "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/394"
+        },
+        "owner_approval": {
+          "approved_by": "Neil Ashton",
+          "approved_at": "2026-12-26",
+          "pull_request_url": "https://github.com/FluidsBench/fluidsbench-submission/pull/394"
+        }
       },
       "overall_score_composite": {
         "metric_id": "overall_score",
@@ -3265,25 +3280,25 @@
             "metric_id": "surface_pressure_rel_l2",
             "weight": 0.15,
             "transform": "bounded_error",
-            "cap": 15.0
+            "cap": 15
           },
           {
             "metric_id": "surface_wall_shear_rel_l2",
             "weight": 0.1,
             "transform": "bounded_error",
-            "cap": 20.0
+            "cap": 20
           },
           {
             "metric_id": "volume_velocity_rel_l2",
             "weight": 0.15,
             "transform": "bounded_error",
-            "cap": 12.0
+            "cap": 12
           },
           {
             "metric_id": "volume_pressure_rel_l2",
             "weight": 0.1,
             "transform": "bounded_error",
-            "cap": 15.0
+            "cap": 15
           },
           {
             "metric_id": "cd_r2",
@@ -3340,25 +3355,23 @@
       "revision_count": 0,
       "profile_definition": {
         "status": "official",
-        "contract_id": "hiliftaeroml-compact-profile-predictions-v2-candidate",
-        "file": "native-profile-format-v2.json",
-        "format": "fluidsbench-hiliftaeroml-compact-profile-chunks-v2-candidate",
-        "sha256": "b1fd29b2cb6c1c84c694ddffc5d85f6cd68fd175b79c3695a443aa78bf962c2f",
-        "representation_decision": {
-          "status": "full360_sensitivity_complete_128_selected",
-          "file": "compact-cp-representation-decision-v1.json",
-          "sha256": "f0290ad8c2b390dc09cf8e43797d4d838fba616a0695ba53ebf0e9b72fd64bd7"
-        },
-        "evaluator_support": {
-          "status": "not_published",
-          "release_id": null,
-          "manifest_sha256": null
-        },
-        "candidate_dry_run_evaluator_support": {
-          "status": "complete_candidate_not_published",
-          "usage": "maintainer_local_candidate_dry_run_only",
-          "release_id": "hiliftaeroml-compact-profile-support-v2-candidate",
-          "manifest_sha256": "7f946510cf8f63d05adaff4c91980d74f29c45ed7209b5a8f7e604e521cb823b"
+        "contract_id": "hiliftaeroml-native-profile-predictions-v3",
+        "file": "native-profile-format-v3.json",
+        "format": "fluidsbench-hiliftaeroml-native-profile-chunks-v3",
+        "sha256": "fd3616c2bf974f937985f5ba2eba9cc1590601e0da08cfb6d32c35c26ed8f48a",
+        "accepted_profile_formats": [
+          "fluidsbench-hiliftaeroml-native-profile-chunks-v3"
+        ],
+        "prior_profile_formats_accepted": false,
+        "profile_ground_truth": {
+          "release_id": "hlpw6-compact-profiles-v3",
+          "manifest_sha256": "69b83bb89506d88ca18cb002f57bb9e48d087e61c267c6885b83840e567ca1d9",
+          "distribution_sha256": "a85708e5e388b5fe2ee19797408a4673888cf805e283e0f47435b53fdd659ba6",
+          "recipe_sha256": "4d0c47c1ee308a3b7375c7f721e94bcc70abaffd7d1f046efa12e0de3e5eeee3",
+          "case_count": 1355,
+          "case_set_count": 8,
+          "status": "published",
+          "distribution_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/hiliftaeroml-compact-profiles-v3/distribution.json"
         },
         "public_plot_ground_truth": {
           "status": "public_plot_only_candidate",
@@ -3366,25 +3379,7 @@
           "activation_effect": "none",
           "binding_file": "public-compact-profile-truth-binding-v1.json",
           "binding_sha256": "93b91ee9430ecf33d0e2b63e2761dd86b68a02690c3b6d1ba0f17f2f7723f7db"
-        },
-        "activation_rule": "Compact-v2 is the sole selected participant representation. Its immutable contract and wire identifiers retain the historical candidate suffix; this submission specification governs current representation selection. Intake remains closed until immutable evaluator support is published for every enabled case set and independent scoring-support and owner-approval gates are complete.",
-        "profile_ground_truth": {
-          "status": "not_published",
-          "release_id": null,
-          "manifest_sha256": null
-        },
-        "candidate_dry_run_profile_ground_truth": {
-          "status": "complete_candidate_not_published",
-          "usage": "maintainer_local_candidate_dry_run_only",
-          "release_id": "hiliftaeroml-native-profile-truth-v1-candidate",
-          "manifest_sha256": "3e20b857e12055e16f1d248d125b8df62a3669c604411dc67322fe98d9ab4477",
-          "binding_file": "candidate-profile-truth-binding.json",
-          "binding_sha256": "11deb05bb29d98149c72712aef571b9be4de543cd69d5d6a1ef68b5bd53f7b93"
-        },
-        "accepted_profile_formats": [
-          "fluidsbench-hiliftaeroml-compact-profile-chunks-v2-candidate"
-        ],
-        "prior_profile_formats_accepted": false
+        }
       },
       "metric_contracts": {
         "overall_score": {

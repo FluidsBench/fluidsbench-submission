@@ -52,6 +52,44 @@ def binding_errors(binding: object) -> list[str]:
     return [] if valid else ["profile truth publication requires a clean HTTPS URL containing its release ID"]
 
 
+def _hilift_plot_truth_valid(dataset: dict, truth: dict) -> bool:
+    """The pinned compact catalog is for plots only, never the v3 evaluator."""
+    if (
+        "native_profile_truth" in dataset or truth.get("plot_only") is not True
+        or truth.get("release_id") != "hiliftaeroml-compact-profile-truth-all1355-v1"
+        or truth.get("format") != "fluidsbench-hiliftaeroml-compact-profile-truth-v1"
+        or truth.get("profile_contract_id") != "hiliftaeroml-compact-profile-predictions-v2-candidate"
+        or truth.get("profile_contract_sha256") != "b1fd29b2cb6c1c84c694ddffc5d85f6cd68fd175b79c3695a443aa78bf962c2f"
+        or truth.get("master_index_file") != "datasets/hiliftaeroml/compact-all1355-v1/index.json"
+        or truth.get("master_index_sha256") != "5473aca0d923b8801ddd6e4788fe3597c748370b20668b780fe5dea749ea57a2"
+        or truth.get("case_count") != 1355 or truth.get("case_set_count") != 8
+    ):
+        return False
+    cases, splits = dataset.get("case_sets"), dataset.get("splits")
+    if not isinstance(cases, list) or len(cases) != 8 or not isinstance(splits, list) or len(splits) != 14:
+        return False
+    counts = {}
+    for case in cases:
+        if not isinstance(case, dict):
+            return False
+        key = case.get("id")
+        if (
+            not isinstance(key, str) or not re.fullmatch(r"caseset-[a-f0-9]{12}", key) or key in counts
+            or case.get("truth_role") != "native_cfd_plot_only_not_scoring_source"
+            or case.get("case_id_status") != "official" or case.get("coverage") != "complete_split"
+            or type(case.get("case_count")) is not int or case["case_count"] <= 0
+            or case.get("index_file") != f"datasets/hiliftaeroml/compact-all1355-v1/case-set-{key}.json"
+            or not isinstance(case.get("index_sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", case["index_sha256"])
+        ):
+            return False
+        counts[key] = case["case_count"]
+    if not all(isinstance(s, dict) and isinstance(s.get("id"), str) and isinstance(s.get("case_set_id"), str)
+               for s in splits):
+        return False
+    return (len({s["id"] for s in splits}) == 14 and {s["case_set_id"] for s in splits} == set(counts)
+            and all(s.get("case_count") == counts[s["case_set_id"]] for s in splits))
+
+
 def publication_errors(payload: bytes, binding: dict, manifest: dict, *, catalog: dict | None = None,
                        dataset_truth_bindings: dict | None = None) -> list[str]:
     errors = binding_errors(binding)
@@ -112,14 +150,21 @@ def publication_errors(payload: bytes, binding: dict, manifest: dict, *, catalog
         target = (dataset_truth_bindings or {}).get(slug, evaluated_truth_binding(manifest, slug))
         if slug == "airfrans" and slug not in (dataset_truth_bindings or {}):
             target = browser.get("source_release", {})
+        if slug == "hiliftaeroml" and slug not in (dataset_truth_bindings or {}):
+            # The website has the overlaid benchmark contract, not the source spec.
+            profile = expected[slug].get("profile_definition")
+            target = profile.get("profile_ground_truth") if isinstance(profile, dict) else None
         if not submitted.get("release_id") or not re.fullmatch(r"[a-f0-9]{64}", str(submitted.get("manifest_sha256", ""))) or identity(submitted) != identity(target):
             errors.append(f"{slug}: profile truth publication submission binding differs")
         if browser.get("kind") == "catalog_dataset":
             declared = browser.get("dataset", {})
-            if not isinstance(declared, dict) or not isinstance(declared.get("native_profile_truth"), dict):
+            key = "compact_profile_truth" if slug == "hiliftaeroml" else "native_profile_truth"
+            if not isinstance(declared, dict) or not isinstance(declared.get(key), dict):
                 errors.append(f"{slug}: profile truth publication requires native CFD references")
                 continue
-            native = declared.get("native_profile_truth", {})
+            native = declared[key]
+            if slug == "hiliftaeroml" and not _hilift_plot_truth_valid(declared, native):
+                errors.append(f"{slug}: invalid compact plot-only CFD catalog entry")
             if declared.get("id") != slug or native.get("source_kind") != "native_cfd" or native.get("analytical_dummy") is not False:
                 errors.append(f"{slug}: profile truth publication requires native CFD references")
             if catalog is not None and declared != next((d for d in catalog.get("datasets", []) if d.get("id") == slug), None):

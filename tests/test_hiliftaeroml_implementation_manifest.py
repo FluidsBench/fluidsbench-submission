@@ -74,10 +74,10 @@ def group_identity(manifest: dict, group_id: str, path: str) -> dict:
     return next(item for item in group["files"] if item["path"] == path)
 
 
-def restore_frozen_manifest_science(specification: dict) -> None:
-    """Restore the exact archived declaration used by the frozen manifest."""
-    specification.clear()
-    specification.update(json.loads((ROOT / "tests/fixtures/hiliftaeroml-frozen-spec.json").read_text()))
+def frozen_declaration(name: str) -> dict:
+    """The implementation manifest predates even the compact-v2 candidate."""
+    path = ROOT / "tests/fixtures" / f"hiliftaeroml-frozen-{name}.json"
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def test_retained_manifest_is_schema_valid_and_byte_deterministic(
@@ -284,8 +284,8 @@ def test_lifecycle_normalization_breaks_revision_cycle_but_binds_science(
     spec_rule = builder.JSON_NORMALIZATION_RULES[
         ("fluidsbench_adapter", spec_relative)
     ]
-    spec = json.loads((ROOT / spec_relative).read_text(encoding="utf-8"))
-    restore_frozen_manifest_science(spec)
+    spec = frozen_declaration("spec")
+    scientific_spec = copy.deepcopy(spec)
     spec["status"] = "future_activation_state"
     spec["evaluation_reference_version"] = "future-revision-label"
     spec["scoring_support"]["status"] = "future_status"
@@ -312,8 +312,6 @@ def test_lifecycle_normalization_breaks_revision_cycle_but_binds_science(
     )
     assert normalized_lifecycle_spec == spec_identity
 
-    scientific_spec = json.loads((ROOT / spec_relative).read_text(encoding="utf-8"))
-    restore_frozen_manifest_science(scientific_spec)
     scientific_spec["overall_score_composite"]["components"][0]["weight"] += 0.001
     scientific_spec_path = tmp_path / "submission-spec-scientific.json"
     scientific_spec_path.write_text(json.dumps(scientific_spec), encoding="utf-8")
@@ -335,17 +333,11 @@ def test_lifecycle_normalization_breaks_revision_cycle_but_binds_science(
     leaderboard_rule = builder.JSON_NORMALIZATION_RULES[
         ("fluidsbench_adapter", leaderboard_relative)
     ]
-    leaderboard = json.loads((ROOT / leaderboard_relative).read_text(encoding="utf-8"))
-    hilift = next(
-        item for item in leaderboard["datasets"] if item["slug"] == "hiliftaeroml"
-    )
-    expected_profile_definition = json.loads(
-        (ROOT / spec_relative).read_text(encoding="utf-8")
-    )["profile_definition"]
-    derived_profile_definition = hilift.pop("profile_definition")
-    assert derived_profile_definition == expected_profile_definition
-    hilift.clear()
-    hilift.update(json.loads((ROOT / "tests/fixtures/hiliftaeroml-frozen-catalog.json").read_text()))
+    # The selector binds the HiLift row only. Start each mutation from the same
+    # frozen row so a changed format cannot mask a missed weight mutation.
+    hilift = frozen_declaration("catalog")
+    leaderboard = {"datasets": [hilift]}
+    scientific_leaderboard = copy.deepcopy(leaderboard)
     hilift["submission_count"] += 1
     hilift["updated_at"] = "2099-12-31"
     hilift["revision_count"] += 1
@@ -366,18 +358,7 @@ def test_lifecycle_normalization_breaks_revision_cycle_but_binds_science(
     )
     assert normalized_lifecycle_leaderboard == leaderboard_identity
 
-    scientific_leaderboard = json.loads(
-        (ROOT / leaderboard_relative).read_text(encoding="utf-8")
-    )
-    scientific_hilift = next(
-        item
-        for item in scientific_leaderboard["datasets"]
-        if item["slug"] == "hiliftaeroml"
-    )
-    derived_profile_definition = scientific_hilift.pop("profile_definition")
-    assert derived_profile_definition == expected_profile_definition
-    hilift.clear()
-    hilift.update(json.loads((ROOT / "tests/fixtures/hiliftaeroml-frozen-catalog.json").read_text()))
+    scientific_hilift = scientific_leaderboard["datasets"][0]
     scientific_hilift["overall_score_composite"]["components"][0]["weight"] += 0.001
     scientific_leaderboard_path = tmp_path / "leaderboard-scientific.json"
     scientific_leaderboard_path.write_text(

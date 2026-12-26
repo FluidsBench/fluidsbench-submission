@@ -210,6 +210,8 @@ metric receives the entire profile allocation. Profiles use four stations and tw
 Use the exact native fields, physical weights, case averaging, ground-truth and
 scoring-support bindings in the dataset specification.
 
+[HiLiftAeroML native v3](../benchmark-specs/hiliftaeroml/QUICKSTART.md) uses the same fixed weights for both scopes. Surface-only runs earn at most 60/100 (25 surface, 25 forces, 10 Cp cuts); missing volume and velocity-profile components contribute zero without reweighting. Combined runs can earn 100/100.
+
 For the single-composite rankings, the same generic rule simplifies to `100 - blended_surface_rel_l2` for BlendedNet,
 `100 - surface_pressure_rel_l2` for DrivAerNet++, and `100 * (1 - total_error)` for Rotor37 and VKI-LS59, with the result bounded
 to `[0, 100]`. The composite is calculated from the underlying four, one, six, or eight declared components respectively rather
