@@ -7706,6 +7706,7 @@ def validate_many(
     manifest: dict[str, Any] | None = None,
     allow_empty: bool = False,
     workers: int = 1,
+    check_all_metadata: bool = False,
 ) -> tuple[list[str], dict[str, int]]:
     if contributor_stage and candidate_dry_run:
         return [
@@ -7763,29 +7764,39 @@ def validate_many(
         errors.extend(current_errors)
         totals["cases"] += stats["cases"]
         totals["series"] += stats["series"]
-        try:
-            submission_id = load_json(path).get("submission_id")
-        except (OSError, json.JSONDecodeError):
-            continue
-        if submission_id in seen_ids:
-            errors.append(f"{path.relative_to(ROOT)}: duplicate submission_id also used by {seen_ids[submission_id].relative_to(ROOT)}")
-        elif submission_id:
-            seen_ids[submission_id] = path
+    # Partial PR checks still enforce identity and revision rules across the
+    # entire tree, including references from untouched packages to changed ones.
+    focus = set(files) if paths and not check_all_metadata else None
     revision_paths = {path.resolve() for path in files}
     if paths:
         revision_paths.update(path.resolve() for path in submission_files())
     revision_records: list[tuple[Path, dict[str, Any]]] = []
     for path in sorted(revision_paths):
         try:
-            submission = load_json(path)
-        except (OSError, json.JSONDecodeError):
+            submission = load_submission_json(path) if check_all_metadata else load_json(path)
+        except (OSError, ValueError) as error:
+            if check_all_metadata:
+                errors.append(f"{path}: cannot index submission metadata: {error}")
             continue
         if isinstance(submission, dict):
             revision_records.append((path, submission))
+            if focus is not None and path not in focus:
+                continue
+            submission_id = submission.get("submission_id")
+            if isinstance(submission_id, str) and submission_id:
+                if submission_id in seen_ids:
+                    errors.append(
+                        f"{path.relative_to(ROOT)}: duplicate submission_id also used by "
+                        f"{seen_ids[submission_id].relative_to(ROOT)}"
+                    )
+                else:
+                    seen_ids[submission_id] = path
+        elif check_all_metadata:
+            errors.append(f"{path}: expected a submission object")
     errors.extend(
         validate_result_revisions(
             revision_records,
-            focus_paths=set(files) if paths else None,
+            focus_paths=focus,
             manifest=manifest,
         )
     )
