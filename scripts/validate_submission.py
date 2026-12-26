@@ -12,8 +12,10 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -7703,6 +7705,7 @@ def validate_many(
     profile_support_release: Path | None = None,
     manifest: dict[str, Any] | None = None,
     allow_empty: bool = False,
+    workers: int = 1,
 ) -> tuple[list[str], dict[str, int]]:
     if contributor_stage and candidate_dry_run:
         return [
@@ -7725,34 +7728,38 @@ def validate_many(
     errors: list[str] = []
     totals = {"submissions": len(files), "cases": 0, "series": 0}
     seen_ids: dict[str, Path] = {}
-    compact_support_cache: dict[
-        tuple[Path, str, str, tuple[str, ...]], HiLiftCompactSupportRelease
-    ] = {}
-    for path in files:
-        opened_compact_support = None
-        if (
-            candidate_dry_run
-            and profile_support_release is not None
-        ):
-            opened_compact_support = (
-                _preopened_hilift_compact_support_for_submission(
+    validate_one = partial(
+        validate_submission_file,
+        manifest=manifest,
+        contributor_stage=contributor_stage,
+        candidate_dry_run=candidate_dry_run,
+        dev_intake=dev_intake,
+        profile_support_release=profile_support_release,
+    )
+
+    def serial_results():
+        compact_support_cache: dict[
+            tuple[Path, str, str, tuple[str, ...]], HiLiftCompactSupportRelease
+        ] = {}
+        for path in files:
+            opened = None
+            if candidate_dry_run and profile_support_release is not None:
+                opened = _preopened_hilift_compact_support_for_submission(
                     path=path,
                     manifest=manifest,
-                    support_release_root=(
-                        profile_support_release
-                    ),
+                    support_release_root=profile_support_release,
                     cache=compact_support_cache,
                 )
-            )
-        current_errors, stats = validate_submission_file(
-            path,
-            manifest,
-            contributor_stage=contributor_stage,
-            candidate_dry_run=candidate_dry_run,
-            dev_intake=dev_intake,
-            profile_support_release=profile_support_release,
-            opened_profile_support_release=opened_compact_support,
-        )
+            yield validate_one(path, opened_profile_support_release=opened)
+
+    # Only the independent per-package work is parallel. Preserve file order,
+    # global revision checks and the shared support cache used for dry runs.
+    if workers > 1 and len(files) > 1 and not candidate_dry_run:
+        with ProcessPoolExecutor(max_workers=min(workers, len(files))) as pool:
+            results = list(pool.map(validate_one, files))
+    else:
+        results = serial_results()
+    for path, (current_errors, stats) in zip(files, results, strict=True):
         errors.extend(current_errors)
         totals["cases"] += stats["cases"]
         totals["series"] += stats["series"]

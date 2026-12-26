@@ -12,7 +12,10 @@ import hashlib
 import json
 import math
 import os
+import random
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from functools import lru_cache
 from pathlib import Path
@@ -67,6 +70,19 @@ def validate_scoring_contract(specification):
         raise ValueError("DrivAerML profile scoring contract differs")
 
 
+def _download_truth(relative):
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(TRUTH_BASE + relative, timeout=120) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (502, 503, 504) or attempt == 3:
+                raise
+            exc.close()
+            # Stagger retry requests from simultaneously started CI jobs.
+            time.sleep(2 ** attempt + random.uniform(0, 1))
+
+
 def retained_json(relative, digest, *, root=None, offline=None):
     if Path(relative).is_absolute() or ".." in Path(relative).parts:
         raise ValueError("profile truth path must stay within the pinned release")
@@ -87,8 +103,7 @@ def retained_json(relative, digest, *, root=None, offline=None):
         if offline:
             raise ValueError(f"missing offline profile truth: {path}")
         path.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(TRUTH_BASE + relative, timeout=120) as response:
-            payload = response.read()
+        payload = _download_truth(relative)
         if hashlib.sha256(payload).hexdigest() != digest:
             raise ValueError("downloaded profile truth SHA-256 differs")
         fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".download-")
