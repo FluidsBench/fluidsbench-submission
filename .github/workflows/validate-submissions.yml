@@ -34,7 +34,6 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Capture the pull request merge diff
-        if: matrix.task == 'packages'
         run: python scripts/ci_submission_scope.py > "$RUNNER_TEMP/submission-diff"
       - run: python -m pip install -r requirements-ci.txt
       - name: Prepare pinned HiLiftAeroML profiles if needed
@@ -49,9 +48,13 @@ jobs:
         with:
           path: ~/.cache/fluidsbench/drivaerml
           key: drivaerml-native-v3-${{ hashFiles('reference/drivaerml/dev_profiles.py') }}
-      - name: Complete test suite
+      - name: Run regression tests
         if: matrix.task == 'tests'
-        run: python -m pytest -q -n 4 --dist=loadgroup --durations=20
+        run: |
+          python scripts/ci_submission_scope.py --regression-args "$RUNNER_TEMP/submission-diff" > "$RUNNER_TEMP/regression-args"
+          mapfile -t args < "$RUNNER_TEMP/regression-args"
+          echo "Dataset integrations omitted on this PR: ${args[*]:-none}"
+          python -m pytest -q -n 4 --dist=loadgroup --durations=20 "${args[@]}"
       - name: Check pressure-reference audit inputs and documentation
         if: matrix.task == 'packages'
         run: python scripts/render_pressure_reference_docs.py --check
@@ -116,7 +119,6 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Capture the pull request merge diff before exporting
-        if: matrix.task == 'packages'
         run: python scripts/ci_submission_scope.py > "$RUNNER_TEMP/submission-diff"
       - run: python -m pip install -r requirements-ci.txt
       - name: Archive source and prepare pinned HiLiftAeroML profiles if needed
@@ -134,11 +136,14 @@ jobs:
         with:
           path: ~/.cache/fluidsbench/drivaerml
           key: drivaerml-native-v3-${{ hashFiles('reference/drivaerml/dev_profiles.py') }}
-      - name: Complete test suite without inherited Git history
+      - name: Run regression tests without inherited Git history
         if: matrix.task == 'tests'
         run: |
           cd "$RUNNER_TEMP/fluidsbench-history-free"
-          python -m pytest -q -n 4 --dist=loadgroup --durations=20
+          python scripts/ci_submission_scope.py --regression-args "$RUNNER_TEMP/submission-diff" > "$RUNNER_TEMP/regression-args"
+          mapfile -t args < "$RUNNER_TEMP/regression-args"
+          echo "Dataset integrations omitted on this PR: ${args[*]:-none}"
+          python -m pytest -q -n 4 --dist=loadgroup --durations=20 "${args[@]}"
       - name: Verify source works without inherited Git history
         if: matrix.task == 'packages'
         run: |

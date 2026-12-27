@@ -72,5 +72,34 @@ def changed_packages(root: Path, diff_path: Path) -> list[Path] | None:
         return None
 
 
+# Omit only known expensive dataset integrations on a verified package-only
+# PR. Shared tests and any newly added test files run by default.
+INTEGRATIONS = {
+    "native_participant_packages": {"ahmedml", "windsorml"},
+    "drivaerml_dev_workflow": {"drivaerml"},
+    "airfrans_participant_package": {"airfrans"},
+    "hiliftaeroml_pilot_closed": {"hiliftaeroml"},
+    "hiliftaeroml_closed_profiles": {"hiliftaeroml"},
+}
+DATASETS = {"ahmedml", "windsorml", "airfrans", "drivaerml", "drivaernetplusplus", "hiliftaeroml"}
+
+
+def regression_args(root: Path, diff: Path) -> list[str]:
+    packages = changed_packages(root, diff)
+    if not packages:
+        return []
+    datasets = {path.parent.name for path in packages}
+    if not datasets <= DATASETS:
+        return []
+    return [f"--ignore=tests/test_{name}.py" for name, owners in INTEGRATIONS.items()
+            if datasets.isdisjoint(owners)]
+
+
 if __name__ == "__main__":
-    sys.stdout.buffer.write(capture(Path.cwd()))
+    if len(sys.argv) == 1:
+        sys.stdout.buffer.write(capture(Path.cwd()))
+    elif len(sys.argv) == 3 and sys.argv[1] == "--regression-args":
+        for arg in regression_args(Path.cwd(), Path(sys.argv[2])):
+            print(arg)
+    else:
+        raise SystemExit("Usage: ci_submission_scope.py [--regression-args DIFF]")

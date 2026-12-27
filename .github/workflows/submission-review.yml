@@ -1,0 +1,16 @@
+name: Submission review received
+
+# This event can come from a fork. Send only a completion signal to the
+# default-branch workflow. It independently verifies current GitHub state.
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.pull_request.base.ref == 'main' && github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "A review was submitted. Recheck eligibility on the default branch."
