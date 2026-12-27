@@ -16,6 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
 from datetime import date, datetime
 from functools import partial
+from multiprocessing import get_context
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -7781,7 +7782,11 @@ def validate_many(
     # Only the independent per-package work is parallel. Preserve file order,
     # global revision checks and the shared support cache used for dry runs.
     if workers > 1 and len(files) > 1 and not candidate_dry_run:
-        with ProcessPoolExecutor(max_workers=min(workers, len(files))) as pool:
+        # A threaded caller (including a pytest worker) can hold locks across
+        # fork. Start fresh interpreters for the package workers on all hosts.
+        with ProcessPoolExecutor(
+            max_workers=min(workers, len(files)), mp_context=get_context("spawn")
+        ) as pool:
             results = list(pool.map(validate_one, files))
     else:
         results = serial_results()
