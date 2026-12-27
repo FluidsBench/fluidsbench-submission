@@ -70,17 +70,23 @@ Once the required checks and review have passed, add each eligible PR to the mer
 enter the queue together. Reviewers can continue with the next PR while GitHub checks the combined changes. If the
 queue removes a PR, look at the failing job before retrying. A new push supersedes a previous run on the same PR only.
 
-Both required jobs run the full test suite. On PRs to `main` that only add or edit ordinary files within submission
-packages, the expensive package checks cover every changed package. Both jobs still check identifiers, revision
-relationships and generated feeds across the repository. Contributor scope and provenance requirements are unchanged.
+The required checks are `validate` for the checkout and `history-free-source` for the exported archive. In each
+environment the full test suite and package validation run on separate runners at the same time. Each required
+check waits for both jobs to pass. If a check fails, look at the corresponding `checkout-checks` or `archive-checks`
+jobs for the failing step and the slowest tests.
 
-Each job captures the merged tree's diff against its verified first parent before testing. The archive job reads that
+On PRs to `main` that only add or edit ordinary files within submission packages, the expensive package checks
+cover every changed package. Both environments still check identifiers, revision relationships and generated
+feeds across the repository. Contributor scope and provenance requirements are unchanged.
+
+Each package job captures the merged tree's diff against its verified first parent. The archive job reads that
 same comparison without needing Git history in the extracted tree. Deletions, renames, shared files, uncertain diffs
 and non-PR events all select the full archive. Every merge group checks all submissions before the merge. For a manual
 override of a package-only PR, run the full checks on the exact proposed merge tree first.
 
 Run `python scripts/manage_leaderboard.py check --workers 4` locally for a full check. The default is one worker.
-A process failure fails the check.
+A process failure fails the check. To reproduce the parallel test run, install `requirements-ci.txt` and run
+`python -m pytest -q -n 4 --dist=loadgroup --durations=20`. Plain `python -m pytest -q` still runs the suite serially.
 
 ## Activate a dataset support release
 

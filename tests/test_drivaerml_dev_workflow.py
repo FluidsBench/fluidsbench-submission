@@ -4,6 +4,7 @@ import copy
 import csv
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 from unittest.mock import patch
@@ -38,6 +39,11 @@ from scripts.assemble_ahmedml_schema_v3_dev_fixture import (
     _representation_summary,
     _mapping_summary,
 )
+
+# Keep the full-split fixture on one worker so it downloads the pinned
+# profiles once and builds each prediction scope only once per test run.
+if "PYTEST_XDIST_WORKER" in os.environ:
+    pytestmark = pytest.mark.xdist_group("drivaerml-dev")
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "benchmark-specs/drivaerml/submission-spec.json"
