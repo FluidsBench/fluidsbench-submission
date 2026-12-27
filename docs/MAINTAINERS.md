@@ -67,8 +67,8 @@ come from a maintainer-owned branch.
 
 ## Concurrent reviews
 
-**Queue reviewed submissions** checks open PRs after successful submission PR validation and every 15 minutes
-to pick up later reviews. It considers only a new contributor package or complete pairs of approval records.
+**Queue reviewed submissions** checks open PRs after successful PR validation or a submitted review. A scheduled
+check every 15 minutes catches missed events. It considers only a new contributor package or complete pairs of approval records.
 GitHub must report human approval of the latest commit, a satisfied code-owner review, no unresolved threads,
 successful required Actions checks and a passing overall check status. A draft, a previous queue removal or a
 `hold`, `manual-merge`, `do-not-merge` or `trusted-maintenance` label keeps a PR out of automatic queueing.
