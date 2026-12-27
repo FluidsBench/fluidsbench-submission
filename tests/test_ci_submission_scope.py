@@ -135,3 +135,24 @@ def test_unchanged_package_can_still_conflict(tmp_path, monkeypatch):
     assert calls == [changed] and totals["submissions"] == 1
     assert any("duplicate submission_id" in error for error in errors)
     assert original not in calls
+
+
+def test_only_unrelated_integrations_are_omitted(proposed, monkeypatch):
+    root, diff = proposed
+    args = scope.regression_args(root, diff)
+    assert set(args) == {
+        "--ignore=tests/test_drivaerml_dev_workflow.py",
+        "--ignore=tests/test_hiliftaeroml_pilot_closed.py",
+        "--ignore=tests/test_hiliftaeroml_closed_profiles.py",
+    }
+    for event in ["push", "merge_group", "workflow_dispatch"]:
+        monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+        assert scope.regression_args(root, diff) == []
+
+
+def test_ambiguous_or_unknown_dataset_gets_all_tests(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("GITHUB_BASE_REF", "main")
+    assert scope.regression_args(tmp_path, tmp_path / "absent") == []
+    monkeypatch.setattr(scope, "changed_packages", lambda *_: [tmp_path / "future/new"])
+    assert scope.regression_args(tmp_path, tmp_path / "diff") == []

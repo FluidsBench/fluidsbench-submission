@@ -46,16 +46,17 @@ Use this approval workflow for all open datasets listed in the [dataset index](.
 4. Maintainers review scientific provenance, public-evaluation-use eligibility, metadata, submitted values, result-data licence,
    and any declared artifact metadata, then merge the contributor package while it is still unapproved and absent from public
    feeds.
-5. A maintainer can run the **Maintainer approve and regenerate** workflow with the exact submission path, validator/approver
-   identities, validation timestamp, and approval date. Select the submission branch; the approval PR targets the dispatched branch.
-   The workflow creates the validation record, binds its PR URL and verifies all feeds. When the release status is
-   `unreleased`, the feeds stay empty and the workflow leaves the shared manifest timestamp unchanged. Other release
-   states retain the normal feed rebuild and release checks.
-   Wait for the dispatch to finish updating the draft, then review its final diff. Because the workflow uses `GITHUB_TOKEN`,
-   [GitHub requires](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
-   a maintainer to select **Approve workflows to run** on the generated PR. Approve the checks for the latest
-   commit, wait for **validate** and **history-free-source** to pass, mark the PR ready for review, and complete review and merge.
-   Approval does not publish a result while the leaderboard release is unreleased. After an official release, check the result ID, scores and profiles on the leaderboard.
+5. Run **Maintainer approve and regenerate** on `main` after scientific review. Enter one directory or up to 20
+   comma-separated directories in `submission_directory`. Use the same validating and approving maintainers and dates for
+   every entry in a batch. For example, enter `submissions/airfrans/one-v1, submissions/airfrans/two-v1`. Select
+   `dry_run` to rehearse without creating a branch or PR. Keep separate reviews in separate batches.
+   The workflow validates every package and binds each validation record to the same draft PR. It checks the full
+   archive and feeds once. Unreleased feeds and their shared timestamp stay fixed. If the workflow fails before the
+   final binding commit, leave the draft unmerged. Inspect the error and close the incomplete draft and remove its
+   branch before retrying the same set. The workflow never overwrites an existing branch.
+   Review every record on the final commit, wait for both required checks, and mark the PR ready for a human
+   code owner. With the private app configured, the final push starts checks automatically. Without the app,
+   select **Approve workflows to run** on the final commit. Approval alone never publishes a result.
 6. Optional prediction checks are descriptive and never change approval or claim eligibility. The separate **Check optional
    prediction artifact metadata** workflow checks declarations only; it cannot award the blue badge. Follow the
    [full-split metric-verification procedure](OPTIONAL_VERIFICATION.md#maintainer-procedure) for an actual recomputation.
@@ -66,12 +67,28 @@ come from a maintainer-owned branch.
 
 ## Concurrent reviews
 
-Once the required checks and review have passed, add each eligible PR to the merge queue. Independent approvals can
-enter the queue together. Reviewers can continue with the next PR while GitHub checks the combined changes. If the
-queue removes a PR, look at the failing job before retrying. A new push supersedes a previous run on the same PR only.
+**Queue reviewed submissions** checks open PRs after successful submission PR validation and every 15 minutes
+to pick up later reviews. It considers only a new contributor package or complete pairs of approval records.
+GitHub must report human approval of the latest commit, a satisfied code-owner review, no unresolved threads,
+successful required Actions checks and a passing overall check status. A draft, a previous queue removal or a
+`hold`, `manual-merge`, `do-not-merge` or `trusted-maintenance` label keeps a PR out of automatic queueing.
+Use a hold label before review when you want to control the timing. Check any queue failure before manually
+requeuing. Independent PRs can enter the existing queue together. The bot can only request queue entry in this
+workflow. It never approves or directly merges a PR.
+
+To verify eligibility without queueing, dispatch **Queue reviewed submissions** with the default dry run or run
+`python scripts/queue_reviewed_submissions.py` with an authenticated GitHub CLI. Set the repository variable
+`FLUIDSBENCH_QUEUE_PAUSED` to `true` to pause automation. Manual GitHub review and queue entry remain available.
+
+The private FluidsBench Bot uses GitHub Actions workload federation and short-lived tokens. Install it only on this
+repository with Contents and Pull requests write access. Restrict its two policies to `main` and the exact paths
+`.github/workflows/maintainer-validate-and-regenerate.yml` (manual dispatch) and
+`.github/workflows/queue-reviewed-submissions.yml` (workflow completion, schedule and manual dispatch).
+Set `FLUIDSBENCH_BOT_CLIENT_ID` to the public client ID. Removing this variable disables the bot and restores
+manual workflow authorization and queue entry. Do not give the bot a protection bypass or a long-lived credential.
 
 The required checks are `validate` for the checkout and `history-free-source` for the exported archive. In each
-environment the full test suite and package validation run on separate runners at the same time. Each required
+environment the regression tests and package validation run on separate runners at the same time. Each required
 check waits for both jobs to pass. If a check fails, look at the corresponding `checkout-checks` or `archive-checks`
 jobs for the failing step and the slowest tests.
 
@@ -81,11 +98,13 @@ downloaded as usual. A digest mismatch fails validation.
 
 On PRs to `main` that only add or edit ordinary files within submission packages, the expensive package checks
 cover every changed package. Both environments still check identifiers, revision relationships and generated
-feeds across the repository. Contributor scope and provenance requirements are unchanged.
+feeds across the repository. The regression jobs omit only an explicit list of expensive integration tests for
+unrelated datasets. All shared tests and new modules still run. Unknown datasets get the full test suite.
+Contributor scope and provenance requirements are unchanged.
 
 Each package job captures the merged tree's diff against its verified first parent. The archive job reads that
 same comparison without needing Git history in the extracted tree. Deletions, renames, shared files, uncertain diffs
-and non-PR events all select the full archive. Every merge group checks all submissions before the merge. For a manual
+and non-PR events all select the full archive. Every merge group checks all submissions and runs the full test suite in both environments before the merge. For a manual
 override of a package-only PR, run the full checks on the exact proposed merge tree first.
 
 Run `python scripts/manage_leaderboard.py check --workers 4` locally for a full check. The default is one worker.
