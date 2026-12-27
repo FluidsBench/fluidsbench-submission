@@ -31,7 +31,14 @@ jobs:
         run: >-
           docker run --rm --entrypoint sh fluidsbench-drivaerml -c
           'python -m pip install pytest==8.4.2 && python -m pytest -q tests/test_drivaerml_autocfd5_parity.py tests/test_drivaerml_participant_workflow.py tests/test_drivaerml_native_surface.py tests/test_drivaerml_evaluator.py'
+      - name: Restore pinned DrivAerML reference profiles
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fluidsbench/drivaerml
+          key: drivaerml-native-v3-${{ hashFiles('reference/drivaerml/dev_profiles.py') }}
       - name: Verify packaging and official intake inside the Linux image
         run: >-
-          docker run --rm -v "$PWD:/work" -w /work --entrypoint sh fluidsbench-drivaerml -c
+          docker run --rm -v "$PWD:/work" -w /work
+          -v "$HOME/.cache/fluidsbench/drivaerml:/root/.cache/fluidsbench/drivaerml"
+          --entrypoint sh fluidsbench-drivaerml -c
           'git config --global --add safe.directory /work && python -m pip install pytest==8.4.2 && python -m pytest -q tests/test_drivaerml_dev_workflow.py'

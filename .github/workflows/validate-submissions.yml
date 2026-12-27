@@ -43,6 +43,12 @@ jobs:
           if [[ -n "$profiles" ]]; then
             printf 'FLUIDSBENCH_HILIFT_PROFILES=%s\n' "$profiles" >> "$GITHUB_ENV"
           fi
+      - name: Reuse pinned DrivAerML reference profiles
+        if: matrix.task == 'tests'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fluidsbench/drivaerml
+          key: drivaerml-native-v3-${{ hashFiles('reference/drivaerml/dev_profiles.py') }}
       - name: Complete test suite
         if: matrix.task == 'tests'
         run: python -m pytest -q -n 4 --dist=loadgroup --durations=20
@@ -122,6 +128,12 @@ jobs:
           if [[ -n "$profiles" ]]; then
             printf 'FLUIDSBENCH_HILIFT_PROFILES=%s\n' "$profiles" >> "$GITHUB_ENV"
           fi
+      - name: Reuse pinned DrivAerML reference profiles
+        if: matrix.task == 'tests'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fluidsbench/drivaerml
+          key: drivaerml-native-v3-${{ hashFiles('reference/drivaerml/dev_profiles.py') }}
       - name: Complete test suite without inherited Git history
         if: matrix.task == 'tests'
         run: |

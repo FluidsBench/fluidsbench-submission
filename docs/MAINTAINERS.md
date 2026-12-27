@@ -75,6 +75,10 @@ environment the full test suite and package validation run on separate runners a
 check waits for both jobs to pass. If a check fails, look at the corresponding `checkout-checks` or `archive-checks`
 jobs for the failing step and the slowest tests.
 
+The DrivAerML development tests share a worker and reuse pinned reference profiles through the Actions cache.
+The loader verifies the index and each chunk against the pinned hashes even on a cache hit. A missing file is
+downloaded as usual. A digest mismatch fails validation.
+
 On PRs to `main` that only add or edit ordinary files within submission packages, the expensive package checks
 cover every changed package. Both environments still check identifiers, revision relationships and generated
 feeds across the repository. Contributor scope and provenance requirements are unchanged.
