@@ -17,7 +17,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  validate:
+  checkout-checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [tests, packages]
     runs-on: ubuntu-latest
     env:
       TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
@@ -30,24 +34,36 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Capture the pull request merge diff
+        if: matrix.task == 'packages'
         run: python scripts/ci_submission_scope.py > "$RUNNER_TEMP/submission-diff"
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements-ci.txt
       - name: Prepare pinned HiLiftAeroML profiles if needed
         run: |
           profiles="$(python -B scripts/prepare_hilift_validation.py --runner-temp "$RUNNER_TEMP")"
           if [[ -n "$profiles" ]]; then
             printf 'FLUIDSBENCH_HILIFT_PROFILES=%s\n' "$profiles" >> "$GITHUB_ENV"
           fi
+      - name: Reuse pinned DrivAerML reference profiles
+        if: matrix.task == 'tests'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fluidsbench/drivaerml
+          key: drivaerml-native-v3-${{ hashFiles('reference/drivaerml/dev_profiles.py') }}
       - name: Complete test suite
-        run: python -m pytest -q
+        if: matrix.task == 'tests'
+        run: python -m pytest -q -n 4 --dist=loadgroup --durations=20
       - name: Check pressure-reference audit inputs and documentation
+        if: matrix.task == 'packages'
         run: python scripts/render_pressure_reference_docs.py --check
       - name: Validate dataset scoring-support publication gates
+        if: matrix.task == 'packages'
         run: python scripts/validate_scoring_supports.py
       - name: Validate approved AirfRANS release bindings
+        if: matrix.task == 'packages'
         run: python scripts/validate_airfrans_official_release.py
       - name: Enforce external contributor pull-request scope
         if: >-
+          matrix.task == 'packages' &&
           github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name != github.repository &&
           !contains(github.event.pull_request.labels.*.name, 'trusted-maintenance')
@@ -81,9 +97,14 @@ jobs:
           intake_args=()
           python scripts/validate_submission.py --contributor-stage "${intake_args[@]}" "$submission_dir"
       - name: Validate source submissions and verify generated feeds
+        if: matrix.task == 'packages'
         run: python scripts/manage_leaderboard.py check --workers 4 --ci-diff "$RUNNER_TEMP/submission-diff"
 
-  history-free-source:
+  archive-checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [tests, packages]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -95,8 +116,9 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Capture the pull request merge diff before exporting
+        if: matrix.task == 'packages'
         run: python scripts/ci_submission_scope.py > "$RUNNER_TEMP/submission-diff"
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements-ci.txt
       - name: Archive source and prepare pinned HiLiftAeroML profiles if needed
         run: |
           mkdir "$RUNNER_TEMP/fluidsbench-history-free"
@@ -106,9 +128,42 @@ jobs:
           if [[ -n "$profiles" ]]; then
             printf 'FLUIDSBENCH_HILIFT_PROFILES=%s\n' "$profiles" >> "$GITHUB_ENV"
           fi
-      - name: Verify source works without inherited Git history
+      - name: Reuse pinned DrivAerML reference profiles
+        if: matrix.task == 'tests'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fluidsbench/drivaerml
+          key: drivaerml-native-v3-${{ hashFiles('reference/drivaerml/dev_profiles.py') }}
+      - name: Complete test suite without inherited Git history
+        if: matrix.task == 'tests'
         run: |
           cd "$RUNNER_TEMP/fluidsbench-history-free"
-          python -m pytest -q
+          python -m pytest -q -n 4 --dist=loadgroup --durations=20
+      - name: Verify source works without inherited Git history
+        if: matrix.task == 'packages'
+        run: |
+          cd "$RUNNER_TEMP/fluidsbench-history-free"
           python scripts/validate_scoring_supports.py
           python scripts/manage_leaderboard.py check --workers 4 --ci-diff "$RUNNER_TEMP/submission-diff"
+
+  # Keep the two existing branch protection checks. Always report a failure
+  # if a dependency fails, is cancelled or is skipped.
+  validate:
+    needs: checkout-checks
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both tests and packages to pass
+        env:
+          RESULT: ${{ needs.checkout-checks.result }}
+        run: test "$RESULT" = success
+
+  history-free-source:
+    needs: archive-checks
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both tests and packages to pass
+        env:
+          RESULT: ${{ needs.archive-checks.result }}
+        run: test "$RESULT" = success

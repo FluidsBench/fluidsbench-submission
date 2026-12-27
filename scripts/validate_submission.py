@@ -16,6 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
 from datetime import date, datetime
 from functools import partial
+from multiprocessing import get_context
 from pathlib import Path
 from statistics import median
 from typing import Any
@@ -110,7 +111,7 @@ from reference.hiliftaeroml.dimensional_units import (
 )
 
 try:
-    from jsonschema import Draft202012Validator, FormatChecker
+    from jsonschema import Draft202012Validator, FormatChecker, validators
 except ImportError:  # pragma: no cover - exercised by the command's dependency check
     Draft202012Validator = None
     FormatChecker = None
@@ -1092,11 +1093,36 @@ def json_path(parts: list[Any]) -> str:
     return result
 
 
+def _profile_items(validator, items, instance, schema):
+    """Avoid constructing a child validator for every ordinary numeric sample."""
+    # Only the exact number rule can take this path. Check every element and
+    # exclude booleans (an int subclass). Delegate anything unusual so paths,
+    # errors and extra constraints keep the standard Draft 2020-12 behaviour.
+    if (
+        items == {"type": "number"}
+        and type(instance) is list
+        and all(type(x) is int or (type(x) is float and math.isfinite(x)) for x in instance)
+    ):
+        return
+    yield from Draft202012Validator.VALIDATORS["items"](validator, items, instance, schema)
+
+
+_ProfileValidator = (
+    validators.extend(Draft202012Validator, {"items": _profile_items})
+    if Draft202012Validator is not None else None
+)
+
+
 def schema_errors(value: Any, schema_name: str, *, schema_version: str = "v1") -> list[str]:
     if Draft202012Validator is None:
         return ["Python dependency jsonschema is missing; run: python3 -m pip install -r requirements.txt"]
     schema = load_json(SCHEMA_ROOT / schema_version / schema_name)
-    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    validator_class = _ProfileValidator if schema_name in {
+        "profile-chunk.schema.json",
+        "drivaerml-relative-profile-chunk.schema.json",
+        "drivaerml-surface-profile-chunk.schema.json",
+    } else Draft202012Validator
+    validator = validator_class(schema, format_checker=FormatChecker())
     return [
         f"{json_path(list(error.absolute_path))}: {error.message}"
         for error in sorted(validator.iter_errors(value), key=lambda item: json_path(list(item.absolute_path)))
@@ -7756,7 +7782,11 @@ def validate_many(
     # Only the independent per-package work is parallel. Preserve file order,
     # global revision checks and the shared support cache used for dry runs.
     if workers > 1 and len(files) > 1 and not candidate_dry_run:
-        with ProcessPoolExecutor(max_workers=min(workers, len(files))) as pool:
+        # A threaded caller (including a pytest worker) can hold locks across
+        # fork. Start fresh interpreters for the package workers on all hosts.
+        with ProcessPoolExecutor(
+            max_workers=min(workers, len(files)), mp_context=get_context("spawn")
+        ) as pool:
             results = list(pool.map(validate_one, files))
     else:
         results = serial_results()

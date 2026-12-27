@@ -146,7 +146,7 @@ class HiLiftWorkflowTests(unittest.TestCase):
     def test_preparation_precedes_normal_validation_in_each_job(self):
         workflows = ci.ROOT / ".github" / "workflows"
         validation = (workflows / "validate-submissions.yml").read_text(encoding="utf-8")
-        validate, history = validation.split("  history-free-source:")
+        validate, history = validation.split("  archive-checks:")
         approve = (workflows / "maintainer-validate-and-regenerate.yml").read_text(encoding="utf-8")
         self.assertLess(history.index("git archive HEAD"), history.index("prepare_hilift_validation.py"))
         self.assertIn("validate_submission.py --contributor-stage", validate)
