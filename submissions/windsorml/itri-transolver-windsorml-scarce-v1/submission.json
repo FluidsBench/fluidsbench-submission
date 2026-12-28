@@ -1,0 +1,434 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "itri-transolver-windsorml-scarce-v1",
+  "result_revision": {
+    "series_id": "itri-transolver-windsorml-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "Transolver surface model + Transolver volume model (geometry-only inputs)",
+  "model_type": "Transformer",
+  "model_types": [
+    "Transformer"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record. Parameter counts are exact sums of numel() over model.parameters(), constructed from the loaded checkpoints. Training used only the 45 official scarce_train cases; normalisation statistics and loss denominators come from them only. scarce_val (33 cases) was used only as a training-time sanity check; the last checkpoint is submitted. Disclosures: (1) Before training, an exploratory data report plotted forces and fields of the full_train and full_val cases, some of which are test cases of the out-of-distribution splits; no feature was designed from it. (2) A coordinate-MLP surface member was dropped after it diverged on full_val and geometry_val; the fix was selected only on 114 runs that are test cases of no split, and the fallback (Transolver only) was taken. (3) Before scoring, one test case was run through the official evaluator with constant (non-model) predictions to check the file format; its evidence was deleted unread. (4) The one-time preprocessing caches store target arrays for every run (each run's role differs by split); loaders read targets only for the split's train/val cases, and test-case inference uses only geometry. (5) The test set was scored once with the official per-case evaluator for all eight splits after all training had finished; the prediction files of that run were not kept, so for this package the same checkpoints re-predicted the test cases and the official evaluate-entry workflow scored them. Nothing was retrained, re-selected or tuned in between.",
+    "architecture": {
+      "description": "Two pointwise-query Transolver models conditioned on geometry only. Surface: cpavg and the three skin-friction components at every native boundary point. Volume: three velocity components and pressure at every native volume cell. Forces and profiles are derived by the evaluator from the submitted fields.",
+      "total_parameter_count": 7804552,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 7804552,
+      "components": [
+        {
+          "id": "surface-transolver",
+          "family": "Transolver (Physics-Attention point transformer)",
+          "role": "Surface model (sole member): cpavg, cfxavg, cfyavg, cfzavg at every native boundary point.",
+          "description": "8 Physics-Attention blocks, width 256, 8 heads, 64 slices; each point is softly assigned to slice tokens, attention runs among slice tokens and is broadcast back to the points. Input embedding: standardised features plus sin/cos Fourier features (6 octave frequencies) of the 3 body-normalised coordinates, through a 2-layer GELU MLP. Inference processes a whole case's surface in one pass. Seed 0.",
+          "parameter_count": 3901764
+        },
+        {
+          "id": "volume-transolver",
+          "family": "Transolver (Physics-Attention point transformer)",
+          "role": "Volume model (sole member): velocityxavg, velocityyavg, velocityzavg, pressureavg at every native volume cell.",
+          "description": "8 Physics-Attention blocks, width 256, 8 heads, 64 slices; each point is softly assigned to slice tokens, attention runs among slice tokens and is broadcast back to the points. Input embedding: standardised features plus sin/cos Fourier features (6 octave frequencies) of the 3 body-normalised coordinates, through a 2-layer GELU MLP. Inference: the case's cells are shuffled with a fixed seed (the run number) and processed in chunks of 500,000 cells, so every chunk is a uniform sample of the whole flow domain; outputs are written back in native order. Seed 0.",
+          "parameter_count": 3902788
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "transolver-size",
+          "component_ids": [
+            "surface-transolver",
+            "volume-transolver"
+          ],
+          "name": "Transolver width / blocks / heads / slices",
+          "value": "256 / 8 / 8 / 64",
+          "description": "Hidden width, number of Physics-Attention blocks, attention heads, slice tokens."
+        },
+        {
+          "id": "volume-chunk",
+          "component_ids": [
+            "volume-transolver"
+          ],
+          "name": "Volume inference chunk",
+          "value": "500,000 cells",
+          "description": "Cells per forward pass at inference (random permutation seeded by the run number)."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "geometry-parameters",
+          "component_ids": [
+            "surface-transolver",
+            "volume-transolver"
+          ],
+          "name": "Six Windsor geometry parameters",
+          "domain": "global",
+          "component_count": 6,
+          "description": "ratio_length_back_fast, ratio_height_nose_windshield, ratio_height_fast_back, side_taper, clearance, bottom_taper_angle from geo_parameters_all.csv (frontal_area is not used)."
+        },
+        {
+          "id": "body-heights",
+          "component_ids": [
+            "surface-transolver",
+            "volume-transolver"
+          ],
+          "name": "Body bottom and top height",
+          "domain": "global",
+          "component_count": 2,
+          "description": "Bottom height = clearance / 1000 (m); top height = maximum y of the case's native boundary points (geometry only)."
+        },
+        {
+          "id": "body-coordinates",
+          "component_ids": [
+            "surface-transolver",
+            "volume-transolver"
+          ],
+          "name": "Body-normalised coordinates",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "(x - x_nose) / L, (y - y_bottom) / (y_top - y_bottom), z / (W/2), with the fixed Windsor nose position, length and half-width."
+        },
+        {
+          "id": "coordinates",
+          "component_ids": [
+            "surface-transolver",
+            "volume-transolver"
+          ],
+          "name": "Coordinates",
+          "domain": "mesh",
+          "component_count": 3,
+          "description": "x, y, z (m) of the boundary point or volume cell centre."
+        },
+        {
+          "id": "surface-normal",
+          "component_ids": [
+            "surface-transolver"
+          ],
+          "name": "Outward unit normal",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Point normals from the boundary file (Normals array), NaN replaced by 0."
+        },
+        {
+          "id": "volume-box-distances",
+          "component_ids": [
+            "volume-transolver"
+          ],
+          "name": "Distances to the body bounding box",
+          "domain": "volume",
+          "component_count": 5,
+          "description": "Outside distances to the body bounding box along x, y, z, their Euclidean combination d and log(d + 1e-3)."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.cpavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean surface pressure coefficient on every official WindsorML boundary point.",
+          "component_ids": [
+            "surface-transolver"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfxavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean x skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "surface-transolver"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfyavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean y skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "surface-transolver"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface-native.cfzavg",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean z skin-friction-coefficient component on every official boundary point.",
+          "component_ids": [
+            "surface-transolver"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityxavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean x velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "volume-transolver"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityyavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean y velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "volume-transolver"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.velocityzavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean z velocity component on every official WindsorML volume cell.",
+          "component_ids": [
+            "volume-transolver"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "flow-domain-native.pressureavg",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean pressure on every official WindsorML volume cell.",
+          "component_ids": [
+            "volume-transolver"
+          ],
+          "production": "direct_model_output"
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Input features are standardised with the mean and standard deviation over a strided subset of the training points/cells (stored as model buffers). Surface outputs are divided by training-set standard deviations (one for cp, one shared by the three skin-friction components). Volume outputs subtract the training-set means and divide by standard deviations (one shared by the three velocity components, one for pressure). All statistics come from scarce_train only and are stored in each checkpoint.",
+      "preprocessing": "preprocess_surf.py decodes boundary_N.vtu once per run and caches float32 point coordinates, normals, published dual areas and target fields. preprocess_vol.py decodes volume_N.vtu once per run and caches 2,000,000 uniformly random cell centres with their targets (seed = run number). At test time the volume file is decoded again and every cell centre is predicted. No remeshing or interpolation.",
+      "sampling": "Training: fixed random subsets (1,000,000 surface points, 2,000,000 volume cells per training case), batches redrawn every optimizer step. Inference: no sampling; every native point and cell is predicted."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "surface-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "surface-transolver"
+          ],
+          "description": "From-scratch training of one Transolver (seed 0) on all 45 official scarce_train cases (train_surf.py --arch transolver), forward pass under bfloat16 autocast. No mirror augmentation (the WindsorML flow is not left-right symmetric).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative squared L2 with the published point dual-area weights, the same definition as the benchmark surface metric: squared error weighted by dual area and divided by the case's sum of area x truth^2, separately for cp and for the 3-component skin-friction vector.",
+              "weighting": "cp term + skin-friction term, equal weight 1 each; no learned weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 1e-3 over 40,000 steps, pct_start 0.05 (cosine warm-up and cosine annealing to about 4e-9); weight decay 1e-5; gradient-norm clipping at 1.0."
+              }
+            ],
+            "batch": {
+              "value": 131072,
+              "unit": "surface points per optimizer step (4 random training cases x 32,768 random points per case)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 40000,
+              "description": "Fixed 40,000 optimizer steps; the last step is kept."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 2.9439,
+            "aggregate_device_hours": 2.9439,
+            "measurement_notes": "The run's own timer (python time.time() from script start to the final optimizer step, printed in the training log); includes loading the cached training data and the periodic validation passes on scarce_val. The GPU server was shared with other users' jobs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "volume-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "volume-transolver"
+          ],
+          "description": "From-scratch training of one Transolver (seed 0) on all 45 official scarce_train cases (train_vol.py), forward pass under bfloat16 autocast.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative squared L2 with equal cell weights: velocity error squared divided by the case's mean |U|^2; pressure error squared divided by the case's mean (p - p0)^2, where p0 is the training-set mean pressure (the raw pressure varies only about 1% around p0, so the raw relative L2 would be nearly flat).",
+              "weighting": "Velocity term + pressure term, equal weight 1 each; no learned weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 1e-3 over 40,000 steps, pct_start 0.05 (cosine warm-up and cosine annealing to about 4e-9); weight decay 1e-5; gradient-norm clipping at 1.0."
+              }
+            ],
+            "batch": {
+              "value": 131072,
+              "unit": "volume cells per optimizer step (4 random training cases x 32,768 random cached cells per case)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 40000,
+              "description": "Fixed 40,000 optimizer steps; the last step is kept."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 3.0536,
+            "aggregate_device_hours": 3.0536,
+            "measurement_notes": "The run's own timer (python time.time() from script start to the final optimizer step, printed in the training log); includes loading the cached training data and the periodic validation passes on scarce_val. The GPU server was shared with other users' jobs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-surface-transolver",
+        "component_ids": [
+          "surface-transolver"
+        ],
+        "sha256": "1635e8ad5b2d877149c45741f9014c971c30fd8ec694ab60f9e99068c29a0b87",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/scarce_surf_tr_s0/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of surface-transolver.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping and no checkpoint selection. The recipe was fixed before training and is the same for all eight splits."
+      },
+      {
+        "id": "ckpt-volume-transolver",
+        "component_ids": [
+          "volume-transolver"
+        ],
+        "sha256": "690faf4d77dd81a9df7ff25317a0d6bb9b47f7d4e2f589f569757b6329ff0696",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/scarce_vol_tr_s0/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of volume-transolver.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping and no checkpoint selection. The recipe was fixed before training and is the same for all eight splits."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA L40S (46 GB) on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+      "max_concurrent_device_count": 2,
+      "case_count": 35,
+      "campaign_wall_time_seconds": 11837.0,
+      "aggregate_device_time_seconds": 23161.0,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "predict_entry.py timers. Each case's time runs from the start of decoding its volume file to the end of writing its prediction files. aggregate_device_time_seconds = sum over the cases. campaign_wall_time_seconds = total time during which at least one case was being processed. Two workers ran on two GPUs (one each). Per case: decoding the native volume file and computing cell centres (CPU), the volume and surface Transolver forward passes (GPU), and writing native-order NPZ chunks. The surface inputs (coordinates, normals) are read from a one-time .npy cache of boundary_N.vtu built by preprocess_surf.py, which is not timed. Mapping: identity.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "L40S"
+      },
+      "devices_per_job": 1
+    }
+  },
+  "submitter_name": "Po-Yen Chen",
+  "institution": "Industrial Technology Research Institute (Taiwan)",
+  "paper_url": "",
+  "submitted_at": "2026-12-07",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "windsorml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 7.804552,
+  "dataset": "WindsorML",
+  "dataset_version": "windsorml-native-v2",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "baseline-test",
+  "split_sha256": "2e1357e85055be55943ab57c717911059c292e23ea5651c7ed178d6f587c3410",
+  "evaluation": {
+    "reference_version": "windsorml-evaluator-v0.1-candidate",
+    "command": "python scripts/windsorml.py evaluate-entry <entry> --dataset-root <WindsorML> --output <result> --resume; python scripts/windsorml.py package --evaluation-root <result>/evaluation --config package-config.json --discretization-cases discretization-cases.jsonl --checkpoint ... --output submissions/windsorml/itri-transolver-windsorml-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "7c5fcf62499535752f96ff56efeab2b125c208c63cd4f126586f87605603ead8"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "windsorml-native-support-v2",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/windsorml-native-support-v2/manifest.json",
+    "manifest_sha256": "cb864b9eda36697b387cdabadc34202ae9d7f10342de91ffbc0ec615e347df6e"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "823720d379c61a66022dfb6cdccd8d90a6df4acdd479cc85c6126ad9602a58da"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "294f3915f32dfd2e39e591dd465eeb4eb654e6810c8d6daa0a84208ea43e32b7",
+    "case_count": 35
+  },
+  "metric_values": {
+    "overall_score": 59.34232708363825,
+    "field_score": 35.950364862252506,
+    "force_score": 76.63366780243823,
+    "surface_pressure_rel_l2": 12.42646532992938,
+    "surface_pressure_equal_entity_rel_l2": 12.366664415961107,
+    "surface_wall_shear_rel_l2": 9.664893570828738,
+    "surface_wall_shear_equal_entity_rel_l2": 10.179416387047512,
+    "volume_velocity_rel_l2": 11.732275878706096,
+    "volume_pressure_rel_l2": 0.15084090772106462,
+    "diagnostic_score": 88.83491080760976,
+    "cd_r2": 0.7443893587352253,
+    "cl_r2": 0.7992576569581178,
+    "velocity_profile_r2": 0.881122546295545,
+    "cp_cut_r2": 0.8991889507469265,
+    "velocity_profile_relative_r2": 0.8912651074292717,
+    "cp_cut_relative_r2": 0.9027147155406452,
+    "c_drag_mae": 0.01226200520170226,
+    "c_lift_mae": 0.10285156733522913
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 35,
+    "case_set_id": "baseline-test",
+    "profile_ground_truth_release_id": "fluidsbench-profile-ground-truth-windsorml-v2",
+    "profile_ground_truth_manifest_sha256": "2cd44e175f8bcbc1adc19f967140cf341b30c250a613ac68d0ab33a2eae3b204"
+  }
+}
