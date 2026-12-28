@@ -1,0 +1,962 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "itri-surfens5-low-drag-v2",
+  "result_revision": {
+    "series_id": "itri-surfens5-low-drag",
+    "version": 2,
+    "supersedes": "itri-surfens5-low-drag-v1",
+    "change_summary": "Volume: the single coordinate MLP is replaced by an equal-weight ensemble of 1 coordinate MLP(s) and two Transolvers trained with Muon + AdamW. Surface: the two coordinate MLPs are retrained with a regime-probability input from a GP classifier and a per-case latent (predicted by a GP for new cases); Transolver and flow-matching members unchanged."
+  },
+  "model": "Surface ensemble (2 MLP + Transolver + 2 flow matching) with volume ensemble (1 MLP + 2 Muon-trained Transolvers)",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network",
+    "Transformer",
+    "Generative model",
+    "Gaussian process"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record. Parameter counts are exact sums of numel() over model.parameters() of each neural member, constructed from the loaded checkpoints, plus the latent tables and the listed Gaussian-process kernel hyperparameters. All training used only the 350 official low_drag_train cases. This is version 2 of itri-surfens5-low-drag-v1. Disclosure of contact with the public test data: the 100 low_drag_test cases were evaluated with the official evaluator for itri-surfens5-low-drag-v1 (score known to us; submitted) and we read the public leaderboard, including per-metric test scores of our own and other entries, before developing v2. All v2 development was then done on validation data: methods were developed on full_train / full_val, and for every split the choice of members (which of three surface-MLP variants; whether the volume MLP stays in the volume ensemble) was made on low_drag_val only, by rules written down (RECIPE_V2.md) before any v2 test prediction. The v2 recipes of all eight splits were frozen together and each split's test set was then evaluated once with v2; every score is reported as is, including splits where v2 scores lower than v1. No test result was used for fitting, early stopping, checkpoint, hyperparameter, architecture or member selection. Some low_drag_test cases are training or validation cases of the full split, on which the methods were developed (their ground truth was used there): 82 in full_train, 8 in full_val; the models of this entry were trained from scratch on low_drag_train only. The official evaluator was run twice on the identical prediction files (hard links): the first run used a working ID containing an underscore, which the package schema rejects, so the same predictions were re-scored under this ID; nothing was changed between the runs and the scores are identical.",
+    "architecture": {
+      "description": "Pointwise surrogates on native cell centres. Surface: equal-weight mean of five members (two coordinate MLPs, one Transolver, two conditional flow-matching networks) predicting pMean and wallShearStressMean; the two MLPs also take a regime probability from a Gaussian-process classifier and a per-case latent (learned for training cases, predicted by a Gaussian process for new cases). Volume: equal-weight mean of 3 members (1 coordinate MLP(s) and two Transolvers trained with Muon + AdamW) predicting pMean and UMean. Every member is conditioned on the six Ahmed-body parameters and averaged with its own y-mirrored prediction. Forces, Cp cuts and wake profiles are derived by the evaluator from the submitted fields.",
+      "total_parameter_count": 18652636,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 18652636,
+      "components": [
+        {
+          "id": "surf-mlp-regp-z8-s0",
+          "family": "Coordinate MLP",
+          "role": "Surface member (equal weight 1/5): pMean and wallShearStressMean at every native surface cell.",
+          "description": "MLP of width 512 and depth 6 (SiLU) on standardised features plus sin/cos Fourier features (6 octave frequencies) of the 7 body-normalised coordinates. One extra global input: the regime probability p from the regime classifier, fed as 2p - 1. Eight more global inputs: the case latent (learned for training cases, GP-predicted for validation and test cases), appended unstandardised. Seed 0.",
+          "parameter_count": 1373188
+        },
+        {
+          "id": "surf-mlp-regp-z8-s1",
+          "family": "Coordinate MLP",
+          "role": "Surface member (equal weight 1/5): pMean and wallShearStressMean at every native surface cell.",
+          "description": "MLP of width 512 and depth 6 (SiLU) on standardised features plus sin/cos Fourier features (6 octave frequencies) of the 7 body-normalised coordinates. One extra global input: the regime probability p from the regime classifier, fed as 2p - 1. Eight more global inputs: the case latent (learned for training cases, GP-predicted for validation and test cases), appended unstandardised. Seed 1.",
+          "parameter_count": 1373188
+        },
+        {
+          "id": "surf-transolver-s0",
+          "family": "Transolver (Physics-Attention point transformer)",
+          "role": "Surface member (equal weight 1/5): pMean and wallShearStressMean at every native surface cell.",
+          "description": "8 Physics-Attention blocks, width 256, 8 heads, 64 slices; each point is softly assigned to slice tokens, attention runs among slice tokens and is broadcast back to the points. Input features as the MLP members, with 6-frequency Fourier features of the body-normalised coordinates. Inference processes a whole case's surface in one pass. Seed 0.",
+          "parameter_count": 3927364
+        },
+        {
+          "id": "surf-fm-s0",
+          "family": "Conditional flow-matching network (MLP velocity field)",
+          "role": "Surface member (equal weight 1/5): pMean and wallShearStressMean at every native surface cell.",
+          "description": "Velocity field v(features, y_t, t) is an MLP of width 512 and depth 6 (SiLU) whose input appends y_t (4) and t (1) to the member features. Prediction = mean over 4 samples, each integrated from Gaussian noise with 8 explicit Euler steps; the noise generator is reseeded to 0 for every forward pass, so inference is deterministic. Seed 0.",
+          "parameter_count": 1371140
+        },
+        {
+          "id": "surf-fm-s1",
+          "family": "Conditional flow-matching network (MLP velocity field)",
+          "role": "Surface member (equal weight 1/5): pMean and wallShearStressMean at every native surface cell.",
+          "description": "Velocity field v(features, y_t, t) is an MLP of width 512 and depth 6 (SiLU) whose input appends y_t (4) and t (1) to the member features. Prediction = mean over 4 samples, each integrated from Gaussian noise with 8 explicit Euler steps; the noise generator is reseeded to 0 for every forward pass, so inference is deterministic. Seed 1.",
+          "parameter_count": 1371140
+        },
+        {
+          "id": "vol-mlp-s0",
+          "family": "Coordinate MLP",
+          "role": "Volume member (equal weight 1/3): pMean and UMean at every native volume cell.",
+          "description": "MLP of width 512 and depth 6 (SiLU) on standardised features plus sin/cos Fourier features (6 octave frequencies) of the 7 body-normalised coordinates. Seed 0.",
+          "parameter_count": 1371140
+        },
+        {
+          "id": "vol-transolver-muon-s0",
+          "family": "Transolver (Physics-Attention point transformer)",
+          "role": "Volume member (equal weight 1/3): pMean and UMean at every native volume cell.",
+          "description": "8 Physics-Attention blocks, width 256, 8 heads, 64 slices; each point is softly assigned to slice tokens, attention runs among slice tokens and is broadcast back to the points. Input features as the volume MLP, with 6-frequency Fourier features of the body-normalised coordinates. Slice tokens are computed over one chunk of cells: 4 x 32,768 random cells of 4 cases in training, a random-permutation chunk of about 2,000,000 cells of one case at inference. Seed 0.",
+          "parameter_count": 3929924
+        },
+        {
+          "id": "vol-transolver-muon-s1",
+          "family": "Transolver (Physics-Attention point transformer)",
+          "role": "Volume member (equal weight 1/3): pMean and UMean at every native volume cell.",
+          "description": "8 Physics-Attention blocks, width 256, 8 heads, 64 slices; each point is softly assigned to slice tokens, attention runs among slice tokens and is broadcast back to the points. Input features as the volume MLP, with 6-frequency Fourier features of the body-normalised coordinates. Slice tokens are computed over one chunk of cells: 4 x 32,768 random cells of 4 cases in training, a random-permutation chunk of about 2,000,000 cells of one case at inference. Seed 1.",
+          "parameter_count": 3929924
+        },
+        {
+          "id": "regime-classifier",
+          "family": "Gaussian-process classifier (scikit-learn)",
+          "role": "Probability that a case is in the high-lift slant-flow regime (Cl > 0.25), a global input of the two surface MLP members.",
+          "description": "GaussianProcessClassifier with kernel Constant x RBF (7 length scales) on the standardised six geometry parameters and slant angle; fitted on the training cases' regime labels only. parameter_count = kernel hyperparameters (1 amplitude + 7 length scales); the model is non-parametric and also keeps the training inputs.",
+          "parameter_count": 8
+        },
+        {
+          "id": "case-latents-s0",
+          "family": "Per-case latent table",
+          "role": "One trainable 8-component latent per training case for surf-mlp-regp-z8-s0; target of the latent GP.",
+          "description": "350 x 8 table optimised jointly with surf-mlp-regp-z8-s0.",
+          "parameter_count": 2800
+        },
+        {
+          "id": "latent-gp-s0",
+          "family": "Gaussian-process regression (scikit-learn)",
+          "role": "Predicts the case latent of a validation or test case for surf-mlp-regp-z8-s0 from case-level inputs.",
+          "description": "GaussianProcessRegressor, kernel Constant x RBF (8 length scales) + White, on the standardised six geometry parameters, regime input and slant angle. parameter_count = kernel hyperparameters (1 amplitude + 8 length scales + 1 noise level).",
+          "parameter_count": 10
+        },
+        {
+          "id": "case-latents-s1",
+          "family": "Per-case latent table",
+          "role": "One trainable 8-component latent per training case for surf-mlp-regp-z8-s1; target of the latent GP.",
+          "description": "350 x 8 table optimised jointly with surf-mlp-regp-z8-s1.",
+          "parameter_count": 2800
+        },
+        {
+          "id": "latent-gp-s1",
+          "family": "Gaussian-process regression (scikit-learn)",
+          "role": "Predicts the case latent of a validation or test case for surf-mlp-regp-z8-s1 from case-level inputs.",
+          "description": "GaussianProcessRegressor, kernel Constant x RBF (8 length scales) + White, on the standardised six geometry parameters, regime input and slant angle. parameter_count = kernel hyperparameters (1 amplitude + 8 length scales + 1 noise level).",
+          "parameter_count": 10
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "volume-ensemble",
+          "component_ids": [
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Volume ensemble aggregation",
+          "value": "equal-weight mean of 3 members",
+          "description": "pMean and UMean averaged per native volume cell over the volume members."
+        },
+        {
+          "id": "muon-learning-rate",
+          "component_ids": [
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Muon learning rate (max of OneCycle)",
+          "value": 0.01,
+          "description": "Muon acts on the hidden-layer weight matrices; AdamW at 1e-3 on the rest."
+        },
+        {
+          "id": "surface-ensemble",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1"
+          ],
+          "name": "Surface ensemble aggregation",
+          "value": "equal-weight mean of 5 members",
+          "description": "pMean and wallShearStressMean averaged per native surface cell over the five surface members."
+        },
+        {
+          "id": "mirror-averaging",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1",
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Test-time mirror averaging",
+          "value": "mean of prediction at (x, y, z) and mirrored prediction at (x, -y, z)",
+          "description": "Each member's output is averaged with its prediction on the y-mirrored inputs (y-components sign-flipped back)."
+        },
+        {
+          "id": "mlp-width-depth",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-fm-s0",
+            "surf-fm-s1",
+            "vol-mlp-s0"
+          ],
+          "name": "MLP width x depth",
+          "value": "512 x 6",
+          "description": "Hidden width and number of hidden layers (SiLU)."
+        },
+        {
+          "id": "transolver-size",
+          "component_ids": [
+            "surf-transolver-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Transolver width / blocks / slices",
+          "value": "256 / 8 / 64",
+          "description": "Hidden width, number of Physics-Attention blocks, slice tokens."
+        },
+        {
+          "id": "fm-sampling",
+          "component_ids": [
+            "surf-fm-s0",
+            "surf-fm-s1"
+          ],
+          "name": "Flow-matching samples x Euler steps",
+          "value": "4 x 8",
+          "description": "Samples averaged per prediction and Euler steps per sample."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "geometry-parameters",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1",
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Six Ahmed-body parameters",
+          "domain": "global",
+          "component_count": 6,
+          "description": "body length, height, width, front-arc diameter, slant length and slant height (m) from geo_parameters_N.csv."
+        },
+        {
+          "id": "surface-body-coordinates",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1"
+          ],
+          "name": "Body-normalised surface coordinates",
+          "domain": "surface",
+          "component_count": 7,
+          "description": "(x+L)/L, y/(W/2), (z-0.05)/H, -x/slant_length, (0.05+H-z)/slant_height, (x+L)/R, (W/2-|y|)/R."
+        },
+        {
+          "id": "surface-coordinates",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1"
+          ],
+          "name": "Cell-centre coordinates",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "x, y, z (m), mean of the cell's vertices."
+        },
+        {
+          "id": "surface-normal",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1"
+          ],
+          "name": "Unit cell normal",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Newell area vector of the native polygon, normalised."
+        },
+        {
+          "id": "volume-body-coordinates",
+          "component_ids": [
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Body-normalised volume coordinates",
+          "domain": "volume",
+          "component_count": 7,
+          "description": "(x+L)/L, y/(W/2), (z-0.05)/H, -x/slant_length, (0.05+H-z)/slant_height, (x+L)/R, x/H."
+        },
+        {
+          "id": "volume-coordinates",
+          "component_ids": [
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Cell-centre coordinates",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "x, y, z (m), mean of the cell's vertices."
+        },
+        {
+          "id": "volume-box-distances",
+          "component_ids": [
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "name": "Distances to the body bounding box",
+          "domain": "volume",
+          "component_count": 8,
+          "description": "front, rear, lateral, top and bottom outside distances to the box [-L,0]x[-W/2,W/2]x[0.05,0.05+H], their Euclidean combination d, log(d + 1e-3) and z/0.05."
+        },
+        {
+          "id": "regime-probability",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1"
+          ],
+          "name": "Regime probability",
+          "domain": "global",
+          "component_count": 1,
+          "description": "Output p of the regime classifier for the case, fed as 2p - 1."
+        },
+        {
+          "id": "classifier-inputs",
+          "component_ids": [
+            "regime-classifier"
+          ],
+          "name": "Regime classifier inputs",
+          "domain": "global",
+          "component_count": 7,
+          "description": "The six geometry parameters and the slant angle atan2(slant height, slant length) in degrees."
+        },
+        {
+          "id": "case-latent",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1"
+          ],
+          "name": "Case latent",
+          "domain": "global",
+          "component_count": 8,
+          "description": "Learned per training case; for validation and test cases predicted by the member's latent GP."
+        },
+        {
+          "id": "latent-gp-inputs",
+          "component_ids": [
+            "latent-gp-s0",
+            "latent-gp-s1"
+          ],
+          "name": "Latent GP inputs",
+          "domain": "global",
+          "component_count": 8,
+          "description": "The six geometry parameters, the regime input 2p - 1 and the slant angle in degrees."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-native.pMean",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1",
+            "regime-classifier",
+            "case-latents-s0",
+            "latent-gp-s0",
+            "case-latents-s1",
+            "latent-gp-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Mean of the five surface members' pressure head at every native surface cell."
+        },
+        {
+          "field_id": "surface-native.wallShearStressMean",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "surf-transolver-s0",
+            "surf-fm-s0",
+            "surf-fm-s1",
+            "regime-classifier",
+            "case-latents-s0",
+            "latent-gp-s0",
+            "case-latents-s1",
+            "latent-gp-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Mean of the five surface members' 3-component wall-shear head at every native surface cell."
+        },
+        {
+          "field_id": "flow-domain-native.UMean",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Mean of the 3 volume members' velocity output at every native volume cell."
+        },
+        {
+          "field_id": "flow-domain-native.pMean",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "vol-mlp-s0",
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "production": "direct_model_output",
+          "description": "Mean of the 3 volume members' pressure output at every native volume cell."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Input features are standardised with the mean and standard deviation over a strided subset of the training cells (stored as model buffers). Surface outputs are divided by the training-set standard deviation (one scale for p, one shared by the three wall-shear components). Volume outputs subtract the freestream (p = 0, U = (1, 0, 0)) and divide by training-set standard deviations. All statistics come from low_drag_train only and are stored in each checkpoint. Case latents are not standardised.",
+      "preprocessing": "preprocess.py decodes boundary_N.vtp and volume_N.vtu once per case and caches float32 arrays: surface cell centres (vertex mean) and Newell area vectors for every native cell; volume cell centres. Training and validation cases also cache the target fields. For test cases only geometry is cached; the single-pass boundary reader also decodes the surface field arrays in memory, but they are discarded without being saved or used. Geometry parameters come from geo_parameters_N.csv. No remeshing or interpolation. The regime classifier reads the lift coefficient of the low_drag_train cases (force_mom_N.csv) as its label; regime_gp.py also reads the low_drag_val labels to print its validation accuracy, and reads no test label. Some test cases of this split are training cases of other splits, so their target arrays exist in the shared cache; predict_entry.py reads only geometry (cell centres, normals, geometry parameters) for test cases.",
+      "sampling": "Training: all native surface cells of each training case; volume uses a fixed 2,000,000-cell uniform random subset per training case. Batches are redrawn uniformly every optimizer step. Inference: no sampling; every native cell is predicted."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "surface-mlp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "surf-mlp-regp-z8-s0",
+            "surf-mlp-regp-z8-s1",
+            "case-latents-s0",
+            "case-latents-s1"
+          ],
+          "description": "From-scratch training of two coordinate MLPs (seeds 0 and 1) on all 350 official low_drag_train cases (train_surf.py). Mirror augmentation: each sample is reflected y -> -y with probability 0.5 (tau_y and normal_y change sign). Each case carries the regime probability from the regime classifier (out-of-fold for the training cases) and a trainable 8-component latent vector per training case (auto-decoder; initialised N(0, 0.01^2)), optimised jointly with the network weights in the same AdamW run (no weight decay on the latents).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative squared L2 with surface-area weights, the same definition as the benchmark surface metric: cells are drawn uniformly within a case and weighted by area x case cell count / (sum of area x truth^2 over the case), separately for pressure and for the 3-component wall-shear vector. Plus an L2 penalty on the case latents (1e-4 x mean over the batch of the squared latent norm).",
+              "weighting": "Pressure term + wall-shear term, equal weight 1 each; no learned weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 0.001 over 30,000 steps, pct_start 0.05 (cosine warm-up and cosine annealing to about 4e-9); weight decay 1e-5."
+              }
+            ],
+            "batch": {
+              "value": 262144,
+              "unit": "surface cells per optimizer step, drawn uniformly over cases then cells",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 30000,
+              "description": "Fixed 30,000 optimizer steps per run; the last step is kept."
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 1.5625,
+            "aggregate_device_hours": 1.7972,
+            "measurement_notes": "aggregate_device_hours sums each run's own timer (python time.time() from script start to the final optimizer step, printed in the training log; includes loading the cached training cells and the periodic validation passes on low_drag_val). campaign_wall_time_hours runs from the first run's start to the last run's end. Runs shared the server with other users' jobs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "surface-transolver",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "surf-transolver-s0"
+          ],
+          "description": "From-scratch training of one Transolver (seed 0) on all 350 low_drag_train cases (train_surf_tr.py), forward pass under bfloat16 autocast; each sampled case is mirrored as a whole. Mirror augmentation: each sample is reflected y -> -y with probability 0.5 (tau_y and normal_y change sign).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative squared L2 with surface-area weights, the same definition as the benchmark surface metric: cells are drawn uniformly within a case and weighted by area x case cell count / (sum of area x truth^2 over the case), separately for pressure and for the 3-component wall-shear vector.",
+              "weighting": "Pressure term + wall-shear term, equal weight 1 each; no learned weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 0.001 over 40,000 steps, pct_start 0.05 (cosine warm-up and cosine annealing to about 4e-9); weight decay 1e-5."
+              }
+            ],
+            "batch": {
+              "value": 131072,
+              "unit": "surface cells per optimizer step (4 cases x 32,768 random cells per case)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 40000,
+              "description": "Fixed 40,000 optimizer steps per run; the last step is kept."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 3.2453,
+            "aggregate_device_hours": 3.2453,
+            "measurement_notes": "aggregate_device_hours sums each run's own timer (python time.time() from script start to the final optimizer step, printed in the training log; includes loading the cached training cells and the periodic validation passes on low_drag_val). campaign_wall_time_hours runs from the first run's start to the last run's end. Runs shared the server with other users' jobs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "surface-flow-matching",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "surf-fm-s0",
+            "surf-fm-s1"
+          ],
+          "description": "From-scratch training of two conditional flow-matching networks (seeds 0 and 1) on all 350 low_drag_train cases (train_surf_fm.py). Mirror augmentation: each sample is reflected y -> -y with probability 0.5 (tau_y and normal_y change sign).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Rectified-flow velocity regression: y_t = (1 - t) y0 + t y1 with y0 ~ N(0, I), t ~ U(0, 1), y1 = standardised (p, tau); squared error between the predicted velocity and (y1 - y0), weighted by cell area / mean cell area of the case.",
+              "weighting": "Pressure component + sum of the 3 wall-shear components, equal weight 1 each."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 0.001 over 30,000 steps, pct_start 0.05 (cosine warm-up and cosine annealing to about 4e-9); weight decay 1e-5."
+              }
+            ],
+            "batch": {
+              "value": 262144,
+              "unit": "surface cells per optimizer step, drawn uniformly over cases then cells",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 30000,
+              "description": "Fixed 30,000 optimizer steps per run; the last step is kept."
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 3.2171,
+            "aggregate_device_hours": 2.0422,
+            "measurement_notes": "aggregate_device_hours sums each run's own timer (python time.time() from script start to the final optimizer step, printed in the training log; includes loading the cached training cells and the periodic validation passes on low_drag_val). campaign_wall_time_hours runs from the first run's start to the last run's end. Runs shared the server with other users' jobs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "volume-mlp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "vol-mlp-s0"
+          ],
+          "description": "From-scratch training of 1 coordinate MLP(s) (seed(s) 0) on all 350 low_drag_train cases (train_vol.py). Mirror augmentation: each sample is reflected y -> -y with probability 0.5 (U_y changes sign).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative squared L2 with equal cell weights, the same definition as the benchmark volume metric: squared error divided by the case's mean truth^2 over its cached cells, separately for pressure and the 3-component velocity vector.",
+              "weighting": "Pressure term + velocity term, equal weight 1 each; no learned weights."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "PyTorch OneCycleLR, max_lr 0.001 over 30,000 steps, pct_start 0.05 (cosine warm-up and cosine annealing to about 4e-9); weight decay 1e-5."
+              }
+            ],
+            "batch": {
+              "value": 262144,
+              "unit": "volume cells per optimizer step, drawn uniformly over cases then cached cells",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 30000,
+              "description": "Fixed 30,000 optimizer steps per run; the last step is kept."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.8661,
+            "aggregate_device_hours": 0.8661,
+            "measurement_notes": "aggregate_device_hours sums each run's own timer (python time.time() from script start to the final optimizer step, printed in the training log; includes loading the cached training cells and the periodic validation passes on low_drag_val). campaign_wall_time_hours runs from the first run's start to the last run's end. Runs shared the server with other users' jobs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "volume-transolver",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "vol-transolver-muon-s0",
+            "vol-transolver-muon-s1"
+          ],
+          "description": "From-scratch training of two Transolvers (seeds 0 and 1) on all 350 low_drag_train cases (train_vol_tr.py --muon 0.01), forward pass under bfloat16 autocast; each sampled case is mirrored as a whole (y -> -y with probability 0.5, U_y changes sign). Gradients are clipped to global norm 1.0.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-case relative squared L2 with equal cell weights, the same definition as the benchmark volume metric: squared error divided by the case's mean truth^2 over its cached cells, separately for pressure and the 3-component velocity vector.",
+              "weighting": "Pressure term + velocity term, equal weight 1 each; no learned weights."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden-layer weight matrices) + AdamW (all other parameters)",
+                "learning_rate": 0.001,
+                "schedule": "Two optimizers stepped together: Muon (torch.optim.Muon, lr 0.01, weight decay 1e-5) on the 2-D weight matrices of the hidden layers (all matrices except the first embedding layer and the output head); AdamW (lr 0.001, weight decay 1e-5) on all other parameters. Both follow PyTorch OneCycleLR to their own max_lr over 40,000 steps, pct_start 0.05."
+              }
+            ],
+            "batch": {
+              "value": 131072,
+              "unit": "volume cells per optimizer step (4 cases x 32,768 random cached cells per case)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 40000,
+              "description": "Fixed 40,000 optimizer steps per run; the last step is kept."
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            1
+          ],
+          "compute": {
+            "hardware": "One NVIDIA L40S (46 GB) per job on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 3.5306,
+            "aggregate_device_hours": 7.0436,
+            "measurement_notes": "aggregate_device_hours sums each run's own timer (python time.time() from script start to the final optimizer step, printed in the training log; includes loading the cached training cells and the periodic validation passes on low_drag_val). campaign_wall_time_hours runs from the first run's start to the last run's end. Runs shared the server with other users' jobs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "L40S"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "fit-regime-classifier",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "regime-classifier"
+          ],
+          "description": "Gaussian-process classifier (regime_gp.py --split low_drag) fitted on the 350 low_drag_train cases only. Label of a training case: its simulated lift coefficient Cl > 0.25 (from force_mom_N.csv; 103 of 350 cases). Inputs: the six geometry parameters and the slant angle. Validation and test cases get the probability of the classifier fitted on all training cases; training cases get 5-fold out-of-fold probabilities. No test-case label is read.",
+          "procedure": {
+            "kind": "other",
+            "description": "scikit-learn GaussianProcessClassifier, kernel Constant x RBF with one length scale per input, inputs standardised, n_restarts_optimizer 2, random_state 0 (Laplace approximation, marginal-likelihood hyperparameter fit).",
+            "duration": {
+              "description": "One fit on all training cases plus 5 cross-validation fits on the CPU; the timed re-fit of the full-training-set classifier took 16 s, reported x 6 fits."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "AMD EPYC 9554 (CPU) of the same shared server.",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.0263,
+            "aggregate_device_hours": 0.0263,
+            "measurement_notes": "Wall time of an identical re-fit timed when this record was generated (the original fit was not timed); the stored outputs used by the entry were not changed.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "EPYC 9554"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "compute": {
+            "hardware": "AMD EPYC 9554 (CPU) of the same shared server.",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.0235,
+            "aggregate_device_hours": 0.0235,
+            "measurement_notes": "Wall time of identical re-fits (one per member, including the 5-fold diagnostic fits that latent_gp also runs) timed when this record was generated; the re-fit reproduces the stored test-case latents. The original fits ran inside the training runs and are also inside the surface-mlp stage timer.",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "EPYC 9554"
+            },
+            "devices_per_job": 1
+          },
+          "id": "fit-latent-gp",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "latent-gp-s0",
+            "latent-gp-s1"
+          ],
+          "description": "After the last optimizer step of each latent MLP run, a Gaussian-process regression is fitted on the 350 learned training-case latents (train_surf.py latent_gp) and predicts the latent of every validation and test case from case-level inputs only (six geometry parameters, regime probability, slant angle). The predicted latents are stored in the member's checkpoint and used at inference.",
+          "procedure": {
+            "kind": "other",
+            "description": "scikit-learn GaussianProcessRegressor, kernel Constant x RBF (one length scale per input) + White, inputs standardised, normalize_y, n_restarts_optimizer 1, random_state 0; one kernel shared by the 8 latent components.",
+            "duration": {
+              "description": "One fit per run at the final checkpoint (the same fit also ran at each periodic validation pass); its time is inside the surface-mlp stage timer."
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-surf-mlp-regp-z8-s0",
+        "component_ids": [
+          "surf-mlp-regp-z8-s0",
+          "case-latents-s0",
+          "latent-gp-s0"
+        ],
+        "sha256": "4d1cef8f98cef4c0b7391747c236b6238e3593be41649aebae213b749ce11565",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_surf_mlp_regp_z8_s0/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments; also the training-case latent table and the GP-predicted latents of the validation and test cases.",
+        "role": "Weights and normalisation statistics of surf-mlp-regp-z8-s0.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. New in v2; its inclusion was decided on low_drag_val only (RECIPE_V2.md), before the v2 test evaluation."
+      },
+      {
+        "id": "ckpt-surf-mlp-regp-z8-s1",
+        "component_ids": [
+          "surf-mlp-regp-z8-s1",
+          "case-latents-s1",
+          "latent-gp-s1"
+        ],
+        "sha256": "e637ab7a902fabfb1611c62218d03e6407318d5a2b916f4f88c32b46824f3be2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_surf_mlp_regp_z8_s1/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments; also the training-case latent table and the GP-predicted latents of the validation and test cases.",
+        "role": "Weights and normalisation statistics of surf-mlp-regp-z8-s1.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. New in v2; its inclusion was decided on low_drag_val only (RECIPE_V2.md), before the v2 test evaluation."
+      },
+      {
+        "id": "ckpt-surf-transolver-s0",
+        "component_ids": [
+          "surf-transolver-s0"
+        ],
+        "sha256": "beebd799fb4edc52ae881833469fd8e4c871c308f890bd1aa1868c109fab7662",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_surf_tr_s0/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of surf-transolver-s0.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. Unchanged from itri-surfens5-low-drag-v1 (identical file)."
+      },
+      {
+        "id": "ckpt-surf-fm-s0",
+        "component_ids": [
+          "surf-fm-s0"
+        ],
+        "sha256": "877bb8a6a525558631f7f361d9add5de36b8f9e708b1af11547a72d5da6f77c5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_surf_fm_s0/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of surf-fm-s0.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. Unchanged from itri-surfens5-low-drag-v1 (identical file)."
+      },
+      {
+        "id": "ckpt-surf-fm-s1",
+        "component_ids": [
+          "surf-fm-s1"
+        ],
+        "sha256": "2e5e56b2ed45c3b5effe7b1cd8cbfb8a9536eac16ca33a72e0a34fc570768b0e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_surf_fm_s1/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of surf-fm-s1.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. Unchanged from itri-surfens5-low-drag-v1 (identical file)."
+      },
+      {
+        "id": "ckpt-vol-mlp-s0",
+        "component_ids": [
+          "vol-mlp-s0"
+        ],
+        "sha256": "4cd14e1c390ff111f1b7147630c18884c29c5849e1a056e00b986b31533b39db",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_vol_mlp_s0/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of vol-mlp-s0.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. Unchanged from itri-surfens5-low-drag-v1 (identical file)."
+      },
+      {
+        "id": "ckpt-vol-transolver-muon-s0",
+        "component_ids": [
+          "vol-transolver-muon-s0"
+        ],
+        "sha256": "5fdd23755ee67d7f727b1d4ebadad8537c0c02a2428bc5fcee628b2ad934087f",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_vol_tr_muon_s0/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of vol-transolver-muon-s0.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. New in v2; its inclusion was decided on low_drag_val only (RECIPE_V2.md), before the v2 test evaluation."
+      },
+      {
+        "id": "ckpt-vol-transolver-muon-s1",
+        "component_ids": [
+          "vol-transolver-muon-s1"
+        ],
+        "sha256": "de15b4145ad48c240f2991d4ae9ab72711bd62c35ff07388d6c4512f0fbab9b1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/low_drag_vol_tr_muon_s1/last.pt as read by predict_entry.py (torch.load): a torch.save dictionary with the state_dict (including feature standardisation buffers), the output scale statistics from the training cases, and the training arguments.",
+        "role": "Weights and normalisation statistics of vol-transolver-muon-s1.",
+        "selection_rule": "Last optimizer step of the fixed schedule; no early stopping. New in v2; its inclusion was decided on low_drag_val only (RECIPE_V2.md), before the v2 test evaluation."
+      },
+      {
+        "id": "regime-probabilities",
+        "component_ids": [
+          "regime-classifier"
+        ],
+        "sha256": "4df1a66d9acea726da9c69127f9bad55c0bfa3b545b077fefab946f05a94a1b6",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of runs/regime_prob_low_drag.json as read by predict_entry.py: the classifier's probability for every training (out-of-fold), validation and test case.",
+        "role": "Regime classifier output.",
+        "selection_rule": "Computed once from the classifier fit on the training cases; no selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA L40S (46 GB) on a shared 8-GPU DGX-class Linux server (256 CPU threads, 503 GB host RAM).",
+      "max_concurrent_device_count": 1,
+      "case_count": 100,
+      "campaign_wall_time_seconds": 14827.0,
+      "aggregate_device_time_seconds": 14827.0,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "One run of predict_entry.py over all 100 low_drag_test cases on one GPU. The timer starts after the 8 checkpoints are loaded and covers, per case, reading the cached geometry (.npy), the five surface members and the 3 volume members with mirror averaging (surface in 400,000-cell chunks, the Transolver on the whole surface at once; volume in random-permutation chunks of about 2,000,000 cells, inside which the MLP members run in 500,000-cell pieces and the Transolver members on the whole chunk), and writing the native-order NPZ chunks and manifests. Excluded (includes_preprocessing=false): the one-time cache built by preprocess.py / preprocess_extra.py, 70,322 s logged for 100 of the 100 test cases (median 724 s per case, CPU, NFS-read bound). The GPU may have been shared with another job during this run. Mapping: identity (native cells, native order).",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "L40S"
+      },
+      "devices_per_job": 1
+    }
+  },
+  "submitter_name": "Po-Yen Chen",
+  "institution": "Industrial Technology Research Institute (Taiwan)",
+  "paper_url": "",
+  "submitted_at": "2026-12-29",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "ahmedml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 18.652636,
+  "dataset": "AhmedML",
+  "dataset_version": "ahmedml-native-v1-candidate",
+  "split": "Low drag",
+  "split_id": "low_drag",
+  "case_set_id": "low_drag-test",
+  "split_sha256": "3347deb2666b232344e0f9895cd543c6c651bee0df0810fcb48ebbda6e3ff22e",
+  "evaluation": {
+    "reference_version": "ahmedml-evaluator-v0.1-candidate",
+    "command": "python scripts/ahmedml.py validate-entry <entry> --dataset-root <AhmedML> --support-root support/ahmedml --offline; python scripts/ahmedml.py evaluate-entry <entry> --dataset-root <AhmedML> --support-root support/ahmedml --offline --output <result> --resume; python scripts/ahmedml.py package --evaluation-root <result>/evaluation --config package-config.json --discretization-cases discretization-cases.jsonl --checkpoint ... --output submissions/ahmedml/itri-surfens5-low-drag-v2",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "d325da76723c04e6195540790e8b148f03c8d41f851703a8e35842267f16d495"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "ahmedml-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/ahmedml-native-support-v1/manifest.json",
+    "manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "b85aa228841277cfb9a3bccafae3c1bfc643cd48247808faeab5340eb3978545"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "0730353b8e51d609381896d31f4cca6220ce650fc8c21de43407a10d7aaeccc4",
+    "case_count": 100
+  },
+  "metric_values": {
+    "overall_score": 76.33218694741183,
+    "field_score": 80.24356729750734,
+    "force_score": 46.63758361010103,
+    "diagnostic_score": 98.20402958453157,
+    "surface_pressure_rel_l2": 3.084655918753705,
+    "surface_pressure_equal_entity_rel_l2": 3.0147428738168753,
+    "surface_wall_shear_rel_l2": 4.547789245099609,
+    "surface_wall_shear_equal_entity_rel_l2": 4.619936341485765,
+    "volume_velocity_rel_l2": 1.7609122384798448,
+    "volume_velocity_physical_rel_l2": 0.46714532278416415,
+    "volume_pressure_rel_l2": 3.4777882677645215,
+    "volume_pressure_physical_rel_l2": 4.698483194246245,
+    "surface_pressure_rel_l1": 1.5687197784705742,
+    "surface_wall_shear_rel_l1": 2.489789718380801,
+    "volume_velocity_rel_l1": 0.7374860377892771,
+    "volume_pressure_rel_l1": 2.209427115092157,
+    "velocity_profile_r2": 0.9799208286954506,
+    "cp_cut_r2": 0.9852194965701133,
+    "surface_pressure_mae": 0.002072445469062221,
+    "surface_wall_shear_mae": 4.4969981001066414e-05,
+    "volume_velocity_mae": 0.0067427865794923506,
+    "volume_pressure_mae": 0.0014071141676492232,
+    "surface_pressure_rmse": 0.005728555202228125,
+    "surface_wall_shear_rmse": 9.726854661656399e-05,
+    "volume_velocity_rmse": 0.016654923178012683,
+    "volume_pressure_rmse": 0.0037257683893676292,
+    "cd_r2": 0.21555259231549884,
+    "cl_r2": 0.8426107017792774,
+    "c_drag_mae": 0.00842676095739117,
+    "c_lift_mae": 0.02067147102207252
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 100,
+    "case_set_id": "low_drag-test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "ahmedml-regional-diagnostics-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "4858e602279be74ce13399780ceb71b87ff48a7d7a9a25ce84a2e2ebae61a9f1",
+    "contract_sha256": "467cf92356aa7bca0f6b1745f0ae756b1e3dacdb02d29ce61bc25da653e5b4b6",
+    "definition_id": "ahmedml-native-regions-v2-candidate",
+    "case_count": 100,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}
