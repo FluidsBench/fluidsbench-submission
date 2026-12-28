@@ -1,0 +1,1241 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "beihang-omniarch-dualmesh-ras-v1",
+  "result_revision": {
+    "series_id": "beihang-omniarch-dualmesh-ras",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial FluidsBench v3.0 submission for OmniArch-DualMesh-RAS (Beihang University): heterogeneous 9-model full-resolution native-mesh ensemble (70.72M core native/dual-mesh params) combining Face-Vertex Dual-Stream Polygon-Mesh Physics-Attention Transformers (including a 13.61M unbiased 5-fold OOF-distilled + SWA single-weight model achieving 12.2882% full-val rel-L2 alone), pretrained OmniArch-conditioned native refiners, and native-vertex transformers, paired with geometry-only Retrieval-Augmented Surface (RAS) res_7band SSR + 200-tree GBDT trust-gate calibration."
+  },
+  "model": "OmniArch-DualMesh-RAS",
+  "model_type": "Transformer",
+  "model_types": [
+    "Transformer",
+    "Ensemble",
+    "Retrieval-augmented correction",
+    "Gradient-boosted trees"
+  ],
+  "training_regime": "other",
+  "training_regime_explanation": "Heterogeneous 9-model full-resolution ensemble strictly trained on the 5,817 official_train designs: (1) four Face-Vertex Dual-Stream Polygon-Mesh Transformers (v6-d0, v6-d1, v6-d3 from scratch + v7-s0 distilled with 5-fold unbiased out-of-fold soft targets inside official_train and 4-epoch SWA), (2) two full-resolution native-mesh refiners (v5-h0, v5-h1) conditioned on the frozen upstream PDEBench-pretrained OmniArch-3D macro prior (beihang-omniarch-3d-v1, fine-tuned strictly on official_train), and (3) three full-resolution native-vertex transformers (v4-m0, v4-m1, v4-m2) trained from scratch. The 1,148-case official_val split is deterministically partitioned (seed 20261221) into val_fit (446) for convex ensemble weights and 7-band SSR coefficients, val_dev (256) for selecting the active pool, archive, SSR mode, and gate, and val_confirm (446) for one single frozen confirmation (12.1006% rel-L2) prior to single frozen official_test inference.",
+  "target_data_used": "other",
+  "external_pretraining": true,
+  "pretraining_data": [
+    {
+      "name": "PDEBench (1D/2D/3D multi-physics PDE trajectories used for OmniArch-base and OmniArch-Large upstream pretraining)"
+    }
+  ],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record of OmniArch-DualMesh-RAS (exact full-pipeline parameter count 1,700,152,109: 70,721,549 across 9 active full-resolution native/dual-mesh models + 9 convex ensemble weights + 1,629,418,343 across the 7 frozen upstream pretrained OmniArch prior checkpoints conditioning v5-h0/v5-h1 + 7 res_7band SSR coefficients + 12,201 GBDT trust-gate parameters). All VTK surface files are read with all PointData/CellData field arrays disabled (ReadAll*Off()). Native OpenFOAM polygon-face adjacency (f2f), vertex-to-face incidence (v2f), 1-ring vertex topology (nbr_v), and 4-wheel rotating-wall boundary features are extracted purely from geometry. Transparent project-level disclosure of prior official_test evaluations by our team on DrivAerNet++: (a) merged PR #383 (beihang-omniarch-3d-v1, overall 86.2660), (b) merged PR #389 (beihang-omniarch-3d-ras-v1, overall 87.6866), (c) one unsubmitted intermediate evaluation (v5-Hybrid + RAS, overall 87.7325), and (d) this single frozen official_test evaluation (overall 87.8355, rel-L2 12.1645%). No hyperparameter, weight, archive, or model selection decision for this submission used official_test.",
+    "architecture": {
+      "description": "Three-paradigm heterogeneous full-resolution surface architecture predicting kinematic gauge pressure p directly at every native VTK PolyData vertex (zero subsampling, exact native PointData order) with 2-view y-mirror TTA, followed by geometry-only Retrieval-Augmented Surface (RAS) calibration: (1) Face-Vertex Dual-Stream Polygon-Mesh Transformers (OmniArch-v6/v7-DualMesh, 4 members, 67.5% total weight) performing fused 2D-tiled Triton MeshConv + Flash-PhysicsAttention over native OpenFOAM polygon faces, lifting face latents to native vertices via area-weighted incidence (v2f), and refining on 1-ring vertex graphs; (2) Pretrained OmniArch-Conditioned Native Refiners (OmniArch-v5-Hybrid, 2 members, 24.1% total weight) fusing frozen upstream PDEBench-pretrained OmniArch macro priors with full-resolution native-mesh attention; (3) Native-Vertex Physics-Attention Transformers (OmniArch-v4-FullNative, 3 members, 8.5% total weight). Post-prediction RAS retrieves geometry-only nearest training designs (strictly official_train) and applies distance-banded res_7band SSR shrinkage modulated by a 200-tree 0.1 m block GBDT trust gate.",
+      "total_parameter_count": 1700152109,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 1700152109,
+      "components": [
+        {
+          "id": "prior-v3-large24-k16384-s25",
+          "family": "Pretrained OmniArch Multi-Physics 3D Foundation Prior (beihang-omniarch-3d-v1)",
+          "role": "Upstream pretrained macro surface-pressure prior conditioning v5-h0-oa192 and v5-h1-oa256",
+          "description": "Frozen upstream pretrained OmniArch prior member prior-v3-large24-k16384-s25 (432,329,249 params) from beihang-omniarch-3d-v1 (PDEBench-pretrained + fine-tuned strictly on 5,817 official_train designs).",
+          "parameter_count": 432329249
+        },
+        {
+          "id": "prior-v1-oa8-k16384-s0",
+          "family": "Pretrained OmniArch Multi-Physics 3D Foundation Prior (beihang-omniarch-3d-v1)",
+          "role": "Upstream pretrained macro surface-pressure prior conditioning v5-h0-oa192 and v5-h1-oa256",
+          "description": "Frozen upstream pretrained OmniArch prior member prior-v1-oa8-k16384-s0 (132,391,841 params) from beihang-omniarch-3d-v1 (PDEBench-pretrained + fine-tuned strictly on 5,817 official_train designs).",
+          "parameter_count": 132391841
+        },
+        {
+          "id": "prior-v1-oa8-k8192-s0",
+          "family": "Pretrained OmniArch Multi-Physics 3D Foundation Prior (beihang-omniarch-3d-v1)",
+          "role": "Upstream pretrained macro surface-pressure prior conditioning v5-h0-oa192 and v5-h1-oa256",
+          "description": "Frozen upstream pretrained OmniArch prior member prior-v1-oa8-k8192-s0 (132,391,841 params) from beihang-omniarch-3d-v1 (PDEBench-pretrained + fine-tuned strictly on 5,817 official_train designs).",
+          "parameter_count": 132391841
+        },
+        {
+          "id": "prior-v3-large24-k16384-s20",
+          "family": "Pretrained OmniArch Multi-Physics 3D Foundation Prior (beihang-omniarch-3d-v1)",
+          "role": "Upstream pretrained macro surface-pressure prior conditioning v5-h0-oa192 and v5-h1-oa256",
+          "description": "Frozen upstream pretrained OmniArch prior member prior-v3-large24-k16384-s20 (432,329,249 params) from beihang-omniarch-3d-v1 (PDEBench-pretrained + fine-tuned strictly on 5,817 official_train designs).",
+          "parameter_count": 432329249
+        },
+        {
+          "id": "prior-v3-oa8-k16384-s21",
+          "family": "Pretrained OmniArch Multi-Physics 3D Foundation Prior (beihang-omniarch-3d-v1)",
+          "role": "Upstream pretrained macro surface-pressure prior conditioning v5-h0-oa192 and v5-h1-oa256",
+          "description": "Frozen upstream pretrained OmniArch prior member prior-v3-oa8-k16384-s21 (132,403,745 params) from beihang-omniarch-3d-v1 (PDEBench-pretrained + fine-tuned strictly on 5,817 official_train designs).",
+          "parameter_count": 132403745
+        },
+        {
+          "id": "prior-v3-oa8-k16384-s22",
+          "family": "Pretrained OmniArch Multi-Physics 3D Foundation Prior (beihang-omniarch-3d-v1)",
+          "role": "Upstream pretrained macro surface-pressure prior conditioning v5-h0-oa192 and v5-h1-oa256",
+          "description": "Frozen upstream pretrained OmniArch prior member prior-v3-oa8-k16384-s22 (132,403,745 params) from beihang-omniarch-3d-v1 (PDEBench-pretrained + fine-tuned strictly on 5,817 official_train designs).",
+          "parameter_count": 132403745
+        },
+        {
+          "id": "prior-v1-oa16-k16384-s0",
+          "family": "Pretrained OmniArch Multi-Physics 3D Foundation Prior (beihang-omniarch-3d-v1)",
+          "role": "Upstream pretrained macro surface-pressure prior conditioning v5-h0-oa192 and v5-h1-oa256",
+          "description": "Frozen upstream pretrained OmniArch prior member prior-v1-oa16-k16384-s0 (235,168,673 params) from beihang-omniarch-3d-v1 (PDEBench-pretrained + fine-tuned strictly on 5,817 official_train designs).",
+          "parameter_count": 235168673
+        },
+        {
+          "id": "v6-d0-dual192",
+          "family": "Face-Vertex Dual-Stream Mesh Physics-Attention Transformer (OmniArch-v6-DualMesh)",
+          "role": "Active ensemble member (weight=0.2167, full val=12.3004%) predicting kinematic surface pressure p at all native vertices",
+          "description": "Face-Vertex DualMesh (dim=192, 8 polygon-face layers + 2 native-vertex layers, 8 heads, 64 slices, K_face=4, K_vert=6, unclipped, trained from scratch on 5,817 official_train designs).",
+          "parameter_count": 6504485
+        },
+        {
+          "id": "v6-d3-wide",
+          "family": "Face-Vertex Dual-Stream Mesh Physics-Attention Transformer (OmniArch-v6-DualMesh)",
+          "role": "Active ensemble member (weight=0.2004, full val=12.3156%) predicting kinematic surface pressure p at all native vertices",
+          "description": "Face-Vertex DualMesh (dim=192, 8 face + 2 vertex layers, 8 heads, 96 slices, wide-clip [-15000, 3000] Pa/rho, trained from scratch on 5,817 official_train designs).",
+          "parameter_count": 6998565
+        },
+        {
+          "id": "v5-h1-oa256",
+          "family": "Pretrained OmniArch-Conditioned Full-Resolution Native-Mesh Refiner (OmniArch-v5-Hybrid)",
+          "role": "Active ensemble member (weight=0.1823, full val=12.3100%) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v5-Hybrid native-vertex Physics-Attention refiner (dim=256, 12 layers, 8 heads, 64 slices, 1-ring K=6, conditioned on pretrained OmniArch macro prior with 0.35 prior dropout).",
+          "parameter_count": 13154274
+        },
+        {
+          "id": "v6-d1-dual224",
+          "family": "Face-Vertex Dual-Stream Mesh Physics-Attention Transformer (OmniArch-v6-DualMesh)",
+          "role": "Active ensemble member (weight=0.1670, full val=12.3641%) predicting kinematic surface pressure p at all native vertices",
+          "description": "Face-Vertex DualMesh (dim=224, 10 face + 2 vertex layers, 8 heads, 64 slices, unclipped, 18.8 epochs + 4 low-LR cosine refinement epochs on 5,817 official_train designs).",
+          "parameter_count": 10121433
+        },
+        {
+          "id": "v7-s0-distill",
+          "family": "OOF-Distilled + SWA Face-Vertex Dual-Stream Transformer (OmniArch-v7-DualMesh-S0)",
+          "role": "Active ensemble member (weight=0.0906, full val=12.2882%) predicting kinematic surface pressure p at all native vertices",
+          "description": "Single-weight OOF-distilled + SWA Face-Vertex DualMesh (dim=256, 10 face + 2 vertex layers, 8 heads, 96 slices, wide-clip [-15000, 3000], trained on 5,817 official_train designs with 0.65 CFD + 0.35 unbiased 5-fold OOF soft targets and 4-epoch SWA ep 13-16; pure geometry input at inference, single-model full val 12.2882%).",
+          "parameter_count": 13605241
+        },
+        {
+          "id": "v5-h0-oa192",
+          "family": "Pretrained OmniArch-Conditioned Full-Resolution Native-Mesh Refiner (OmniArch-v5-Hybrid)",
+          "role": "Active ensemble member (weight=0.0582, full val=12.3800%) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v5-Hybrid native-vertex Physics-Attention refiner (dim=192, 10 layers, 8 heads, 64 slices, 1-ring K=6, conditioned on pretrained OmniArch macro prior with 0.35 prior dropout).",
+          "parameter_count": 6740924
+        },
+        {
+          "id": "v4-m0-unclip",
+          "family": "Full-Resolution Native-Mesh Physics-Attention Transformer (OmniArch-v4-FullNative)",
+          "role": "Active ensemble member (weight=0.0361, full val=12.5308%) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v4-FullNative (dim=160, 8 layers, 8 heads, 64 slices, unclipped, trained from scratch on 5,817 official_train designs).",
+          "parameter_count": 3428961
+        },
+        {
+          "id": "v4-m1-wide",
+          "family": "Full-Resolution Native-Mesh Physics-Attention Transformer (OmniArch-v4-FullNative)",
+          "role": "Active ensemble member (weight=0.0326, full val=12.5520%) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v4-FullNative (dim=160, 8 layers, 8 heads, 64 slices, wide-clip [-15000, 3000], trained from scratch on 5,817 official_train designs).",
+          "parameter_count": 3428961
+        },
+        {
+          "id": "v4-m2-d192",
+          "family": "Full-Resolution Native-Mesh Physics-Attention Transformer (OmniArch-v4-FullNative)",
+          "role": "Active ensemble member (weight=0.0160, full val=12.4911%) predicting kinematic surface pressure p at all native vertices",
+          "description": "OmniArch-v4-FullNative (dim=192, 10 layers, 8 heads, 96 slices, unclipped, trained from scratch on 5,817 official_train designs).",
+          "parameter_count": 6738705
+        },
+        {
+          "id": "ensemble-weights",
+          "family": "Non-negative Simplex Convex Blending",
+          "role": "9 convex ensemble weights combining the 9 active full-resolution native/dual-mesh models (fitted strictly on val_fit=446)",
+          "description": "9 non-negative convex combination weights summing to 1.0 fitted on the 446-case val_fit subset after pruning candidate models with weight < 0.01.",
+          "parameter_count": 9
+        },
+        {
+          "id": "retrieval",
+          "family": "Geometry-Only Nearest-Neighbour Surface Retrieval",
+          "role": "Pure-geometry chamfer top-K design retrieval and 3D spatial residual transfer from official_train archive",
+          "description": "Two-stage geometry-only retrieval over strictly the 5,817 official_train designs (coarse 4,096-point chamfer shortlist + fine 32,768-point matching) transferring training-archive residual features across 7 geometric distance bands (tau=1.60 mm). Non-parametric.",
+          "parameter_count": 0
+        },
+        {
+          "id": "ssr-coefficients",
+          "family": "Distance-Banded Linear Residual Shrinkage (res_7band SSR)",
+          "role": "7 distance-band shrinkage coefficients mapping transferred residual features into native-vertex pressure corrections",
+          "description": "7 closed-form area-weighted least-squares shrinkage coefficients fitted strictly on val_fit (446): beta=[-0.0862, 0.0491, 0.0614, 0.0838, 0.1037, 0.1526, 0.1695].",
+          "parameter_count": 7
+        },
+        {
+          "id": "gate",
+          "family": "HistGradientBoostingRegressor (0.1 m spatial block trust gate)",
+          "role": "Spatially local scalar trust gate modulating SSR corrections in [0, 2] per 0.1 m surface block",
+          "description": "scikit-learn HistGradientBoostingRegressor (200 trees, 6,000 split nodes, 6,200 leaves, 1 baseline = 12,201 params) trained strictly on 3,000,000 importance-weighted leave-self-out 0.1 m training blocks across 5,817 official_train designs.",
+          "parameter_count": 12201
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "hp-dualmesh",
+          "component_ids": [
+            "v6-d0-dual192",
+            "v6-d1-dual224",
+            "v6-d3-wide",
+            "v7-s0-distill"
+          ],
+          "name": "DualMesh face-vertex architecture",
+          "value": "Face stream Lf=8..10 (f2f K=4, dim=192..256, S=64..96 slices, Flash-PhysicsAttention + Triton MeshConv) -> area-weighted F2V lift -> Vertex stream Lv=2 (1-ring K=6)",
+          "description": "Face-Vertex Dual-Stream Mesh Transformer topology and attention slice configuration across the four DualMesh ensemble members."
+        },
+        {
+          "id": "hp-oof-distill",
+          "component_ids": [
+            "v7-s0-distill"
+          ],
+          "name": "OOF distillation & SWA",
+          "value": "0.65 CFD + 0.35 unbiased 5-fold OOF soft target loss; 4-epoch end-of-epoch EMA SWA (epochs 13-16)",
+          "description": "Distillation mixing weight using strictly train-only 5-fold out-of-fold soft targets and stochastic weight averaging schedule for v7-s0-distill."
+        },
+        {
+          "id": "hp-prior-cond",
+          "component_ids": [
+            "v5-h0-oa192",
+            "v5-h1-oa256"
+          ],
+          "name": "Upstream OmniArch prior conditioning",
+          "value": "4-D vertex prior features (normalized p_prior, 1-ring Laplacian, max edge jump, availability mask) with 35% training prior dropout and 0.045 Gaussian noise",
+          "description": "Regularized conditioning protocol injecting frozen upstream OmniArch-3D macro pressure priors into the two v5 native-mesh refiners."
+        },
+        {
+          "id": "hp-ens-weights",
+          "component_ids": [
+            "ensemble-weights"
+          ],
+          "name": "Convex ensemble weights (val_fit=446)",
+          "value": "d0=0.2167, d3=0.2004, h1=0.1823, d1=0.1670, s0_dist=0.0906, h0=0.0582, m0=0.0361, m1=0.0326, m2=0.0160",
+          "description": "Non-negative simplex convex weights combining the 9 active models after pruning weights < 0.01, fitted strictly on val_fit (446)."
+        },
+        {
+          "id": "hp-ssr-res7",
+          "component_ids": [
+            "ssr-coefficients"
+          ],
+          "name": "res_7band SSR shrinkage",
+          "value": "7 distance bands (tau=1.60 mm); beta=[-0.0862, 0.0491, 0.0614, 0.0838, 0.1037, 0.1526, 0.1695]",
+          "description": "Closed-form area-weighted least-squares residual shrinkage weights across 7 geometric distance bands fitted strictly on val_fit (446)."
+        },
+        {
+          "id": "hp-gate-gbdt",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "GBDT trust gate settings",
+          "value": "0.1 m blocks, clip [0, 2], lr=0.05, 200 trees, 31 leaves, min_samples_leaf=1000, L2=1.0, 255 bins",
+          "description": "HistGradientBoostingRegressor trust-gate hyperparameters fitted strictly on 3,000,000 importance-weighted leave-self-out 0.1 m official_train blocks."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "native-mesh-and-wheel-bc",
+          "component_ids": [
+            "prior-v3-large24-k16384-s25",
+            "prior-v1-oa8-k16384-s0",
+            "prior-v1-oa8-k8192-s0",
+            "prior-v3-large24-k16384-s20",
+            "prior-v3-oa8-k16384-s21",
+            "prior-v3-oa8-k16384-s22",
+            "prior-v1-oa16-k16384-s0",
+            "v6-d0-dual192",
+            "v6-d3-wide",
+            "v5-h1-oa256",
+            "v6-d1-dual224",
+            "v7-s0-distill",
+            "v5-h0-oa192",
+            "v4-m0-unclip",
+            "v4-m1-wide",
+            "v4-m2-d192",
+            "retrieval"
+          ],
+          "name": "Native surface vertex coordinates, 1-ring connectivity, and 4-wheel rotating-wall BC features",
+          "domain": "surface",
+          "component_count": 36,
+          "description": "Computed purely from native VTK surface geometry (ReadAll*Off()): 20 aerodynamic coordinate/normal/dual-area/ground-clearance features + 8 native 1-ring mesh topology/curvature features + 8 exact 4-wheel rotating-wall boundary features + 12 car-level global geometry descriptors and 3D Fourier coordinates."
+        },
+        {
+          "id": "polygon-face-graph-features",
+          "component_ids": [
+            "v6-d0-dual192",
+            "v6-d1-dual224",
+            "v6-d3-wide",
+            "v7-s0-distill"
+          ],
+          "name": "Native OpenFOAM polygon-face dual-stream graph features",
+          "domain": "surface",
+          "component_count": 34,
+          "description": "Per native polygon face: 20 aerodynamic centroid/normal/area features + 6 face-geometry descriptors (aspect ratio, flatness, skewness, dihedral angles) + 8 wheel rotating-wall BC features lifted via vertex-to-face incidence (v2f, K=4) with native face-to-face adjacency (f2f, K=4)."
+        },
+        {
+          "id": "upstream-omniarch-prior-features",
+          "component_ids": [
+            "v5-h0-oa192",
+            "v5-h1-oa256"
+          ],
+          "name": "Frozen upstream OmniArch-3D macro surface-pressure prior features",
+          "domain": "surface",
+          "component_count": 4,
+          "description": "4-D vertex prior features derived from the frozen upstream beihang-omniarch-3d-v1 ensemble (normalized p_prior, 1-ring Laplacian, max edge jump, availability indicator)."
+        },
+        {
+          "id": "gate-block-features",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "0.1 m block retrieval reliability features",
+          "domain": "surface",
+          "component_count": 22,
+          "description": "Per normal-split 0.1 m block: transfer-gate distance, normal agreement, passing-neighbour count and weight, residual spread, masked fraction, mismatch distances, block centroid/normal/area/density, base mean/spread, SSR RMS/fine share, and design-level retrieval constants."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "prior-v3-large24-k16384-s25",
+            "prior-v1-oa8-k16384-s0",
+            "prior-v1-oa8-k8192-s0",
+            "prior-v3-large24-k16384-s20",
+            "prior-v3-oa8-k16384-s21",
+            "prior-v3-oa8-k16384-s22",
+            "prior-v1-oa16-k16384-s0",
+            "v6-d0-dual192",
+            "v6-d3-wide",
+            "v5-h1-oa256",
+            "v6-d1-dual224",
+            "v7-s0-distill",
+            "v5-h0-oa192",
+            "v4-m0-unclip",
+            "v4-m1-wide",
+            "v4-m2-d192",
+            "ensemble-weights",
+            "retrieval",
+            "ssr-coefficients",
+            "gate"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge surface pressure p (m^2/s^2) at every native surface point in exact native PointData order."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Target kinematic pressure p and all vertex/face/wheel geometry features are standardized strictly using official_train (5,817) global statistics (stats.json, mesh_stats.json, face_stats.json) and inverted back to physical kinematic gauge pressure p (m^2/s^2). Retrieval residuals, SSR, and GBDT trust gate operate directly in physical kinematic pressure.",
+      "preprocessing": "Every native VTK PolyData file is read with ReadAllScalarsOff/VectorsOff/NormalsOff/TensorsOff/FieldsOff so no simulated field is ever read as input. Native fan-triangulated dual areas, outward normals, OpenFOAM polygon-face dual graphs (f2f/v2f/f_geom), 1-ring vertex adjacency, and 4-wheel connected-component rotating-wall features are extracted deterministically from pure geometry. Zero test or validation ground-truth pressure is ever used for training, OOF distillation, normalization, or RAS retrieval (strictly official_train archive). official_val (1,148) is deterministically partitioned (seed 20261221) into val_fit (446), val_dev (256), and single frozen val_confirm (446) prior to single frozen official_test inference.",
+      "sampling": "Training and inference evaluate ALL native surface vertices and polygon faces of every design in every forward pass (zero point subsampling). Geometry retrieval uses fixed area-weighted samples (4,096 query / 32,768 library points). GBDT trust gate draws 3,000,000 importance-weighted 0.1 m blocks from 36,583,016 leave-self-out training blocks."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "upstream-omniarch-prior",
+          "status": "performed_upstream",
+          "component_ids": [
+            "prior-v3-large24-k16384-s25",
+            "prior-v1-oa8-k16384-s0",
+            "prior-v1-oa8-k8192-s0",
+            "prior-v3-large24-k16384-s20",
+            "prior-v3-oa8-k16384-s21",
+            "prior-v3-oa8-k16384-s22",
+            "prior-v1-oa16-k16384-s0"
+          ],
+          "description": "Reuses the frozen 7-member PDEBench-pretrained OmniArch-3D macro prior (beihang-omniarch-3d-v1, 1,629,418,343 params fine-tuned strictly on 5,817 official_train designs) exclusively as an auxiliary conditioning field for v5-h0-oa192 and v5-h1-oa256 (with 35% prior dropout during training). Inference cost of generating prior fields on official_test is fully included in inference_compute.",
+          "upstream_reference": "Merged FluidsBench submission beihang-omniarch-3d-v1 (OmniArch ICML 2025 PDEBench-pretrained 3D foundation prior fine-tuned strictly on official_train)."
+        },
+        {
+          "id": "train-5fold-oof-teacher",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v7-s0-distill"
+          ],
+          "description": "5-fold cross-validation of Face-Vertex DualMesh (dim=192, Lf=8+Lv=2, S=96, 7.00M params/fold, 16 epochs + SWA ep 14-16) strictly inside the 5,817 official_train designs (each fold trained on 80% / 4,653 designs and evaluated out-of-fold on the held-out 20% / 1,163-1,164 designs) to produce 100% unbiased 5,817-case out-of-fold soft pressure targets (OOF rel_l2 = 12.5195%) used to distill v7-s0-distill.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 + 0.15 auxiliary polygon-face relative L2 (wide-clip [-15000, 3000]).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 6,208 optimizer steps; grad-norm clip 1.0; weight decay 0.015; EMA decay 0.999 + SWA ep 14-16."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 6208
+            }
+          },
+          "run_count": 5,
+          "stochastic": true,
+          "random_seeds": [
+            7000,
+            7111,
+            7202,
+            7303,
+            7404
+          ],
+          "compute": {
+            "hardware": "scal-5090-02/03 (4 x RTX 5090) and scal-a6000-01 (1 x RTX PRO 6000 96GB), Slurm jobs 39180, 39199, 39200, 39251, 39252, 39253",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 9,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 42.875,
+            "aggregate_device_hours": 103.796,
+            "measurement_notes": "Exact Slurm sacct sum across all 5 folds producing the unbiased 5,817-case OOF distillation targets (the 5 fold models are NOT used at test inference).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v6-d0-dual192",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v6-d0-dual192"
+          ],
+          "description": "Full-resolution supervised training of v6-d0-dual192 strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            6001
+          ],
+          "compute": {
+            "hardware": "scal-5090-02 (Slurm job 39126): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 11.691,
+            "aggregate_device_hours": 46.764,
+            "measurement_notes": "Measured from Slurm sacct job 39126.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v6-d3-wide",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v6-d3-wide"
+          ],
+          "description": "Full-resolution supervised training of v6-d3-wide strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 8,724 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 8
+            },
+            "duration": {
+              "epochs": 12,
+              "optimizer_steps": 8724
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            6004
+          ],
+          "compute": {
+            "hardware": "scal-a6000-01 (Slurm job 39129): 1 x NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96GB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 35.157,
+            "aggregate_device_hours": 35.157,
+            "measurement_notes": "Measured from Slurm sacct job 39129.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "RTX PRO 6000 Blackwell 96GB"
+            }
+          }
+        },
+        {
+          "id": "train-v5-h1-oa256",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v5-h1-oa256"
+          ],
+          "description": "Full-resolution supervised training of v5-h1-oa256 strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.0016,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            502
+          ],
+          "compute": {
+            "hardware": "scal-5090-02 (Slurm job 38749): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 18.35,
+            "aggregate_device_hours": 73.4,
+            "measurement_notes": "Measured from Slurm sacct job 38749.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v6-d1-dual224",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v6-d1-dual224"
+          ],
+          "description": "Full-resolution supervised training of v6-d1-dual224 strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.0018,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 9,700 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 20,
+              "optimizer_steps": 9700
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            6002
+          ],
+          "compute": {
+            "hardware": "scal-5090-01/03 (Slurm jobs 39085 & 39127): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 24.169,
+            "aggregate_device_hours": 96.676,
+            "measurement_notes": "Measured from Slurm sacct job 39085+39127.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v7-s0-distill",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v7-s0-distill"
+          ],
+          "description": "Full-resolution supervised training of v7-s0-distill strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.0016,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            7777
+          ],
+          "compute": {
+            "hardware": "scal-5090-02 (Slurm job 39256): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 7.553,
+            "aggregate_device_hours": 30.212,
+            "measurement_notes": "Measured from Slurm sacct job 39256.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v5-h0-oa192",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v5-h0-oa192"
+          ],
+          "description": "Full-resolution supervised training of v5-h0-oa192 strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.0018,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 9,700 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 20,
+              "optimizer_steps": 9700
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            501
+          ],
+          "compute": {
+            "hardware": "scal-5090-01 (Slurm job 38748): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 17.751,
+            "aggregate_device_hours": 71.004,
+            "measurement_notes": "Measured from Slurm sacct job 38748.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v4-m0-unclip",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v4-m0-unclip"
+          ],
+          "description": "Full-resolution supervised training of v4-m0-unclip strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            101
+          ],
+          "compute": {
+            "hardware": "scal-5090-01 (Slurm job 38700): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 8.257,
+            "aggregate_device_hours": 33.028,
+            "measurement_notes": "Measured from Slurm sacct job 38700.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v4-m1-wide",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v4-m1-wide"
+          ],
+          "description": "Full-resolution supervised training of v4-m1-wide strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.002,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            202
+          ],
+          "compute": {
+            "hardware": "scal-5090-02 (Slurm job 38701): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 8.26,
+            "aggregate_device_hours": 33.04,
+            "measurement_notes": "Measured from Slurm sacct job 38701.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "train-v4-m2-d192",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "v4-m2-d192"
+          ],
+          "description": "Full-resolution supervised training of v4-m2-d192 strictly on all 5,817 official_train designs (area-weighted rel-L2 + 0.05 rel-L1 + 0.15 auxiliary face-stream loss for DualMesh; 2-view mirror-flip augmentation; Muon + AdamW; EMA 0.999).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 + 0.05 relative L1 (+ 0.15 auxiliary polygon-face relative L2 for DualMesh; + 0.35 unbiased OOF distillation loss for v7-s0-distill).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (hidden 2D weight matrices) + AdamW (remaining parameters)",
+                "learning_rate": 0.0018,
+                "schedule": "5% linear warm-up then cosine decay to 3% min LR over 7,760 optimizer steps; grad-norm clip 1.0; EMA decay 0.999."
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 3
+            },
+            "duration": {
+              "epochs": 16,
+              "optimizer_steps": 7760
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            303
+          ],
+          "compute": {
+            "hardware": "scal-5090-03 (Slurm job 38702): 4 x NVIDIA GeForce RTX 5090 (32607 MiB)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 4,
+            "devices_per_job": 4,
+            "campaign_wall_time_hours": 12.627,
+            "aggregate_device_hours": 50.508,
+            "measurement_notes": "Measured from Slurm sacct job 38702.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "build-retrieval-archive",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "retrieval"
+          ],
+          "description": "Pure-geometry neighbour indexing (Slurm job 38642, 0.479 h on 64 CPU cores) plus frozen 8-model v6 heterogeneous ensemble 2-view flip inference over all 5,817 official_train designs (Slurm array 39146_0..7, 8 x RTX 5090, 1.184 h wall / 9.403 GPU-h) forming the official_train-only residual archive.",
+          "procedure": {
+            "kind": "other",
+            "description": "One whole-design 2-view flip inference pass over all 5,817 official_train designs plus geometry-only nearest-neighbour indexing.",
+            "duration": {
+              "description": "5,817 training designs indexed and inferred."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "scal-5090-02 (Slurm job array 39146_0..7): 8 x NVIDIA GeForce RTX 5090 shards",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 8,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 1.184,
+            "aggregate_device_hours": 9.398,
+            "measurement_notes": "Measured from Slurm sacct job array 39146_0..7 (33,831 GPU-s = 9.398 GPU-h). Geometry indexing ran once in Slurm job 38642 (1,725 s on 64 CPU cores).",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090 32GB"
+            }
+          }
+        },
+        {
+          "id": "fit-ras-calibration",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "ensemble-weights",
+            "ssr-coefficients",
+            "gate"
+          ],
+          "description": "Convex base ensemble weights (9 active models after pruning weights < 0.01) and 7-band res_7band SSR shrinkage coefficients fitted strictly on val_fit (446). Candidate base pool (100%-data models vs including 80%-data folds), residual archive (same-family v6 archive vs cross-source v7 OOF archive), and SSR mode (res_7band vs dual_14band) selected strictly on independent val_dev (256): 12.0086% base -> 11.9906% (+res_7band SSR) -> 11.9692% (+200-tree GBDT trust gate). Single frozen confirmation on held-out val_confirm (446): 12.1390% base -> 12.1163% (+SSR) -> 12.1006% (+Gate).",
+          "procedure": {
+            "kind": "other",
+            "description": "Simplex convex weight optimization and closed-form 7x7 area-weighted normal equations on val_fit (446), followed by 36.58M leave-self-out 0.1 m block extraction on 5,817 training designs and HistGradientBoostingRegressor training (200 trees, 31 leaves, lr=0.05, min_samples_leaf=1000, L2=1.0).",
+            "duration": {
+              "description": "One 7-coefficient linear solve and 200 boosting iterations over 3,000,000 importance-weighted blocks."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261221
+          ],
+          "compute": {
+            "hardware": "scal-a6000-01 (Slurm jobs 39272 & 39275): 64 CPU cores, 200 GB RAM",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 1.723,
+            "aggregate_device_hours": 1.723,
+            "measurement_notes": "Measured from Slurm sacct jobs 39272 (942 s) and 39275 (5,260 s on 64 CPU cores, including both val_dev archive comparison and single frozen val_confirm evaluation).",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "CPU node (64 cores)"
+            }
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ckpt-prior-v3-large24-k16384-s25",
+        "component_ids": [
+          "prior-v3-large24-k16384-s25"
+        ],
+        "sha256": "4616827d286f1eea5c408722c50013b17a4ba1738eeddf7e0498590b9768a0af",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v3_large24_k16384_s25.pt (upstream pretrained OmniArch prior member from beihang-omniarch-3d-v1; 3,458,768,811 bytes)",
+        "role": "Frozen upstream pretrained OmniArch prior member prior-v3-large24-k16384-s25",
+        "selection_rule": "Reused frozen upstream checkpoint from merged submission beihang-omniarch-3d-v1."
+      },
+      {
+        "id": "ckpt-prior-v1-oa8-k16384-s0",
+        "component_ids": [
+          "prior-v1-oa8-k16384-s0"
+        ],
+        "sha256": "a4c8b1b6a443e50136fa8ecd7c3f0128365deee93750a1bc9c4bfe0800bcb1d9",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v1_oa8_k16384_s0.pt (upstream pretrained OmniArch prior member from beihang-omniarch-3d-v1; 2,118,425,613 bytes)",
+        "role": "Frozen upstream pretrained OmniArch prior member prior-v1-oa8-k16384-s0",
+        "selection_rule": "Reused frozen upstream checkpoint from merged submission beihang-omniarch-3d-v1."
+      },
+      {
+        "id": "ckpt-prior-v1-oa8-k8192-s0",
+        "component_ids": [
+          "prior-v1-oa8-k8192-s0"
+        ],
+        "sha256": "afca09737ab5dd294c4608b53bf6be303a0471eda33fc2fe64b1aa8e17d0e6b2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v1_oa8_k8192_s0.pt (upstream pretrained OmniArch prior member from beihang-omniarch-3d-v1; 2,118,425,613 bytes)",
+        "role": "Frozen upstream pretrained OmniArch prior member prior-v1-oa8-k8192-s0",
+        "selection_rule": "Reused frozen upstream checkpoint from merged submission beihang-omniarch-3d-v1."
+      },
+      {
+        "id": "ckpt-prior-v3-large24-k16384-s20",
+        "component_ids": [
+          "prior-v3-large24-k16384-s20"
+        ],
+        "sha256": "949c95d134b9e96e1b65d0fa118c98cb85903318b24bed722a6b214308860535",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v3_large24_k16384_s20.pt (upstream pretrained OmniArch prior member from beihang-omniarch-3d-v1; 3,458,768,811 bytes)",
+        "role": "Frozen upstream pretrained OmniArch prior member prior-v3-large24-k16384-s20",
+        "selection_rule": "Reused frozen upstream checkpoint from merged submission beihang-omniarch-3d-v1."
+      },
+      {
+        "id": "ckpt-prior-v3-oa8-k16384-s21",
+        "component_ids": [
+          "prior-v3-oa8-k16384-s21"
+        ],
+        "sha256": "bcff1b758d06fd87a03fa42e4ad89ba1e7a429e60fd398074fcf4abd1572428b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v3_oa8_k16384_s21.pt (upstream pretrained OmniArch prior member from beihang-omniarch-3d-v1; 1,059,300,843 bytes)",
+        "role": "Frozen upstream pretrained OmniArch prior member prior-v3-oa8-k16384-s21",
+        "selection_rule": "Reused frozen upstream checkpoint from merged submission beihang-omniarch-3d-v1."
+      },
+      {
+        "id": "ckpt-prior-v3-oa8-k16384-s22",
+        "component_ids": [
+          "prior-v3-oa8-k16384-s22"
+        ],
+        "sha256": "4f447df6a7dee37324bbdab322750bcd522e45363dc84e54b49ecb6c0cfed545",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v3_oa8_k16384_s22.pt (upstream pretrained OmniArch prior member from beihang-omniarch-3d-v1; 1,059,300,843 bytes)",
+        "role": "Frozen upstream pretrained OmniArch prior member prior-v3-oa8-k16384-s22",
+        "selection_rule": "Reused frozen upstream checkpoint from merged submission beihang-omniarch-3d-v1."
+      },
+      {
+        "id": "ckpt-prior-v1-oa16-k16384-s0",
+        "component_ids": [
+          "prior-v1-oa16-k16384-s0"
+        ],
+        "sha256": "292369e4b2e69edfa04dd6297f0ff5b8cea0ab4f1a481c5318b89819dfc0b85d",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "v1_oa16_k16384_s0.pt (upstream pretrained OmniArch prior member from beihang-omniarch-3d-v1; 3,762,927,021 bytes)",
+        "role": "Frozen upstream pretrained OmniArch prior member prior-v1-oa16-k16384-s0",
+        "selection_rule": "Reused frozen upstream checkpoint from merged submission beihang-omniarch-3d-v1."
+      },
+      {
+        "id": "ckpt-v6-d0-dual192",
+        "component_ids": [
+          "v6-d0-dual192"
+        ],
+        "sha256": "199ba760c2796371ada7a7c3688f79252cef3a2d4359cfe277fd4d2feebc117b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "best_sub.pt (v6-d0-dual192 EMA/SWA weights, config, and train-only stats; 52,184,117 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v6-d0-dual192 (weight=0.2167)",
+        "selection_rule": "Epoch-16 EMA snapshot (best_sub.pt) saved at predeclared 4-epoch checkpoint interval before job termination; selected without touching val_confirm or official_test."
+      },
+      {
+        "id": "ckpt-v6-d3-wide",
+        "component_ids": [
+          "v6-d3-wide"
+        ],
+        "sha256": "2bf6976524e6256b1a5e3be798b539ab3069f9c34cf9f5f1a8aeeafbf0503641",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v6-d3-wide EMA/SWA weights, config, and train-only stats; 56,111,923 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v6-d3-wide (weight=0.2004)",
+        "selection_rule": "Final EMA checkpoint of predeclared 12-epoch schedule on 5,817 official_train designs."
+      },
+      {
+        "id": "ckpt-v5-h1-oa256",
+        "component_ids": [
+          "v5-h1-oa256"
+        ],
+        "sha256": "97407bb274e23ba72e3732b1790d1659e52338dd0770283eeb3d2a704048d174",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v5-h1-oa256 EMA/SWA weights, config, and train-only stats; 105,320,579 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v5-h1-oa256 (weight=0.1823)",
+        "selection_rule": "Final EMA checkpoint of predeclared 16-epoch schedule on 5,817 official_train designs."
+      },
+      {
+        "id": "ckpt-v6-d1-dual224",
+        "component_ids": [
+          "v6-d1-dual224"
+        ],
+        "sha256": "efd7d74a334397d0f70a4e68a9e22c6d48142865411eb4e27d1eb31ba8a574a5",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v6-d1-dual224 EMA/SWA weights, config, and train-only stats; 81,116,643 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v6-d1-dual224 (weight=0.1670)",
+        "selection_rule": "Final EMA checkpoint after predeclared cosine finisher (job 39127) following job 39085 wall-limit pause."
+      },
+      {
+        "id": "ckpt-v7-s0-distill",
+        "component_ids": [
+          "v7-s0-distill"
+        ],
+        "sha256": "2193546801c7f6a7672c6d9f25fbfedda7373768f47ee9c9f5f0886915957bec",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v7-s0-distill EMA/SWA weights, config, and train-only stats; 108,988,003 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v7-s0-distill (weight=0.0906)",
+        "selection_rule": "Final SWA-averaged EMA checkpoint (epochs 13-16) of predeclared 16-epoch OOF-distillation schedule on 5,817 official_train designs."
+      },
+      {
+        "id": "ckpt-v5-h0-oa192",
+        "component_ids": [
+          "v5-h0-oa192"
+        ],
+        "sha256": "19bf1db178541ed6f14b8a7adecb2ad42b7cfe1ebc985e2ace24fff22700a48e",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v5-h0-oa192 EMA/SWA weights, config, and train-only stats; 54,021,139 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v5-h0-oa192 (weight=0.0582)",
+        "selection_rule": "Final EMA checkpoint of predeclared 20-epoch schedule on 5,817 official_train designs."
+      },
+      {
+        "id": "ckpt-v4-m0-unclip",
+        "component_ids": [
+          "v4-m0-unclip"
+        ],
+        "sha256": "8ae7e2e023797127431120150f2f193c797d6432ab2ece43d86434d1c42dfe94",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v4-m0-unclip EMA/SWA weights, config, and train-only stats; 27,491,683 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v4-m0-unclip (weight=0.0361)",
+        "selection_rule": "Final EMA checkpoint of predeclared 16-epoch schedule on 5,817 official_train designs."
+      },
+      {
+        "id": "ckpt-v4-m1-wide",
+        "component_ids": [
+          "v4-m1-wide"
+        ],
+        "sha256": "f508c78c9b3b9d6cfe61e1fbb8b1050e7f75984ca30f792a5ad88ce693938284",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v4-m1-wide EMA/SWA weights, config, and train-only stats; 27,491,683 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v4-m1-wide (weight=0.0326)",
+        "selection_rule": "Final EMA checkpoint of predeclared 16-epoch schedule on 5,817 official_train designs."
+      },
+      {
+        "id": "ckpt-v4-m2-d192",
+        "component_ids": [
+          "v4-m2-d192"
+        ],
+        "sha256": "71f7b78f8efc033cad6d08d974c8c169e721357d13e1f69dbb0c49c14cb9d042",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "final.pt (v4-m2-d192 EMA/SWA weights, config, and train-only stats; 53,982,355 bytes)",
+        "role": "Frozen EMA/SWA weights for active ensemble member v4-m2-d192 (weight=0.0160)",
+        "selection_rule": "Final EMA checkpoint of predeclared 16-epoch schedule on 5,817 official_train designs."
+      },
+      {
+        "id": "ckpt-ensemble-weights",
+        "component_ids": [
+          "ensemble-weights"
+        ],
+        "sha256": "e3706df82261cf00d85c09c1ddb4dff002c456035b5c927a136348a578ff7a56",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "val_base_summary.json (frozen 9-model convex ensemble weights fitted on val_fit=446; 986 bytes)",
+        "role": "Frozen 9-model simplex convex blending weights",
+        "selection_rule": "Fitted strictly on val_fit (446) after pruning models with weight < 0.01; pool selected on independent val_dev (256)."
+      },
+      {
+        "id": "ckpt-ssr-res7",
+        "component_ids": [
+          "ssr-coefficients"
+        ],
+        "sha256": "76014a6fdb9f6be9cc065bcbc58f833ec209f7a74387c2a3ffef58d3da230335",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "ssr_res_7band.json (frozen 7-band SSR shrinkage coefficients; 216 bytes)",
+        "role": "Frozen res_7band SSR correction coefficients",
+        "selection_rule": "Closed-form fit on val_fit (446); res_7band selected over dual_14band on independent val_dev (256) prior to single val_confirm and test inference."
+      },
+      {
+        "id": "ckpt-gate-gbdt",
+        "component_ids": [
+          "gate"
+        ],
+        "sha256": "2c271cc0697f6ea7f613a764570d118b3e0ba2a324c858b94c460312ca003ff1",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "gate_res_7band.pkl (frozen scikit-learn HistGradientBoostingRegressor, 200 trees; 756,550 bytes)",
+        "role": "Frozen 0.1 m block trust-gate model",
+        "selection_rule": "Tree count (200) selected on 10% train-only design split, refitted on all 5,817 official_train designs, adopted on val_dev (256), and frozen before single val_confirm and test inference."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "Stage 1 upstream OmniArch prior (Slurm job 37872): 4 x NVIDIA GeForce RTX 5090 (32607 MiB); Stage 2 9-model full-resolution native/dual-mesh ensemble (Slurm job 39279): 1 x NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96GB); Stage 3 CPU RAS retrieval + res_7band SSR + 200-tree GBDT trust gate (Slurm job 39280): 64 CPU cores (scal-a6000-01)",
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 4,
+      "devices_per_job": 4,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 24820.4,
+      "aggregate_device_time_seconds": 76909.4,
+      "includes_preprocessing": false,
+      "includes_mapping": true,
+      "measurement_notes": "End-to-end measured across all three inference stages on all 1,154 official_test designs: (1) Upstream OmniArch macro prior (Slurm job 37872, 4 x RTX 5090, 7 members x 8-view TTA): wall = 17363.00 s, aggregate GPU = 69452.00 s; (2) 9-model full-resolution native/dual-mesh base ensemble (Slurm job 39279, 1 x RTX PRO 6000 96GB, bf16 + Flash-PhysicsAttention + Triton MeshConv, 2-view flip TTA): wall = 7013.25 s (6.077 s/case), aggregate GPU = 7013.25 s; (3) CPU RAS retrieval residual transfer + res_7band SSR + 200-tree GBDT trust gate (Slurm job 39280, 64 CPU cores): wall = 444.15 s (0.385 s/case). Conservative full-pipeline wall time = 24820.40 s; aggregate device time = 76909.40 s.",
+      "accelerator": {
+        "type": "mixed",
+        "vendor": null,
+        "model": null
+      }
+    }
+  },
+  "submitter_name": "Tianyu Chen",
+  "institution": "Beihang University",
+  "paper_url": "https://proceedings.mlr.press/v267/chen25cp.html",
+  "submitted_at": "2026-12-28",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "OmniArch-DualMesh-RAS: heterogeneous 9-model full-resolution ensemble (70.72M core native/dual-mesh params: 4 Face-Vertex DualMesh incl. 13.61M OOF-distilled+SWA single model, 2 pretrained OmniArch-conditioned native refiners, 3 native-vertex transformers) + geometry-only res_7band SSR and 200-tree GBDT trust-gate RAS calibration (official_test overall_score=87.8355, rel_l2=12.1645%, R2=0.973545).",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 1700.152109,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry runs/v8_super_ras/test_ras_pred --output runs/v8_super_ras/fb_eval --support-root /shared/data/drivaernetpp/support --workers 24 --resume && python scripts/drivaernetplusplus.py package --evaluation-root runs/v8_super_ras/fb_eval/evaluation --config runs/v8_super_ras/package-config.json --discretization-cases runs/v8_super_ras/discretization-cases.jsonl $(cat runs/v8_super_ras/ckpt_cli_flags.txt) --output runs/v8_super_ras/package/beihang-omniarch-dualmesh-ras-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "5df0b8b67babc59f2ea2db4b9aa4fad8361226b5e15e63162e55155b8a7d0558"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "2b53772e9b5870b84f6cc5a4cb1cff1a25ae0e7f2f1c80be9d9b6dcc69e0d022"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "ec3328e4f4af786f092aa3b14f0edfb6e436ac8d1901f7f2b984c99a2fde8f92",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 87.83550543007206,
+    "surface_pressure_rel_l2": 12.164494569927939,
+    "surface_pressure_equal_entity_rel_l2": 12.526924804983768,
+    "surface_pressure_rel_l1": 8.268863838904254,
+    "surface_pressure_r2": 0.9735447924333726
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
