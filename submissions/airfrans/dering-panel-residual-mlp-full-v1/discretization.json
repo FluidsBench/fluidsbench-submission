@@ -1,0 +1,240 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native airfoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 843,
+            "median": 1017.0,
+            "maximum": 1217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Used through the panel method (panels are the native segments), the wall normals and the arc-length coordinate; computed once per case on all curve nodes."
+    },
+    "surface_supervision": {
+      "used": false,
+      "notes": "No separate surface targets. Wall nodes of the 2D domain mesh are part of the domain supervision (pressure; velocity is zero there)."
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native 2D domain mesh nodes (pointwise features), subsampled per case",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 60843,
+            "median": 61017.0,
+            "maximum": 61217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "seed": null,
+        "method": "per case: all wall nodes + 60,000 off-wall nodes drawn once per run; random batches of these each step"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Counts are the nodes kept per training case for the main models (720 full_train cases). The near-wall models use every node of mesh layers 1-8 within 6e-5 m of the wall instead: 6,752 to 9,744 per case (median 8,144), plus the same nodes of the mirrored case. Sampling seed = run seed (0, 1, 2). Networks are pointwise; the native cell connectivity is used only to number the mesh layers off the wall."
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native 2D domain mesh nodes, the same subsample",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 60843,
+            "median": 61017.0,
+            "maximum": 61217
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "seed": null,
+        "method": "per case: all wall nodes + 60,000 off-wall nodes drawn once per run; random batches of these each step"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "notes": "Main models: velocity and kinematic pressure at the sampled nodes. Near-wall models: velocity at the near-wall band nodes. Counts are the nodes kept per training case for the main models (720 full_train cases). The near-wall models use every node of mesh layers 1-8 within 6e-5 m of the wall instead: 6,752 to 9,744 per case (median 8,144), plus the same nodes of the mirrored case. Sampling seed = run seed (0, 1, 2)."
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "case_record_id": "native-curve-points",
+      "used": true,
+      "representation": "native airfoil curve nodes and line segments (.vtp)",
+      "entity_counts": [
+        {
+          "entity": "airfoil_curve_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 858,
+            "median": 1015.0,
+            "maximum": 1165
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Used through the panel method, the wall normals and the arc-length coordinate; all curve nodes."
+    },
+    "volume_input": {
+      "case_record_id": "native-domain-points",
+      "used": true,
+      "representation": "native 2D domain mesh nodes (pointwise features)",
+      "entity_counts": [
+        {
+          "entity": "domain_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 158012,
+            "median": 180346.5,
+            "maximum": 202823
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "native",
+      "notes": "Every native node. Networks are pointwise; the native cell connectivity is used only to number the mesh layers off the wall."
+    },
+    "direct_outputs": [
+      {
+        "id": "native-domain-velocity-pressure",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "native 2D domain mesh nodes, native order",
+          "entity_counts": [
+            {
+              "entity": "domain_points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 158012,
+                "median": 180346.5,
+                "maximum": 202823
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native",
+          "notes": "Velocity (2) and kinematic pressure (1) at every native internal node: mean of 3 main members on all nodes, with the mean of 2 mirror-averaged near-wall members blended into the velocity of mesh layers 1-8. Forces, wall shear and profiles are derived from these fields by the official evaluator."
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 2823,
+          "median": 8416.0,
+          "maximum": 200000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "two-dimensional-domain-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "scripts/airfrans.py evaluate-entry (official participant evaluator) on native support",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-curve-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-surface-subset-reorganize-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/airfrans.py evaluate-entry (official participant evaluator) on native support",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "airfoil-force-coefficients-native",
+        "source_output_id": "native-domain-velocity-pressure",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "airfrans-force-integration-v1",
+          "rule_version": "1"
+        },
+        "implementation": "scripts/airfrans.py evaluate-entry (official participant evaluator) on native support",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "dering-panel-residual-mlp-full-v1",
+  "dataset_id": "airfrans",
+  "split_id": "full",
+  "scoring_support_release_id": "airfrans-native-support-v1",
+  "scoring_support_manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606",
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "case_count": 200,
+    "sha256": "c659ea2d83c480fee0ca8ea505696c6397f2d3f5f9196b7e5ca342da7ebc5785"
+  }
+}
