@@ -41,6 +41,7 @@ from reference.hiliftaeroml.compact_profiles import (
     encode_native_predictions,
     load_compact_prediction_npz,
     load_compact_support_npz,
+    sample_native_cp_prediction,
     score_compact_profiles,
     write_compact_prediction_npz,
     write_compact_support_npz,
@@ -75,6 +76,9 @@ COMPACT_PROFILE_SCHEMA_VERSION = "2.0"
 COMPACT_PROFILE_INDEX_SCHEMA_VERSION = "1.0"
 
 COMPACT_SUPPORT_RELEASE_ID = "hiliftaeroml-compact-profile-support-v2-candidate"
+REBUILT_COMPACT_SUPPORT_RELEASE_ID = (
+    "hiliftaeroml-compact-profile-support-v2-rebuilt-candidate"
+)
 COMPACT_SUPPORT_RELEASE_FORMAT = (
     "fluidsbench-hiliftaeroml-compact-support-release-v2-candidate"
 )
@@ -96,6 +100,18 @@ SOURCE_ARTIFACT_SHA256_KEYS = (
     "velocity_profile_metrics",
     "velocity_profiles",
 )
+
+_RELEASE_SOURCE_HASH_KEYS = {
+    COMPACT_SUPPORT_RELEASE_ID: SOURCE_ARTIFACT_SHA256_KEYS,
+    REBUILT_COMPACT_SUPPORT_RELEASE_ID: (
+        "rebuild_receipt",
+        "upload_manifest",
+        "source_compact_support",
+        "cp_stencil_payload",
+        "velocity_stencil_record",
+        "reference_csv",
+    ),
+}
 
 _SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,159}$")
 _SAFE_SUBMISSION_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,79}$")
@@ -748,16 +764,18 @@ def _load_descriptor(
     return path, observed_sha
 
 
-def _source_hashes(value: Any, label: str) -> dict[str, str]:
-    mapping = _require_exact_keys(value, set(SOURCE_ARTIFACT_SHA256_KEYS), label)
+def _source_hashes(
+    value: Any, label: str, *, keys: Sequence[str] = SOURCE_ARTIFACT_SHA256_KEYS
+) -> dict[str, str]:
+    mapping = _require_exact_keys(value, set(keys), label)
     return {
         key: _require_sha(mapping.get(key), f"{label}.{key}")
-        for key in SOURCE_ARTIFACT_SHA256_KEYS
+        for key in keys
     }
 
 
 def _validate_case_record_identity(
-    record: Mapping[str, Any], *, case_id: str
+    record: Mapping[str, Any], *, case_id: str, release_id: str
 ) -> None:
     _require_exact_keys(
         record,
@@ -786,7 +804,7 @@ def _validate_case_record_identity(
         or record.get("status") != COMPACT_SUPPORT_RELEASE_STATUS
         or record.get("usage") != COMPACT_SUPPORT_RELEASE_USAGE
         or record.get("dataset_id") != "hiliftaeroml"
-        or record.get("release_id") != COMPACT_SUPPORT_RELEASE_ID
+        or record.get("release_id") != release_id
         or record.get("format") != COMPACT_SUPPORT_RELEASE_FORMAT
         or record.get("profile_contract_id") != COMPACT_PROFILE_CONTRACT_ID
         or record.get("profile_contract_sha256")
@@ -797,6 +815,7 @@ def _validate_case_record_identity(
     _source_hashes(
         record.get("source_artifact_sha256"),
         f"{case_id} source_artifact_sha256",
+        keys=_RELEASE_SOURCE_HASH_KEYS[release_id],
     )
     support = _require_exact_keys(
         record.get("support"),
@@ -840,7 +859,7 @@ def _validate_case_record_identity(
 
 
 def _load_support_record(
-    release_root: Path, record: Mapping[str, Any], case_id: str
+    release_root: Path, record: Mapping[str, Any], case_id: str, release_id: str
 ) -> tuple[dict[str, np.ndarray], dict[str, str]]:
     descriptor = record["support"]
     path = _safe_child(
@@ -882,6 +901,7 @@ def _load_support_record(
     return support, _source_hashes(
         record["source_artifact_sha256"],
         f"{case_id} source_artifact_sha256",
+        keys=_RELEASE_SOURCE_HASH_KEYS[release_id],
     )
 
 
@@ -891,7 +911,16 @@ def _load_support_case(
     if case_id not in release.case_ids:
         _fail(f"{case_id} is outside the selected compact support case set")
     return _load_support_record(
-        release.release_root, release.case_records[case_id], case_id
+        release.release_root, release.case_records[case_id], case_id, release.release_id
+    )
+
+
+def read_compact_support_manifest(release_root: Path) -> tuple[dict[str, Any], str]:
+    """Read bounded canonical manifest bytes, without opening case artifacts."""
+    root = _root_directory(release_root, "compact support release")
+    return _load_canonical_json(
+        _safe_child(root, "manifest.json", "compact support manifest"),
+        "compact support manifest",
     )
 
 
@@ -911,12 +940,12 @@ def open_compact_support_release(
         expected_manifest_sha256, "compact support manifest digest"
     )
     root = _root_directory(release_root, "compact support release")
-    manifest, manifest_sha = _load_canonical_json(
-        _safe_child(root, "manifest.json", "compact support manifest"),
-        "compact support manifest",
-    )
+    manifest, manifest_sha = read_compact_support_manifest(root)
     if manifest_sha != expected_manifest:
         _fail("compact support manifest differs from its explicit binding")
+    release_id = _safe_id(manifest.get("release_id"), "compact support release ID")
+    if release_id not in _RELEASE_SOURCE_HASH_KEYS:
+        _fail("compact support release ID is not supported")
     _require_exact_keys(
         manifest,
         {
@@ -952,7 +981,6 @@ def open_compact_support_release(
         or manifest.get("status") != COMPACT_SUPPORT_RELEASE_STATUS
         or manifest.get("usage") != COMPACT_SUPPORT_RELEASE_USAGE
         or manifest.get("dataset_id") != "hiliftaeroml"
-        or manifest.get("release_id") != COMPACT_SUPPORT_RELEASE_ID
         or manifest.get("format") != COMPACT_SUPPORT_RELEASE_FORMAT
         or manifest.get("profile_contract_id") != COMPACT_PROFILE_CONTRACT_ID
         or manifest.get("profile_contract_sha256")
@@ -1021,7 +1049,7 @@ def open_compact_support_release(
         or index.get("status") != COMPACT_SUPPORT_RELEASE_STATUS
         or index.get("usage") != COMPACT_SUPPORT_RELEASE_USAGE
         or index.get("dataset_id") != "hiliftaeroml"
-        or index.get("release_id") != COMPACT_SUPPORT_RELEASE_ID
+        or index.get("release_id") != release_id
         or index.get("format") != COMPACT_SUPPORT_RELEASE_FORMAT
         or index.get("profile_contract_id") != COMPACT_PROFILE_CONTRACT_ID
         or index.get("profile_contract_sha256")
@@ -1101,7 +1129,7 @@ def open_compact_support_release(
         )
         if loaded_record_sha != record_sha:
             _fail(f"{case_id} compact support case record changed while loaded")
-        _validate_case_record_identity(record, case_id=case_id)
+        _validate_case_record_identity(record, case_id=case_id, release_id=release_id)
         _load_descriptor(
             root,
             {
@@ -1122,7 +1150,7 @@ def open_compact_support_release(
 
     release = CompactSupportRelease(
         release_root=root,
-        release_id=COMPACT_SUPPORT_RELEASE_ID,
+        release_id=release_id,
         manifest_sha256=manifest_sha,
         source_profile_truth_release_id=source_truth_release_id,
         source_profile_truth_manifest_sha256=source_truth_manifest_sha,
@@ -1136,7 +1164,7 @@ def open_compact_support_release(
     # one case at a time, so opening a release has a strict guarantee without
     # retaining the entire private truth corpus in memory.
     for case_id in indexed_cases:
-        _load_support_record(root, records[case_id], case_id)
+        _load_support_record(root, records[case_id], case_id, release_id)
     return release
 
 
@@ -1149,6 +1177,7 @@ def write_compact_support_release(
     source_artifact_sha256: Mapping[str, Mapping[str, str]],
     source_profile_truth_release_id: str,
     source_profile_truth_manifest_sha256: str,
+    release_id: str = COMPACT_SUPPORT_RELEASE_ID,
 ) -> str:
     """Materialize canonical private support bytes and return manifest SHA-256.
 
@@ -1157,6 +1186,9 @@ def write_compact_support_release(
     """
 
     _require_contract()
+    release_id = _safe_id(release_id, "compact support release ID")
+    if release_id not in _RELEASE_SOURCE_HASH_KEYS:
+        _fail("compact support release ID is not supported")
     cases = _case_ids(case_ids, "compact support release case IDs")
     source_truth_release_id = _safe_id(
         source_profile_truth_release_id, "source profile-truth release ID"
@@ -1204,6 +1236,7 @@ def write_compact_support_release(
             source_hashes = _source_hashes(
                 source_artifact_sha256[case_id],
                 f"{case_id} source_artifact_sha256",
+                keys=_RELEASE_SOURCE_HASH_KEYS[release_id],
             )
             support_path = (
                 release_root
@@ -1212,19 +1245,23 @@ def write_compact_support_release(
                 / "compact-profile-support.npz"
             )
             try:
-                support_sha = write_compact_support_npz(
-                    support_path, supports[case_id]
-                )
+                support_case = supports[case_id]
+                support_sha = write_compact_support_npz(support_path, support_case)
             except CompactProfileError as error:
                 raise CompactProfileEvaluationError(str(error)) from error
-            metadata = compact_case_metadata(supports[case_id])
+            if (
+                release_id == REBUILT_COMPACT_SUPPORT_RELEASE_ID
+                and support_sha != source_hashes["source_compact_support"]
+            ):
+                _fail(f"{case_id} imported compact support bytes differ from source")
+            metadata = compact_case_metadata(support_case)
             record = {
                 "schema": COMPACT_SUPPORT_CASE_SCHEMA,
                 "schema_version": 2,
                 "status": COMPACT_SUPPORT_RELEASE_STATUS,
                 "usage": COMPACT_SUPPORT_RELEASE_USAGE,
                 "dataset_id": "hiliftaeroml",
-                "release_id": COMPACT_SUPPORT_RELEASE_ID,
+                "release_id": release_id,
                 "format": COMPACT_SUPPORT_RELEASE_FORMAT,
                 "profile_contract_id": COMPACT_PROFILE_CONTRACT_ID,
                 "profile_contract_sha256": COMPACT_PROFILE_CONTRACT_SHA256,
@@ -1254,7 +1291,7 @@ def write_compact_support_release(
             "status": COMPACT_SUPPORT_RELEASE_STATUS,
             "usage": COMPACT_SUPPORT_RELEASE_USAGE,
             "dataset_id": "hiliftaeroml",
-            "release_id": COMPACT_SUPPORT_RELEASE_ID,
+            "release_id": release_id,
             "format": COMPACT_SUPPORT_RELEASE_FORMAT,
             "profile_contract_id": COMPACT_PROFILE_CONTRACT_ID,
             "profile_contract_sha256": COMPACT_PROFILE_CONTRACT_SHA256,
@@ -1274,7 +1311,7 @@ def write_compact_support_release(
             "status": COMPACT_SUPPORT_RELEASE_STATUS,
             "usage": COMPACT_SUPPORT_RELEASE_USAGE,
             "dataset_id": "hiliftaeroml",
-            "release_id": COMPACT_SUPPORT_RELEASE_ID,
+            "release_id": release_id,
             "format": COMPACT_SUPPORT_RELEASE_FORMAT,
             "profile_contract_id": COMPACT_PROFILE_CONTRACT_ID,
             "profile_contract_sha256": COMPACT_PROFILE_CONTRACT_SHA256,
@@ -1387,6 +1424,27 @@ def _opened_support_release(
     return opened_support_release
 
 
+def _verify_rebuilt_native_reference(
+    case_id: str,
+    support: Mapping[str, np.ndarray],
+    cp_arrays: Mapping[str, np.ndarray],
+    velocity_arrays: Mapping[str, np.ndarray],
+) -> None:
+    # Compare in the evaluator's native float64 sampling space, before
+    # prediction quantization. Permit arithmetic roundoff, not a change in
+    # the reference normalization or the source CFD field.
+    reference_cp = sample_native_cp_prediction(
+        {**cp_arrays, "prediction_cp": cp_arrays["truth_cp"]}, support
+    )
+    reference_speed = np.linalg.norm(velocity_arrays["reference_velocity_nd"], axis=1)
+    for observed, key in (
+        (reference_cp, "cp_truth"),
+        (reference_speed, "velocity_truth_speed_over_uinf"),
+    ):
+        if not np.allclose(observed, support[key], atol=1e-12, rtol=1e-12, equal_nan=True):
+            _fail(f"{case_id} native {key} differs from the rebuilt CFD reference or normalization")
+
+
 def build_compact_profile_directory(
     *,
     submission_id: str,
@@ -1452,15 +1510,9 @@ def build_compact_profile_directory(
             selected = list(cases[start : start + cases_per_chunk])
             entries: list[dict[str, Any]] = []
             for case_id in selected:
-                support, _materialization_source_hashes = _load_support_case(
-                    release, case_id
-                )
-                # These release hashes preserve the exact native artifacts used
-                # to materialize evaluator-owned geometry and truth. They are
-                # provenance, not a prediction authorization: several
-                # surrogates can legitimately predict the same physical case.
-                # The current surrogate is independently authenticated below
-                # against its own receipts, then aligned to the support.
+                support, source_hashes = _load_support_case(release, case_id)
+                # Participant predictions are authenticated by their own receipts;
+                # rebuilt releases additionally pin the underlying stencils.
                 cp_metrics_path = _safe_child(
                     surface_root,
                     f"{case_id}/surface_submission_stream/cp_profile_metrics.json",
@@ -1513,7 +1565,7 @@ def build_compact_profile_directory(
                     ),
                 )
                 try:
-                    cp_arrays, _ = validate_cp_source(
+                    cp_arrays, cp_metadata = validate_cp_source(
                         metrics_path=cp_metrics_path,
                         npz_path=cp_npz_path,
                         expected_metrics_sha256=expected_hashes[case_id][
@@ -1523,7 +1575,7 @@ def build_compact_profile_directory(
                             "cp_cut_values"
                         ],
                     )
-                    velocity_arrays, _ = validate_velocity_source(
+                    velocity_arrays, velocity_metadata = validate_velocity_source(
                         case_id=case_id,
                         metrics_path=velocity_metrics_path,
                         npz_path=velocity_npz_path,
@@ -1534,6 +1586,14 @@ def build_compact_profile_directory(
                             "velocity_profiles"
                         ],
                     )
+                    if release.release_id == REBUILT_COMPACT_SUPPORT_RELEASE_ID:
+                        if (
+                            cp_metadata["stencil_payload_sha256"] != source_hashes["cp_stencil_payload"]
+                            or velocity_metadata["stencil_record_sha256"] != source_hashes["velocity_stencil_record"]
+                            or velocity_metadata["ref_values_csv_sha256"] != source_hashes["reference_csv"]
+                        ):
+                            _fail(f"{case_id} native predictions do not bind the rebuilt stencils and reference CSV")
+                        _verify_rebuilt_native_reference(case_id, support, cp_arrays, velocity_arrays)
                     artifact = encode_native_predictions(
                         support=support,
                         cp_native=cp_arrays,
@@ -1893,11 +1953,13 @@ __all__ = [
     "COMPACT_SUPPORT_RELEASE_ID",
     "COMPACT_SUPPORT_RELEASE_STATUS",
     "COMPACT_SUPPORT_RELEASE_USAGE",
+    "REBUILT_COMPACT_SUPPORT_RELEASE_ID",
     "SOURCE_ARTIFACT_SHA256_KEYS",
     "CompactProfileEvaluationError",
     "CompactSupportRelease",
     "build_compact_profile_directory",
     "open_compact_support_release",
+    "read_compact_support_manifest",
     "score_compact_profile_directory",
     "write_compact_support_release",
 ]

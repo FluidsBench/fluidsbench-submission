@@ -45,6 +45,7 @@ from reference.hiliftaeroml.compact_profile_evaluator import (
     open_compact_support_release,
     score_compact_profile_directory,
 )
+from reference.hiliftaeroml.rebuilt_profile_binding import candidate_profile_view
 from reference.hiliftaeroml.regional_aggregate import (
     AGGREGATE_REGIONAL_REPORT_SCHEMA,
     REGIONAL_DEFINITION_ID,
@@ -2519,6 +2520,21 @@ def _open_or_validate_compact_support_release(
     return opened_release
 
 
+def _load_candidate_profile_specification(
+    specification_path: Path, support_root: Path | None
+) -> dict[str, Any]:
+    specification = load_json(specification_path, label="HiLiftAeroML specification")
+    try:
+        return candidate_profile_view(
+            specification,
+            specification_path,
+            candidate_dry_run=True,
+            support_root=support_root,
+        )
+    except CompactProfileEvaluationError as error:
+        raise HiLiftPackageAssemblyError(str(error)) from error
+
+
 def assemble_package(
     *,
     config_path: Path,
@@ -2551,7 +2567,9 @@ def assemble_package(
         surface_outputs_root=native_surface_outputs_root,
         volume_outputs_root=native_volume_outputs_root,
     )
-    specification = load_json(specification_path, label="HiLiftAeroML specification")
+    specification = _load_candidate_profile_specification(
+        specification_path, profile_support_release_root
+    )
     if specification.get("dataset_id") != "hiliftaeroml":
         raise HiLiftPackageAssemblyError("assembler accepts only HiLiftAeroML")
     if specification.get("submission_format") != SUBMISSION_FORMAT:
@@ -2921,6 +2939,17 @@ def inspect_blockers(
     for token in unresolved_tokens(config):
         blockers.append({"gate": "configuration_token", **token})
     specification = load_json(specification_path, label="HiLiftAeroML specification")
+    support_binding_valid = True
+    try:
+        specification = candidate_profile_view(
+            specification,
+            specification_path,
+            candidate_dry_run=True,
+            support_root=profile_support_release_root,
+        )
+    except CompactProfileEvaluationError as error:
+        blockers.append({"gate": "compact_profile_support_release", "detail": str(error)})
+        support_binding_valid = False
     evaluator = specification.get("scoring_support", {}).get("dataset_evaluator_binding", {})
     if evaluator.get("status") != "frozen":
         blockers.append(
@@ -2961,6 +2990,20 @@ def inspect_blockers(
             )
         else:
             candidate_profile_truth = candidate_value
+            if profile_support_release_root is not None and support_binding_valid:
+                bindings = config.get("release_bindings")
+                configured_truth = (
+                    bindings.get("profile_ground_truth") if isinstance(bindings, dict) else None
+                )
+                if configured_truth != {
+                    key: candidate_value.get(key) for key in ("release_id", "manifest_sha256")
+                }:
+                    blockers.append(
+                        {
+                            "gate": "profile_ground_truth_release",
+                            "detail": "config profile ground truth differs from the selected local release",
+                        }
+                    )
             if profile_support_release_root is None:
                 blockers.append(
                     {
@@ -2980,7 +3023,7 @@ def inspect_blockers(
         except HiLiftPackageAssemblyError as error:
             blockers.append({"gate": "split", "detail": str(error)})
         else:
-            if profile_support_release_root is not None:
+            if profile_support_release_root is not None and support_binding_valid:
                 try:
                     _, compact_declaration = _compact_profile_declaration(
                         specification, specification_path
@@ -3190,9 +3233,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             and len(outputs) > 1
         ):
             config = load_json(args.config, label="package config")
-            specification = load_json(
-                args.submission_specification,
-                label="HiLiftAeroML specification",
+            specification = _load_candidate_profile_specification(
+                args.submission_specification, args.profile_support_release
             )
             split_id = config.get("split_id")
             if not isinstance(split_id, str):

@@ -19,7 +19,10 @@ from scripts.validate_scoring_supports import validate_candidate_manifest_releas
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "benchmark-specs" / "hiliftaeroml"
-SPEC = DATASET / "submission-spec.json"
+# Compact-v2 replay predates the native-v3 release. Keep both lifecycle
+# declarations together; split files and candidate support remain in DATASET.
+SPEC = ROOT / "tests/fixtures/hiliftaeroml-candidate-spec.json"
+CATALOG = ROOT / "tests/fixtures/hiliftaeroml-candidate-catalog.json"
 PROFILE_FORMAT = DATASET / "native-profile-format-v2.json"
 LEADERBOARD_MANIFEST = ROOT / "leaderboard" / "manifest.json"
 SUBMISSION_SCHEMA = ROOT / "schemas" / "v3" / "submission.schema.json"
@@ -128,21 +131,16 @@ def test_candidate_release_is_closed_complete_and_semantically_valid() -> None:
 
 def test_frozen_evaluator_revision_is_consistent_and_nonactivating() -> None:
     specification = load(SPEC)
-    manifest = load(LEADERBOARD_MANIFEST)
+    dataset = load(CATALOG)
     binding = load(CANDIDATE_EVALUATOR_BINDING)
     config = load(CONCRETE_CONFIG)
-    dataset = next(
-        item for item in manifest["datasets"] if item["slug"] == "hiliftaeroml"
-    )
-    preview_rows = load(ROOT / "leaderboard" / "datasets" / "hiliftaeroml.json")
     support = specification["scoring_support"]
     evaluator = support["dataset_evaluator_binding"]
 
+    assert dataset["slug"] == specification["dataset_id"] == "hiliftaeroml"
     assert dataset["scoring_support"] == support
-    assert preview_rows == []
-    assert dataset["submission_count"] == len(preview_rows)
-    assert dataset["revision_count"] == len(preview_rows)
-    assert dataset["submission_count"] == 0
+    assert dataset["profile_definition"] == specification["profile_definition"]
+    assert dataset["submission_count"] == dataset["revision_count"] == 0
     assert evaluator["status"] == "frozen"
     assert evaluator["evaluator_reference_version"] == specification[
         "evaluation_reference_version"
@@ -227,7 +225,22 @@ def test_every_example_configuration_uses_the_selected_profile_contract(
     assert "compact_evaluation" not in config
     if "template" not in config_path.name:
         assert "--profile-support-release" in config["evaluation"]["command"]
-        assembler._release_bindings(config, load(SPEC), SPEC)
+        # Resolve the declared support files under the retained dataset, not tests/fixtures.
+        assembler._release_bindings(config, load(SPEC), DATASET / "submission-spec.json")
+
+
+def test_compact_v2_assembler_cannot_target_the_native_release() -> None:
+    live_path = DATASET / "submission-spec.json"
+    live = load(live_path)
+    assert live["scoring_support"]["submissions_open"] is True
+    assert live["submission_format"] != assembler.SUBMISSION_FORMAT
+    assert live["profile_definition"]["format"] != assembler.COMPACT_PROFILE_FORMAT
+    # Promotion changes the wire format, not the benchmark's scientific inputs.
+    archived = load(SPEC)
+    for key in ("metrics", "profile_panels", "splits"):
+        assert live[key] == archived[key]
+    with pytest.raises(assembler.HiLiftPackageAssemblyError, match="requires a closed candidate"):
+        assembler._release_bindings(load(CONCRETE_CONFIG), live, live_path)
 
 
 def test_primary_l2_policy_and_activation_gate_are_explicit() -> None:
@@ -327,14 +340,32 @@ def test_profile_contract_matches_the_frozen_table5_evaluator() -> None:
     assert any("stale prototype 16-station" in note for note in notes)
 
 
-def test_leaderboard_declares_schema_v3_and_only_the_frozen_velocity_stations() -> None:
-    specification = load(SPEC)
-    manifest = load(LEADERBOARD_MANIFEST)
+@pytest.mark.parametrize("archived", [True, False], ids=["compact-candidate", "native-release"])
+def test_leaderboard_declares_schema_v3_and_only_the_frozen_velocity_stations(archived) -> None:
+    if archived:
+        specification = load(SPEC)
+        dataset = load(CATALOG)
+        assert specification["submission_format"] == assembler.SUBMISSION_FORMAT
+    else:
+        specification = load(DATASET / "submission-spec.json")
+        dataset = next(
+            item for item in load(LEADERBOARD_MANIFEST)["datasets"] if item["slug"] == "hiliftaeroml"
+        )
+        # manifest_with_benchmark_contract excludes the local path from the feed.
+        assert dataset["scoring_support"] == {
+            k: v for k, v in specification["scoring_support"].items() if k != "manifest_file"
+        }
+        assert dataset["profile_definition"] == specification["profile_definition"]
+        rows = load(ROOT / "leaderboard" / "datasets" / "hiliftaeroml.json")
+        assert dataset["submission_count"] == len(rows)
+        assert dataset["revision_count"] >= len(rows)
+        if not rows:
+            assert dataset["revision_count"] == 0
+        for row in rows:
+            assert row["scoring_support"]["status"] == "official"
+            assert row["profile_data"]["format"] == specification["profile_definition"]["format"]
     submission_schema = load(SUBMISSION_SCHEMA)
     profile_format = load(PROFILE_FORMAT)
-    dataset = next(
-        item for item in manifest["datasets"] if item["slug"] == "hiliftaeroml"
-    )
     velocity_panel = next(
         panel
         for panel in dataset["diagnostic_panels"]
@@ -347,8 +378,7 @@ def test_leaderboard_declares_schema_v3_and_only_the_frozen_velocity_stations() 
     )
 
     assert assembler.SUBMISSION_FORMAT == "hiliftaeroml_native_candidate_v3"
-    assert specification["submission_format"] == assembler.SUBMISSION_FORMAT
-    assert dataset["submission_format"] == assembler.SUBMISSION_FORMAT
+    assert dataset["submission_format"] == specification["submission_format"]
     assert submission_schema["$id"].endswith("/schemas/v3/submission.schema.json")
     assert submission_schema["properties"]["schema_version"]["const"] == "3.0"
 

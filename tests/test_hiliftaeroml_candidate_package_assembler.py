@@ -13,7 +13,10 @@ from scripts import validate_submission as submission_validator
 
 ROOT = Path(__file__).resolve().parents[1]
 DATASET = ROOT / "benchmark-specs" / "hiliftaeroml"
-SPECIFICATION = DATASET / "submission-spec.json"
+SPECIFICATION = ROOT / "tests/fixtures/hiliftaeroml-candidate-spec.json"
+# _find_split resolves index files beside the original dataset specification;
+# its declaration always comes from the frozen candidate, not this path.
+SPLIT_ANCHOR = DATASET / "submission-spec.json"
 TEMPLATE = ROOT / "examples" / "hiliftaeroml-v3-candidate" / "package-config.template.json"
 RESOLVED_CONFIG = (
     ROOT
@@ -154,7 +157,7 @@ def test_all_official_split_labels_resolve_to_the_exact_eight_case_sets() -> Non
     observed_case_sets: dict[str, list[str]] = {}
     for declared in specification["splits"]:
         split, case_ids, index = assembler._find_split(
-            specification, SPECIFICATION, declared["id"]
+            specification, SPLIT_ANCHOR, declared["id"]
         )
         assert split == declared
         assert index["case_ids"] == case_ids
@@ -1107,7 +1110,7 @@ def test_generic_native_aggregate_accepts_all_eight_case_sets_and_14_aliases(
     observed: set[str] = set()
     for declared in specification["splits"]:
         split, case_ids, index = assembler._find_split(
-            specification, SPECIFICATION, declared["id"]
+            specification, SPLIT_ANCHOR, declared["id"]
         )
         aggregate = tmp_path / split["case_set_id"]
         if split["case_set_id"] not in observed:
@@ -1133,7 +1136,7 @@ def test_retained_legacy_full360_aggregate_has_a_bounded_reader(
 ) -> None:
     specification = load(SPECIFICATION)
     split, case_ids, index = assembler._find_split(
-        specification, SPECIFICATION, "full"
+        specification, SPLIT_ANCHOR, "full"
     )
     make_legacy_full360_aggregate(
         tmp_path,

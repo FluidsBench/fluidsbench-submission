@@ -29,30 +29,34 @@ citation eligibility, or promotion eligibility.
 ## Review and approve a result
 
 The official reference publication is pinned by `data_release.profile_ground_truth_publication` in
-[`leaderboard/manifest.json`](../leaderboard/manifest.json). It covers the five open datasets and binds their native CFD
+[`leaderboard/manifest.json`](../leaderboard/manifest.json). It binds the published native CFD
 references to an immutable website source commit. `python scripts/manage_leaderboard.py check` verifies its local manifest.
-The evaluator and package reference fingerprints remain exact; AirfRANS uses its dataset-specific truth manifest.
+HiLiftAeroML and AirfRANS use dataset-specific evaluator truth. HiLiftAeroML’s compact browser catalog is plot-only.
+To recheck all HiLiftAeroML reference bindings and both profile controls, run `python benchmark-specs/hiliftaeroml/validate_native_release.py --mirror PATH` with the downloaded compact-v3 release directory. This verifies the recorded archive and extracted member identities, not a fresh download of the native meshes.
 Website publication verifies the downloaded reference catalog and publication manifest before deployment. Publishing this
 reference metadata does not publish submitted results or activate another dataset.
 
-Use this approval workflow for all five open datasets listed in the [dataset index](../benchmark-specs/README.md).
+Use this approval workflow for all open datasets listed in the [dataset index](../benchmark-specs/README.md).
 
 1. Commit exactly one new submission directory. Do not modify schemas, specifications, validators, workflows, generated feeds, or
    existing submissions in the same pull request. Use a new globally unique `<series-id>-vN` submission ID and the revision rules
    in the [result reference](RESULT_FORMAT.md#result-versions).
-2. Target the repository’s submission branch. AirfRANS accepts Full, Scarce and AoA; Reynolds remains closed. The other open datasets accept the scopes listed in the dataset index.
+2. Target `main`. AirfRANS accepts Full, Scarce and AoA; Reynolds remains closed. The other open datasets accept the scopes listed in the dataset index.
 3. Complete the pull request checklist and resolve all automated validation failures.
 4. Maintainers review scientific provenance, public-evaluation-use eligibility, metadata, submitted values, result-data licence,
    and any declared artifact metadata, then merge the contributor package while it is still unapproved and absent from public
    feeds.
-5. A maintainer can run the **Maintainer approve and regenerate** workflow with the exact submission path, validator/approver
-   identities, validation timestamp, and approval date. Select the submission branch; the approval PR targets the dispatched branch.
-   The workflow creates the validation record, binds its PR URL and rebuilds the feeds.
-   Wait for the dispatch to finish updating the draft, then review its final diff. Because the workflow uses `GITHUB_TOKEN`,
-   [GitHub requires](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
-   a maintainer to select **Approve workflows to run** on the generated PR. Approve the checks for the latest
-   commit, wait for **validate** and **history-free-source** to pass, mark the PR ready for review, and complete review and merge.
-   Approval does not publish a result while the leaderboard release is unreleased. After an official release, check the result ID, scores and profiles on the leaderboard.
+5. Run **Maintainer approve and regenerate** on `main` after scientific review. Enter one directory or up to 20
+   comma-separated directories in `submission_directory`. Use the same validating and approving maintainers and dates for
+   every entry in a batch. For example, enter `submissions/airfrans/one-v1, submissions/airfrans/two-v1`. Select
+   `dry_run` to rehearse without creating a branch or PR. Keep separate reviews in separate batches.
+   The workflow validates every package and binds each validation record to the same draft PR. It checks the full
+   archive and feeds once. Unreleased feeds and their shared timestamp stay fixed. If the workflow fails before the
+   final binding commit, leave the draft unmerged. Inspect the error and close the incomplete draft and remove its
+   branch before retrying the same set. The workflow never overwrites an existing branch.
+   Review every record on the final commit, wait for both required checks, and mark the PR ready for a human
+   code owner. With the private app configured, the final push starts checks automatically. Without the app,
+   select **Approve workflows to run** on the final commit. Approval alone never publishes a result.
 6. Optional prediction checks are descriptive and never change approval or claim eligibility. The separate **Check optional
    prediction artifact metadata** workflow checks declarations only; it cannot award the blue badge. Follow the
    [full-split metric-verification procedure](OPTIONAL_VERIFICATION.md#maintainer-procedure) for an actual recomputation.
@@ -60,6 +64,52 @@ Use this approval workflow for all five open datasets listed in the [dataset ind
 External pull requests are restricted to one entirely new submission directory. Maintainers may deliberately apply the restricted
 `trusted-maintenance` label to allow a reviewed external repository-maintenance contribution; validation/approval changes must still
 come from a maintainer-owned branch.
+
+## Concurrent reviews
+
+**Queue reviewed submissions** checks open PRs after successful PR validation or a submitted review. A scheduled
+check every 15 minutes catches missed events. It considers only a new contributor package or complete pairs of approval records.
+GitHub must report human approval of the latest commit, a satisfied code-owner review, no unresolved threads,
+successful required Actions checks and a passing overall check status. A draft, a previous queue removal or a
+`hold`, `manual-merge`, `do-not-merge` or `trusted-maintenance` label keeps a PR out of automatic queueing.
+Use a hold label before review when you want to control the timing. Check any queue failure before manually
+requeuing. Independent PRs can enter the existing queue together. The bot can only request queue entry in this
+workflow. It never approves or directly merges a PR.
+
+To verify eligibility without queueing, dispatch **Queue reviewed submissions** with the default dry run or run
+`python scripts/queue_reviewed_submissions.py` with an authenticated GitHub CLI. Set the repository variable
+`FLUIDSBENCH_QUEUE_PAUSED` to `true` to pause automation. Manual GitHub review and queue entry remain available.
+
+The private FluidsBench Bot uses GitHub Actions workload federation and short-lived tokens. Install it only on this
+repository with Contents and Pull requests write access. Restrict its two policies to `main` and the exact paths
+`.github/workflows/maintainer-validate-and-regenerate.yml` (manual dispatch) and
+`.github/workflows/queue-reviewed-submissions.yml` (workflow completion, schedule and manual dispatch).
+Set `FLUIDSBENCH_BOT_CLIENT_ID` to the public client ID. Removing this variable disables the bot and restores
+manual workflow authorization and queue entry. Do not give the bot a protection bypass or a long-lived credential.
+
+The required checks are `validate` for the checkout and `history-free-source` for the exported archive. In each
+environment the regression tests and package validation run on separate runners at the same time. Each required
+check waits for both jobs to pass. If a check fails, look at the corresponding `checkout-checks` or `archive-checks`
+jobs for the failing step and the slowest tests.
+
+The DrivAerML development tests share a worker and reuse pinned reference profiles through the Actions cache.
+The loader verifies the index and each chunk against the pinned hashes even on a cache hit. A missing file is
+downloaded as usual. A digest mismatch fails validation.
+
+On PRs to `main` that only add or edit ordinary files within submission packages, the expensive package checks
+cover every changed package. Both environments still check identifiers, revision relationships and generated
+feeds across the repository. The regression jobs omit only an explicit list of expensive integration tests for
+unrelated datasets. All shared tests and new modules still run. Unknown datasets get the full test suite.
+Contributor scope and provenance requirements are unchanged.
+
+Each package job captures the merged tree's diff against its verified first parent. The archive job reads that
+same comparison without needing Git history in the extracted tree. Deletions, renames, shared files, uncertain diffs
+and non-PR events all select the full archive. Every merge group checks all submissions and runs the full test suite in both environments before the merge. For a manual
+override of a package-only PR, run the full checks on the exact proposed merge tree first.
+
+Run `python scripts/manage_leaderboard.py check --workers 4` locally for a full check. The default is one worker.
+A process failure fails the check. To reproduce the parallel test run, install `requirements-ci.txt` and run
+`python -m pytest -q -n 4 --dist=loadgroup --durations=20`. Plain `python -m pytest -q` still runs the suite serially.
 
 ## Activate a dataset support release
 
@@ -119,8 +169,7 @@ leaderboard uses `archive_url: null`; an official release must provide an immuta
 release-view URLs containing the release ID. The separate full `source_commit` records repository provenance without creating a
 self-referential commit hash.
 
-HiLiftAeroML selects the compact-v2 prediction format and remains closed for
-submissions. Its public comparison truth covers 1,355 unique cases and eight
+HiLiftAeroML public comparison truth covers 1,355 unique cases and eight
 case sets; plot truth does not replace the authorized evaluator support.
 
 Official `asset_base_url` and `release_view_url` values are clean HTTPS directory bases: their final path segment is exactly the
@@ -170,9 +219,21 @@ Each open dataset uses owner-approved ordered case IDs with `case_id_status=offi
 The submission binds the exact split digest. Review the case order, counts and
 SHA-256 before opening a dataset or publishing a new contract.
 
-## HiLiftAeroML local support for a coordinated dry run
+## HiLiftAeroML native v3 review
 
-HiLiftAeroML is coming soon. A maintainer with authorized native-profile truth
+Accept only [native v3](../benchmark-specs/hiliftaeroml/QUICKSTART.md) on `main`: all 14 splits, `surface_only` (60/100 cap) or `surface_and_volume` (100/100). Require official support `hiliftaeroml-native-all-splits-support-v1` and numerical evaluator `hlpw6-aiml-evaluator-v0.3.0` at `249e111dd24c7b4e88e97269059d3bad536b2efa`.
+
+Contributor and maintainer CI use `scripts/prepare_hilift_validation.py` to install the pinned scoring profiles for the splits present in the checkout. For local review, set `FLUIDSBENCH_HILIFT_PROFILES` to the matching installed profiles directory. Use `--contributor-stage` for contributor checks and the normal maintainer workflow for approval. A passing check does not certify inference or publish a row.
+
+Reject compact-v2 candidates, rehearsal packages and review drafts. Preserve historical fixtures and receipts unchanged; do not point replay tests at the live release or use candidate validation for intake.
+
+<a id="hiliftaeroml-local-support-for-a-coordinated-dry-run"></a>
+
+## Historical HiLiftAeroML compact-v2 support
+
+The commands below describe the historical checkout with its frozen candidate specification, not current `main`.
+
+**Historical compact-v2 replay only:** a maintainer with authorized native-profile truth
 and complete native outputs for the target case set can materialize an evaluator-owned scoring support release locally:
 
 ```bash
@@ -213,7 +274,7 @@ records how the authority record/payload hashes occupy the support format's
 four legacy source-hash provenance slots. The completed two-build all-case
 evidence is
 [`compact-profile-all-case-support-validation-v1.json`](../benchmark-specs/hiliftaeroml/compact-profile-all-case-support-validation-v1.json).
-It is the selected local support binding. This evidence does not open submissions.
+It records the historical local binding, not the official native v3 release.
 
 Keep this benchmark/evaluator-owned support outside participant packages. Creating it does not publish support, approve the evaluator, or open submissions.
 

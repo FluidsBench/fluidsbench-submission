@@ -19,7 +19,7 @@ from reference.hiliftaeroml.native_profile_evaluator import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPECIFICATION = ROOT / "benchmark-specs" / "hiliftaeroml" / "submission-spec.json"
+SPECIFICATION = ROOT / "tests/fixtures/hiliftaeroml-candidate-spec.json"
 
 
 def test_candidate_binding_is_explicitly_complete_but_inactive() -> None:

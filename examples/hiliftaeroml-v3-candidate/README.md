@@ -1,18 +1,8 @@
 # HiLiftAeroML compact-v2 candidate packaging
 
-Compact-v2 is the sole selected participant profile representation. Public
-submissions remain closed: immutable evaluator support publication, complete
-implementation bindings, source pins, and release-specific owner approval are
-still required. See the [participant guide](../../benchmark-specs/hiliftaeroml/PARTICIPANT_GUIDE.md)
-for the fourteen training/evaluation labels, complete native-field requirements,
-metrics, method records, and remaining gates.
+**Historical full-scope replay only.** For all 14 splits and both scopes, follow the [native v3 quickstart](../../benchmark-specs/hiliftaeroml/QUICKSTART.md) to submit to `main`. The compact-v2 format below is not accepted, even if its schema-v3 envelope passes a candidate dry run.
 
-The format contract and wire identifiers retain their historical `-candidate`
-suffix. They are immutable identities, not the current lifecycle state. The
-current [submission specification](../../benchmark-specs/hiliftaeroml/submission-spec.json)
-selects that exact compact contract as official and rejects earlier native-v1
-participant packages. Existing evaluator support, prediction bytes, validation
-receipts remain the authority for support identities.
+These commands describe the frozen candidate checkout and support, not the live specification. Preserve the original `-candidate` identifiers, prediction bytes and validation receipts. Do not relabel these files as native v3.
 
 <a id="prepare-the-configuration-and-native-products"></a>
 
@@ -41,6 +31,63 @@ checkpoint, timing, command, and provenance fields for your own run.
 <a id="inspect-assemble-and-validate-locally"></a>
 
 ## Commands: inspect, assemble, and validate
+
+### Download the audited native stencils
+
+The [native stencil preview release](https://github.com/FluidsBench/fluidsbench-submission/releases/tag/hiliftaeroml-native-stencils-v1-preview)
+contains the Cp cut and velocity interpolation inputs for fresh native evaluation.
+From this checkout, fetch just your split and its pinned normalization inputs:
+
+```bash
+python scripts/fetch_hiliftaeroml_native_stencils.py \
+  --split single_aoa_4 --destination /path/to/native-stencils
+```
+
+Add `--dry-run` for the transfer plan, or `--offline` to verify an installed
+selection without network access. Use `--case-id geo_LHC006_AoA_4` instead of
+`--split` for a single case. Each case directory contains the native Cp and
+velocity JSON/NPZ pairs and matching `ref_values_*.csv` from the pinned Hugging
+Face revision. The destination root contains the shared `normalization.json`
+recipe. Pass the case-local records and your own original native VTUs to the
+native evaluator. Keep the velocity JSON bytes unchanged. The preview does not
+supply the native runner, predictions, evaluator receipts, or the separate
+scoring support, and it does not open submissions.
+
+<a id="use-the-rebuilt-private-support"></a>
+
+### Use the rebuilt scoring support
+
+Use the checksum-verified [scoring preview archive](https://github.com/FluidsBench/fluidsbench-submission/releases/tag/hiliftaeroml-rebuilt-profile-support-v2-preview)
+for `--profile-support-release`, passing the extracted support directory. Follow
+the asset's extraction instructions to preserve the permissions required by the
+candidate loader. This can replace the local import below, not native evaluation.
+
+Maintainers with the audited x86 review package can import all 1,355 cases with
+`requirements-hiliftaeroml-evaluator.lock.txt` installed. Use a private output
+path outside the repository and outside any participant package:
+
+```bash
+python scripts/import_hiliftaeroml_rebuilt_profile_support.py \
+  --source /private/x86-profile-package-v1/package \
+  --output /private/hiliftaeroml-compact-profile-support-v2-rebuilt-candidate
+```
+
+Use that output for `--profile-support-release`. The assembler and candidate
+validator select the rebuilt declarations only when the manifest matches the
+[private binding](../../benchmark-specs/hiliftaeroml/candidate-rebuilt-profile-binding.json).
+Copy `release_id` and `manifest_sha256` from the binding's `profile_ground_truth`
+into `config.release_bindings.profile_ground_truth`. Do not change the field or
+force release bindings. Generate native Cp and velocity products with the
+original audited stencil files and CSV reference normalization for the exact
+selected case set. Keep the velocity stencil record unchanged when relocating
+it. Assembly checks stencil provenance and compares the receipt-bound native
+reference profiles to the rebuilt CFD reference before encoding predictions.
+Candidate validation checks the packaged values and recomputes scores; it does
+not replace the native provenance checks at assembly. Archived compact
+predictions cannot be converted by replacing their hashes. The historical
+support path still selects the historical declarations.
+
+### Run the candidate tools
 
 Run from the repository root, using authorized evaluator-owned compact support:
 
@@ -100,7 +147,7 @@ The [all-case support validation](../../benchmark-specs/hiliftaeroml/compact-pro
 covers all 1,355 unique cases and eight case sets. Its
 [rebind receipt](../../benchmark-specs/hiliftaeroml/compact-profile-all-case-support-rebind-v1.json)
 records compatibility and independent package checks. Historical commands in
-these receipts describe the original runs; use the commands above for new work.
+these receipts describe the original runs, not the native v3 submission workflow.
 
 The frozen base evaluator revision does not attest the later compact adapter or
 regional-v2 implementation. Their provenance remains explicitly

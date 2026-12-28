@@ -1,0 +1,542 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "nvidia-canto-windsorml-full-v1",
+  "dataset_id": "windsorml",
+  "split_id": "full",
+  "scoring_support_release_id": "windsorml-native-support-v2",
+  "scoring_support_manifest_sha256": "cb864b9eda36697b387cdabadc34202ae9d7f10342de91ffbc0ec615e347df6e",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "B-rep of the body converted from the case's public STEP file: NURBS face nets and edge curves with their topology, and the 8 x 8 sub-surfaces of every face",
+      "entity_counts": [
+        {
+          "entity": "faces",
+          "count": {
+            "kind": "per_case",
+            "minimum": 42,
+            "median": 42.0,
+            "maximum": 44
+          }
+        },
+        {
+          "entity": "edges",
+          "count": {
+            "kind": "per_case",
+            "minimum": 90,
+            "median": 90.0,
+            "maximum": 94
+          }
+        },
+        {
+          "entity": "face_control_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 398,
+            "median": 410.0,
+            "maximum": 458
+          }
+        },
+        {
+          "entity": "edge_control_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 318,
+            "median": 326.0,
+            "maximum": 344
+          }
+        },
+        {
+          "entity": "subsurfaces",
+          "count": {
+            "kind": "per_case",
+            "minimum": 2508,
+            "median": 2572.0,
+            "maximum": 2730
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "regular",
+      "notes": "Parametric geometry, not a mesh: every face, edge and control point is encoded, and each sub-surface gives one surface anchor at its centroid; 10 percent of the sub-surface anchors are left out at each step. Counts are over the training cases."
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "native boundary cell centres with the boundary point data averaged to the cells (pressure and wall-shear coefficients)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "cells",
+            "count": {
+              "kind": "per_case",
+              "minimum": 4041514,
+              "median": 4533082.5,
+              "maximum": 5299122
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "cells",
+            "fraction": {
+              "kind": "per_case",
+              "minimum": 0.00309183294893003,
+              "median": 0.003614317672587265,
+              "maximum": 0.004053926325629455
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "contiguous 16384-row block at a uniform random offset in the once-shuffled case arrays, redrawn at every visit",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native volume cell centres used as volume anchor positions",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "cells",
+            "count": {
+              "kind": "per_case",
+              "minimum": 267431654,
+              "median": 285616324.5,
+              "maximum": 330440927
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "cells",
+            "fraction": {
+              "kind": "per_case",
+              "minimum": 4.95822359195839e-05,
+              "median": 5.736366858071827e-05,
+              "maximum": 6.126425108973824e-05
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "contiguous 16384-row block at a uniform random offset in the once-shuffled case arrays, redrawn at every visit",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "native volume cell centres with pressureavg and velocity targets",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "cells",
+            "count": {
+              "kind": "per_case",
+              "minimum": 267431654,
+              "median": 285616324.5,
+              "maximum": 330440927
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "cells",
+            "fraction": {
+              "kind": "per_case",
+              "minimum": 4.95822359195839e-05,
+              "median": 5.736366858071827e-05,
+              "maximum": 6.126425108973824e-05
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "contiguous 16384-row block at a uniform random offset in the once-shuffled case arrays, redrawn at every visit",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "Geometry enters the model only through the B-rep. The native boundary and volume meshes supply positions alone: every native boundary point and volume cell is decoded as a query, and 16384 native volume cell centres per case serve as volume anchor positions, so predictions depend on the native volume mesh. No native field value is read.",
+    "surface_input": {
+      "used": true,
+      "representation": "B-rep of the body converted from the case's public STEP file: NURBS face nets and edge curves with their topology, and the 8 x 8 sub-surfaces of every face",
+      "entity_counts": [
+        {
+          "entity": "faces",
+          "count": {
+            "kind": "per_case",
+            "minimum": 36,
+            "median": 42.0,
+            "maximum": 42
+          }
+        },
+        {
+          "entity": "edges",
+          "count": {
+            "kind": "per_case",
+            "minimum": 78,
+            "median": 90.0,
+            "maximum": 90
+          }
+        },
+        {
+          "entity": "face_control_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 379,
+            "median": 410.0,
+            "maximum": 1274
+          }
+        },
+        {
+          "entity": "edge_control_points",
+          "count": {
+            "kind": "per_case",
+            "minimum": 306,
+            "median": 328.0,
+            "maximum": 526
+          }
+        },
+        {
+          "entity": "subsurfaces",
+          "count": {
+            "kind": "per_case",
+            "minimum": 2120,
+            "median": 2570.0,
+            "maximum": 2598
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "regular",
+      "notes": "Every face, edge and control point is encoded, and each sub-surface gives one surface anchor at its centroid; inference keeps every anchor. Counts are over the test cases.",
+      "case_record_id": "brep-geometry"
+    },
+    "volume_input": {
+      "used": true,
+      "case_record_id": "volume-anchor-cells",
+      "representation": "native volume cell centres used as volume anchor positions",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "reported",
+        "native_entity_counts": [
+          {
+            "entity": "cells",
+            "count": {
+              "kind": "per_case",
+              "minimum": 271502100,
+              "median": 287951150.0,
+              "maximum": 311734118
+            }
+          }
+        ],
+        "fractions": [
+          {
+            "entity": "cells",
+            "fraction": {
+              "kind": "per_case",
+              "minimum": 5.255760936632544e-05,
+              "median": 5.6898539908592135e-05,
+              "maximum": 6.0345757914947984e-05
+            }
+          }
+        ]
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "uniform random draw without replacement, once per case, by a GPU permutation seeded with the case run number",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-native-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "case_record_id": "surface-native-output",
+          "representation": "every native boundary point decoded directly",
+          "entity_counts": [
+            {
+              "entity": "points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 2049087,
+                "median": 2227114.0,
+                "maximum": 2558779
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "points",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 2049087,
+                  "median": 2227114.0,
+                  "maximum": 2558779
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "points",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 50000
+        }
+      },
+      {
+        "id": "volume-native-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "case_record_id": "volume-native-output",
+          "representation": "every native volume cell centre decoded directly",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 271502100,
+                "median": 287951150.0,
+                "maximum": 311734118
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 271502100,
+                  "median": 287951150.0,
+                  "maximum": 311734118
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 50000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "windsorml_surface_native_points",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions are written at every native boundary point in the exact PointData order (raw_cell_id).",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "windsorml_volume_native_cells",
+        "source_output_id": "volume-native-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions are written at every native volume cell in the exact CellData order (raw_cell_id).",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "windsorml-force-coefficients-v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "windsorml-force-coefficients-v1",
+          "rule_version": "windsorml-evaluator-v0.1-candidate"
+        },
+        "implementation": "The reference evaluator derives forces and profiles from the complete predicted native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "windsorml_velocity_constant_v1",
+        "source_output_id": "volume-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "windsorml_velocity_constant_v1",
+          "rule_version": "windsorml-evaluator-v0.1-candidate"
+        },
+        "implementation": "The reference evaluator derives forces and profiles from the complete predicted native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "windsorml_cp_constant_v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "windsorml_cp_constant_v1",
+          "rule_version": "windsorml-evaluator-v0.1-candidate"
+        },
+        "implementation": "The reference evaluator derives forces and profiles from the complete predicted native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "windsorml_velocity_relative_v1",
+        "source_output_id": "volume-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "windsorml_velocity_relative_v1",
+          "rule_version": "windsorml-evaluator-v0.1-candidate"
+        },
+        "implementation": "The reference evaluator derives forces and profiles from the complete predicted native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "windsorml_cp_relative_v1",
+        "source_output_id": "surface-native-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "windsorml_cp_relative_v1",
+          "rule_version": "windsorml-evaluator-v0.1-candidate"
+        },
+        "implementation": "The reference evaluator derives forces and profiles from the complete predicted native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "6a8f738d5e9a0125dad123e4a2d17704c3ab7644e1711f8825122ad77dd1a75c",
+    "case_count": 35
+  },
+  "notes": "Geometry enters only through the B-rep; the native meshes contribute positions alone, as query points and as volume anchor positions. Every native boundary point and volume cell is decoded directly, so the field mappings are the identity with coverage 1.0, and forces and profiles follow the evaluator's reference rules. Queries are decoded in chunks of 50000, each forward pass decoding one surface and one volume chunk against the same geometry and anchors; queries are never attention keys, so chunking changes nothing beyond GPU rounding. Training counts are over the training cases and inference counts over the test cases."
+}

@@ -3,6 +3,24 @@
 Start with the [dataset index](benchmark-specs/README.md) and your dataset's quickstart.
 The steps below apply to every accepted dataset.
 
+## HiLiftAeroML native v3
+
+**Open for submissions to `main` on all 14 splits.** Follow the [quickstart](benchmark-specs/hiliftaeroml/QUICKSTART.md)
+with official support `hiliftaeroml-native-all-splits-support-v1`. No HLPW6 installation is required.
+`surface_only` is capped at **60/100**; `surface_and_volume` at **100/100**. Surface-only runs get zero points
+for volume fields and velocity profiles without reweighting.
+
+Use a fresh output root outside the checkout. For a current native ZIP add `--sha256-file PATH`; for variable
+non-native sizes see [when to add `--case-counts PATH`](benchmark-specs/hiliftaeroml/LOCAL_PILOT.md#variable-model-point-counts).
+
+```text
+python -m reference.hiliftaeroml.pilot package <scored-or-zip> --config METHOD --profiles <profiles-dir> --output <NEW_ROOT>
+```
+
+Copy only `NEW_ROOT/submissions/hiliftaeroml/<id>/` to the matching new path in your fork.
+Run [contributor validation](#4-validate-locally) with the same scoring profiles before opening the PR.
+Compact-v2, private test packages, drafts and ZIPs are not accepted.
+
 ## Set up your submission branch
 
 On GitHub, [fork the submission repository](https://github.com/FluidsBench/fluidsbench-submission/fork)
@@ -133,15 +151,21 @@ python3 -m pip install -r requirements.txt
 ```
 
 Use the current `main` branch of the FluidsBench submission repository and target your pull request at `main`.
-Validate the generated result directory with the current intake flags:
+For datasets other than HiLiftAeroML, validate the generated result directory with:
 
 ```bash
 python3 scripts/validate_submission.py --contributor-stage \
   submissions/<dataset-id>/<submission-id>
 ```
 
+For **HiLiftAeroML**, run the command with the installed scoring profiles, not the prediction directory:
+
+```text
+FLUIDSBENCH_HILIFT_PROFILES=<profiles-dir> python scripts/validate_submission.py --contributor-stage submissions/hiliftaeroml/<id>/submission.json
+```
+
 Open a pull request containing only that new result directory. This route supports AirfRANS Full, Scarce and AoA extrapolation,
-plus AhmedML, WindsorML, DrivAerML and DrivAerNet++. Check the [dataset index](benchmark-specs/README.md) for current availability.
+plus AhmedML, WindsorML, DrivAerML, DrivAerNet++ and HiLiftAeroML. Check the [dataset index](benchmark-specs/README.md) for current availability.
 
 CI validates the package. Maintainers then review it and handle publication separately; merging the initial submission does
 not itself publish a leaderboard row. See the

@@ -2,7 +2,7 @@
 
 `scripts/export_hiliftaeroml_native_profile_truth.py` builds the separate,
 benchmark-owned lossless source truth used to materialize evaluator support
-for the official compact profile-v2 contract. This is internal maintainer
+for the historical compact profile-v2 contract. This is internal maintainer
 machinery, not a participant submission representation, and native profile-v1
 packages are not accepted. Running it does not publish truth, complete owner
 approval, activate scoring, or open submissions. The internal release format

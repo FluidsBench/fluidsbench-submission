@@ -1,0 +1,70 @@
+name: Queue reviewed submissions
+
+on:
+  workflow_run:
+    workflows: ["Validate submissions", "Submission review received"]
+    types: [completed]
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List eligible submissions without adding them to the queue
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: queue-reviewed-submissions
+  cancel-in-progress: false
+
+jobs:
+  enqueue:
+    if: >-
+      github.repository == 'FluidsBench/fluidsbench-submission' &&
+      github.ref == 'refs/heads/main' &&
+      vars.FLUIDSBENCH_BOT_CLIENT_ID != '' &&
+      (github.event_name != 'workflow_run' ||
+       (contains(fromJSON('["pull_request","pull_request_review"]'), github.event.workflow_run.event) &&
+        github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      pull-requests: read
+      id-token: write
+    steps:
+      # Always use the trusted default branch. Do not load PR files, artifacts or caches.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/queue_reviewed_submissions.py
+      - name: Check eligibility with a read-only token
+        if: inputs.dry_run || vars.FLUIDSBENCH_QUEUE_PAUSED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/queue_reviewed_submissions.py
+      - name: Authenticate as the submission bot
+        id: bot
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.FLUIDSBENCH_BOT_CLIENT_ID }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Enter the existing merge queue only after all eligibility checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUEUE_TOKEN: ${{ steps.bot.outputs.token }}
+          DRY_RUN: ${{ inputs.dry_run || vars.FLUIDSBENCH_QUEUE_PAUSED == 'true' }}
+        run: |
+          if [[ "$DRY_RUN" == true ]]; then
+            GH_TOKEN="$QUEUE_TOKEN" gh api repos/FluidsBench/fluidsbench-submission --jq .full_name
+          else
+            python3 scripts/queue_reviewed_submissions.py --apply
+          fi

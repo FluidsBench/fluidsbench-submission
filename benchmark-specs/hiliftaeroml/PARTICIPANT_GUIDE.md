@@ -1,17 +1,22 @@
-# HiLiftAeroML closed-candidate participant guide
+# HiLiftAeroML participant guide
 
-This guide describes how to prepare and locally validate a HiLiftAeroML
-FluidsBench schema-v3 candidate. It is intentionally not an invitation to
-submit a result. The checked-in specification has `submissions_open: false`,
-the evaluator scoring truth is not fully published (the separate public plot truth is not scoring support), and final evaluator/owner release gates remain
-authoritative.
+**Native v3 is open for submissions to `main` across all 14 splits.** Start with the [quickstart](QUICKSTART.md).
+Both `surface_only` (60/100 cap) and `surface_and_volume` (100/100 cap) use the same weights. No separate HLPW6 installation is needed.
 
-No private leaderboard is part of this work. The commands below create and
-validate local files only. They do not upload a result or make it visible in a
-public or private leaderboard.
+1. Choose the [split matching training](README.md#official-evaluation-labels-and-case-sets). Record your actual model, checkpoint and compute in the [method form](CLOSED_METHOD.md).
+2. [Score every case](LOCAL_PILOT.md#score-your-predictions-locally). Map predictions to the original native points and record [variable model sizes](LOCAL_PILOT.md#variable-model-point-counts) before interpolation.
+3. [Package the result](LOCAL_PILOT.md#package-a-native-v3-result) against `hiliftaeroml-native-all-splits-support-v1`. Submit the generated directory, not a ZIP.
+4. [Validate with `--contributor-stage`](QUICKSTART.md#4-validate-and-open-the-pr), setting `FLUIDSBENCH_HILIFT_PROFILES` to the scoring profiles used for packaging. Add only `submissions/hiliftaeroml/<id>/` in the PR.
 
 Use the shared [hardware and compute fields](../../METHODOLOGY.md#hardware-and-compute)
 for each training stage and inference campaign, including GPU model and allocation counts.
+
+## Historical compact-v2 replay only
+
+The remaining instructions describe the **frozen full-scope candidate**, not native v3. They apply only with the historical fixtures and support. The old assembler and candidate dry run cannot produce or qualify a submission to `main`.
+
+<details>
+<summary>Historical candidate instructions and evidence</summary>
 
 ## Before you start
 
@@ -83,7 +88,7 @@ to replace one.
 
 ## 3. Predict all four native fields
 
-The current HiLiftAeroML candidate has one required scope: complete surface and
+The historical assembler has one required scope: complete surface and
 volume prediction. It does not define the DrivAerML `surface_only` zero-score
 fallback. Every selected case must supply:
 
@@ -197,13 +202,10 @@ audit prose.
 
 <a id="5-produce-the-official-compact-v2-profiles"></a>
 
-## 6. Produce the official compact-v2 profiles
+## 6. Produce the historical compact-v2 profiles
 
-Compact profile-v2 is the sole accepted HiLiftAeroML profile representation.
-Earlier native profile package formats are not accepted. The immutable wire
-identifiers retain their historical `-candidate` suffix so existing support
-and validated packages remain byte-identical. Current format selection is
-recorded in `submission-spec.json`, separately from release activation. Profiles are
+This replay uses compact-v2 only. Its immutable wire identifiers retain their historical
+`-candidate` suffix so existing support and validated packages remain byte-identical. Profiles are
 deterministic derivatives of the complete native predictions; they are not
 independent model outputs and must not be sampled on a participant-defined
 mesh.
@@ -271,10 +273,7 @@ forces, and pitching moment remain unchanged. A float32, plot-only projection of
 1,355 unique cases across the eight official case sets is publicly bound for
 dashboard comparison by
 [`public-compact-profile-truth-binding-v1.json`](public-compact-profile-truth-binding-v1.json),
-but it omits scoring weights and is not an evaluator release. The compact-v2
-format itself is official; submission intake remains closed until evaluator
-support is published for every enabled case set and the independent scoring
-and owner-approval gates are complete.
+but it omits scoring weights and is not an evaluator release. Compact-v2 is not eligible for native v3 intake.
 
 </details>
 
@@ -422,7 +421,7 @@ The bounded per-file/archive checks and the validator remain in force. Passing
 them remains only local candidate evidence; it does not publish support,
 approve the evaluator, or open submissions.
 
-## 10. Package boundary while submissions are closed
+## 10. Historical candidate package boundary
 
 The schema-v3 directory contains the normal participant envelope:
 
@@ -445,12 +444,6 @@ separately bound local release. Full native surface/volume evaluation products
 and their receipt chain remain required outside the portable package assembly
 inputs.
 
-While `submissions_open` is `false`, retain the package locally or share it
-directly with the benchmark owner for coordinated implementation review. Do
-not open a leaderboard-result pull request and do not treat a screenshot or
-locally rendered score as a leaderboard entry. No private leaderboard is
-planned in this workflow.
+Keep these packages outside `submissions/`. For a new result, use the [native v3 quickstart](QUICKSTART.md).
 
-If HiLiftAeroML is later opened, follow the then-current owner-published guide
-and rebuild against the final frozen evaluator and releases. This closed
-candidate guide does not pre-authorize that future submission.
+</details>

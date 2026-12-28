@@ -443,6 +443,33 @@ class ScoringSupportSpecGateTests(unittest.TestCase):
             )
         )
 
+    def test_hilift_native_release_covers_all_evaluation_case_sets(self) -> None:
+        directory = SPEC_ROOT / "hiliftaeroml"
+        spec = load_json(directory / "submission-spec.json")
+        support = spec["scoring_support"]
+        self.assertEqual(support["status"], "official")
+        self.assertIs(support["submissions_open"], True)
+        self.assertFalse(support.get("closed_reason", "").strip())
+        manifest = load_json(directory / support["manifest_file"])
+        self.assertEqual(manifest["owner_approval"], support["owner_approval"])
+        receipt = support["publication_validation"]
+        self.assertEqual(receipt["status"], "passed")
+        self.assertEqual(receipt["manifest_sha256"], support["manifest_sha256"])
+        for review in (support["owner_approval"], receipt):
+            self.assertRegex(review["pull_request_url"], r"/pull/[1-9][0-9]*$")
+
+        # Training-size variants share a case set; distinct case sets can
+        # overlap. The loader counts cases once per set, not once per split.
+        cases = {split["case_set_id"]: split["case_count"] for split in spec["splits"]}
+        self.assertEqual(len(cases), 8)
+        self.assertEqual(len(manifest["case_sets"]), len(cases))
+        self.assertEqual({item["id"]: item["case_count"] for item in manifest["case_sets"]}, cases)
+        self.assertEqual({item["id"] for item in manifest["supports"]}, {
+            "surface-native-points-v1", "volume-native-valid-points-v1", "aerodynamic-case-coefficients-v1",
+        })
+        self.assertEqual(receipt["case_count"], sum(cases.values()))
+        self.assertEqual(receipt["support_instance_count"], 3 * sum(cases.values()))
+
     def test_spec_gates_propagate_to_leaderboard_manifest(self) -> None:
         manifest_datasets = {
             dataset["slug"]: dataset
