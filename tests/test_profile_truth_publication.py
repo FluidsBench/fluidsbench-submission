@@ -44,7 +44,7 @@ def test_official_release_preserves_evaluated_reference_fingerprints():
     assert evaluated_truth_binding(manifest, "windsorml") == windsorml["submission_profile_ground_truth"]
     assert evaluated_truth_binding(manifest, "windsorml")["manifest_sha256"] != legacy_digest
     assert {d["id"] for d in publication["datasets"]} == {
-        "airfrans", "ahmedml", "windsorml", "drivaerml", "drivaernetplusplus", "hiliftaeroml",
+        "airfrans", "ahmedml", "windsorml", "drivaerml", "drivaernetplusplus", "hiliftaeroml", "ground-wing",
     }
     for slug, truth in truths.items():
         published = next(d for d in publication["datasets"] if d["id"] == slug)
@@ -80,10 +80,13 @@ def _recheck(manifest, publication, **kwargs):
     return publication_errors(payload, binding, manifest, **kwargs)
 
 
-def test_only_v4_publication_uses_release_directory():
+def test_publication_paths_preserve_old_and_current_layouts():
     specs = ROOT / "benchmark-specs"
     assert manager.profile_truth_publication_path("profile-truth-publication-v3") == (
         specs / "profile-truth-publication-v3.json"
+    )
+    assert manager.profile_truth_publication_path("profile-truth-publication-v5") == (
+        specs / "profile-truth-publication-v5/manifest.json"
     )
     assert manager.profile_truth_publication_path("profile-truth-publication-v4") == (
         specs / "profile-truth-publication-v4/manifest.json"

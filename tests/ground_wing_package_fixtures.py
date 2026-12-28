@@ -2,8 +2,7 @@
 
 * ``synthetic_specification`` copies ``benchmark-specs/ground-wing`` into a
   temporary folder and adds a candidate scoring-support manifest with all
-  three test case sets. The repository specification has no candidate
-  manifest yet, because the support upload revision is pending.
+  three test case sets. Synthetic cases never use published approval records.
 * ``participant_inputs`` writes case evidence in the format of
   ``reference.ground_wing.evaluator``, a package config, discretization case
   records and a checkpoint file.
@@ -77,6 +76,11 @@ def synthetic_specification(root: Path) -> Path:
     directory = root / "benchmark-specs" / "ground-wing"
     shutil.copytree(SPEC_DIRECTORY, directory)
     spec = load(directory / "submission-spec.json")
+    spec["status"] = "owner_review_required"
+    support = spec["scoring_support"]
+    support.update(status="owner_review_required", submissions_open=False)
+    for field in ("manifest_file", "manifest_sha256", "manifest_url", "release_id", "owner_approval", "publication_validation"):
+        support.pop(field)
     version = spec["evaluation_reference_version"]
     support_root = directory / MANIFEST_RELATIVE
     case_sets = []

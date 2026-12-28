@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LaunchContractTests(unittest.TestCase):
-    def test_exactly_six_owner_approved_datasets_accept_submissions(self):
+    def test_exactly_seven_owner_approved_datasets_accept_submissions(self):
         opened = set()
         for path in (ROOT / 'benchmark-specs').glob('*/submission-spec.json'):
             spec = json.loads(path.read_text())
@@ -27,7 +27,7 @@ class LaunchContractTests(unittest.TestCase):
                 self.assertTrue(support['owner_approval']['approved_by'].strip())
                 self.assertEqual(validate_specification(path), [])
         self.assertEqual(opened, {
-            'airfrans', 'ahmedml', 'windsorml', 'drivaerml', 'drivaernetplusplus', 'hiliftaeroml',
+            'airfrans', 'ahmedml', 'windsorml', 'drivaerml', 'drivaernetplusplus', 'hiliftaeroml', 'ground-wing',
         })
         airfrans = json.loads((ROOT / 'benchmark-specs/airfrans/submission-spec.json').read_text())
         self.assertEqual({s['id'] for s in airfrans['splits']}, {'full', 'scarce', 'aoa_extrapolation'})

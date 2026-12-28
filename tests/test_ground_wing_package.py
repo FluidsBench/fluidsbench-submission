@@ -140,7 +140,7 @@ def test_assembler_fails_closed_on_incomplete_evidence(tmp_path, mutation, messa
         )
 
 
-def test_repository_specification_is_closed_until_the_support_manifest_exists(tmp_path):
+def test_repository_specification_rejects_synthetic_bindings(tmp_path):
     specification = fx.synthetic_specification(tmp_path)
     fx.participant_inputs(tmp_path, "stratified", "surface_and_volume", specification)
     config = fx.load(tmp_path / "config.json")
@@ -247,3 +247,24 @@ def test_complete_ground_wing_campaign(tmp_path, monkeypatch, scope):
     fx.write(tmp_path / "package" / "submission.json", submission)
     with pytest.raises((ValueError, subprocess.CalledProcessError)):
         w.verify_package(tmp_path / "package")
+
+
+def test_official_support_preserves_every_evaluated_candidate_case():
+    from reference.scoring_support import load_support_release, sha256_file
+
+    spec = fx.load(fx.SPEC_DIRECTORY / "submission-spec.json")
+    support = spec["scoring_support"]
+    candidate = support["candidate_manifest"]
+    assert support["status"] == "official" and support["submissions_open"] is True
+    paths = [fx.SPEC_DIRECTORY / binding["manifest_file"] for binding in (candidate, support)]
+    assert [sha256_file(p) for p in paths] == [candidate["manifest_sha256"], support["manifest_sha256"]]
+    assert fx.load(paths[0])["supports"] == fx.load(paths[1])["supports"]
+    assert sha256_file(fx.SPEC_DIRECTORY / spec["profile_definition"]["file"]) == spec["profile_definition"]["sha256"]
+    unique = set()
+    for split in spec["splits"]:
+        before, after = (load_support_release(p, split["case_set_id"]) for p in paths)
+        assert list(before.cases) == list(after.cases) == fx.load(fx.SPEC_DIRECTORY / split["index_file"])["case_ids"]
+        assert before.cases == after.cases
+        unique.update(after.cases)
+    assert len(unique) == 211
+    assert [s["case_count"] for s in spec["splits"]] == [71, 64, 80]

@@ -3,6 +3,13 @@
 Start with the [dataset index](benchmark-specs/README.md) and your dataset's quickstart.
 The steps below apply to every accepted dataset.
 
+## Ground-Wing native v3
+
+Use the [Ground-Wing quickstart](benchmark-specs/ground-wing/QUICKSTART.md) for all three splits.
+The participant workflow binds the package to `ground-wing-native-support-v1` before validation.
+Surface-only predictions can score up to 60/100. Combined predictions can score up to 100/100.
+Submit a separate result directory for each split.
+
 ## HiLiftAeroML native v3
 
 **Open for submissions to `main` on all 14 splits.** Follow the [quickstart](benchmark-specs/hiliftaeroml/QUICKSTART.md)
@@ -165,7 +172,7 @@ FLUIDSBENCH_HILIFT_PROFILES=<profiles-dir> python scripts/validate_submission.py
 ```
 
 Open a pull request containing only that new result directory. This route supports AirfRANS Full, Scarce and AoA extrapolation,
-plus AhmedML, WindsorML, DrivAerML, DrivAerNet++ and HiLiftAeroML. Check the [dataset index](benchmark-specs/README.md) for current availability.
+plus AhmedML, WindsorML, DrivAerML, DrivAerNet++, HiLiftAeroML and Ground-Wing. Check the [dataset index](benchmark-specs/README.md) for current availability.
 
 CI validates the package. Maintainers then review it and handle publication separately; merging the initial submission does
 not itself publish a leaderboard row. See the

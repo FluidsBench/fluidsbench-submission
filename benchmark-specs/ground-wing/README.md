@@ -4,6 +4,13 @@ This folder holds the FluidsBench contract for the Ground-Wing dataset. Ground-W
 
 Start with the [participant quickstart](QUICKSTART.md). The [participant guide](PARTICIPANT_GUIDE.md) gives each step from the data download to the pull request. The [package guide](../../examples/ground-wing-v3-candidate/README.md) gives the package configuration. The [dataset index](../README.md) gives the submission availability.
 
+## Official support
+
+All three splits accept submissions against [ground-wing-native-support-v1](scoring-support/ground-wing-native-support-v1/manifest.json).
+The [submission specification](submission-spec.json) records approval and the validation receipt.
+The evaluator, dataset version and profile files retain their original identifiers and internal draft labels so their hashes stay reproducible.
+The participant tool validates the evaluated candidate against this release and binds the result to official support.
+
 ## Files
 
 | File | Content |

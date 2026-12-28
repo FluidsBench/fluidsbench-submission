@@ -142,7 +142,7 @@ def profile_truth_publication_path(release_id: str) -> Path:
     """Resolve a validated publication ID without falling back to a different layout."""
 
     base = ROOT / "benchmark-specs"
-    if release_id == "profile-truth-publication-v4":
+    if release_id in {"profile-truth-publication-v4", "profile-truth-publication-v5"}:
         return base / release_id / "manifest.json"
     return base / f"{release_id}.json"
 
