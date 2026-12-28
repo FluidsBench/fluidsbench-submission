@@ -1,0 +1,463 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "abupt-ground-wing-drag-outlier-baseline-v1",
+  "result_revision": {
+    "series_id": "abupt-ground-wing-drag-outlier-baseline",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "AB-UPT (Anchored Branched Universal Physics Transformer), volume variant",
+  "model_type": "transformer",
+  "model_types": [
+    "transformer"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "AB-UPT baseline on the drag_outlier split. Real model inference on the native polygons and the native volume points inside the training box of all 64 test cases.",
+    "architecture": {
+      "description": "Anchored Branched Universal Physics Transformer. A geometry encoder (supernode pooling, radius 0.25 in normalised units, of 20000 surface points onto 2000 supernodes, plus 1 geometry transformer block). Physics blocks over surface and volume anchor tokens [perceiver, self, cross, self, cross, self]. Separate surface and volume decoder branches of 6 transformer blocks each. Query points attend to the anchors. Hidden dim 192, 3 heads, MLP 768, RoPE with max_wavelength 40000. Outputs: surface pressure (1) and wall shear stress (3); volume pressure (1) and velocity (3).",
+      "total_parameter_count": 8780392,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 8780392,
+      "components": [
+        {
+          "id": "backbone.encoder",
+          "family": "supernode pooling (message-passing MLP)",
+          "role": "geometry point -> supernode encoding",
+          "description": "geometry point -> supernode encoding",
+          "parameter_count": 184928
+        },
+        {
+          "id": "backbone.geometry-blocks",
+          "family": "transformer",
+          "role": "geometry token processing (geometry_depth 1)",
+          "description": "geometry token processing (geometry_depth 1)",
+          "parameter_count": 444480
+        },
+        {
+          "id": "backbone.physics-blocks",
+          "family": "transformer (perceiver/self/cross attention)",
+          "role": "joint surface+volume anchor processing conditioned on geometry",
+          "description": "joint surface+volume anchor processing conditioned on geometry",
+          "parameter_count": 2667072
+        },
+        {
+          "id": "backbone.domain-biases",
+          "family": "MLP",
+          "role": "per-domain (surface/volume) token bias",
+          "description": "per-domain (surface/volume) token bias",
+          "parameter_count": 148224
+        },
+        {
+          "id": "backbone.domain-decoder-blocks",
+          "family": "transformer",
+          "role": "surface and volume decoder branches, 6 blocks each",
+          "description": "surface and volume decoder branches, 6 blocks each",
+          "parameter_count": 5333760
+        },
+        {
+          "id": "backbone.domain-decoder-projections",
+          "family": "linear",
+          "role": "output heads (surface 4, volume 4 channels)",
+          "description": "output heads (surface 4, volume 4 channels)",
+          "parameter_count": 1928
+        },
+        {
+          "id": "backbone.pos-embed-rope",
+          "family": "sin/cos embedding, rotary",
+          "role": "position encoding (fixed buffers only)",
+          "description": "position encoding (fixed buffers only)",
+          "parameter_count": 0
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "hidden_dim",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "hidden_dim",
+          "value": 192,
+          "description": "AB-UPT hidden dim"
+        },
+        {
+          "id": "num_heads",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "num_heads",
+          "value": 3,
+          "description": "AB-UPT num heads"
+        },
+        {
+          "id": "mlp_hidden_dim",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "mlp_hidden_dim",
+          "value": 768,
+          "description": "AB-UPT mlp hidden dim"
+        },
+        {
+          "id": "num_geometry_points",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "num_geometry_points",
+          "value": 20000,
+          "description": "AB-UPT num geometry points"
+        },
+        {
+          "id": "num_geometry_supernodes",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "num_geometry_supernodes",
+          "value": 2000,
+          "description": "AB-UPT num geometry supernodes"
+        },
+        {
+          "id": "num_surface_anchor_points",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "num_surface_anchor_points",
+          "value": 2000,
+          "description": "AB-UPT num surface anchor points"
+        },
+        {
+          "id": "num_volume_anchor_points",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "num_volume_anchor_points",
+          "value": 10000,
+          "description": "AB-UPT num volume anchor points"
+        },
+        {
+          "id": "anchor_permutation_seed",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "anchor_permutation_seed",
+          "value": 0,
+          "description": "AB-UPT anchor permutation seed"
+        }
+      ],
+      "input_features": [
+        {
+          "id": "input-0",
+          "component_ids": [
+            "backbone.encoder"
+          ],
+          "name": "geometry_position",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "20000 points sampled from the surface face centres (surface_position)"
+        },
+        {
+          "id": "input-1",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "surface_anchor_position / query_surface_position",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "surface_anchor_position / query_surface_position"
+        },
+        {
+          "id": "input-2",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "name": "volume_anchor_position / query_volume_position",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "volume_anchor_position / query_volume_position"
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.MeanPressureCoefficient",
+          "domain": "surface",
+          "component_count": 1,
+          "description": "Mean pressure coefficient for every native boundary polygon, CellData in raw VTP cell order.",
+          "component_ids": [
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "surface_native_cells.MeanWallShearStress",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "Mean wall-shear-stress vector in Pa for every native boundary polygon, CellData in raw VTP cell order.",
+          "component_ids": [
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "volume_native_points.MeanPressureCoefficient",
+          "domain": "volume",
+          "component_count": 1,
+          "description": "Mean pressure coefficient for every native volume point inside the training box, PointData in raw VTU point order.",
+          "component_ids": [
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections"
+          ],
+          "production": "direct_model_output"
+        },
+        {
+          "field_id": "volume_native_points.DimensionlessMeanVelocity",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Mean velocity vector divided by U_inf for every native volume point inside the training box, PointData in raw VTU point order.",
+          "component_ids": [
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections"
+          ],
+          "production": "direct_model_output"
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Noether 'position' normaliser: (x - raw_pos_min) / (raw_pos_max - raw_pos_min) * 1000. Isotropic, one value for all axes: raw_pos_min -2.7595087671279908, raw_pos_max 7.556740918159485 m (train bounding box + 1% margin). Store frame: ground at z = 0. Targets: Per-channel mean/std over the 558 training cases. Stats file prepared/splits/fw_outliers_split/noether_stats_volume.yaml.",
+      "preprocessing": "Source cases converted to Zarr stores, then preprocessed for training. Volume cells kept only if solution finite and cell centre inside box [[-2.66,-1.5,0.0],[7.4571,1.5,3.0]] m (exact WTB footprint, z 0-3 m). Volume cells shuffled. Surface: all faces. Outputs at native points de-normalised; velocity divided by U_inf = 50 m/s; WSS left in Pa.",
+      "sampling": "Training: loss on the anchor points (no separate queries; num_*_queries 0). Inference (job 12457): geometry + the first 2000 surface / 10000 volume anchors of the test pipeline's random permutation of the prepared store are fixed. All native FluidsBench points (surface face centres, volume box points) are passed as query points in raw row order, in chunks of 100000. Queries attend to the anchors only, not to each other. fp16 autocast."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "abupt-training",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "backbone.encoder",
+            "backbone.geometry-blocks",
+            "backbone.physics-blocks",
+            "backbone.domain-biases",
+            "backbone.domain-decoder-blocks",
+            "backbone.domain-decoder-projections",
+            "backbone.pos-embed-rope"
+          ],
+          "description": "fw_outliers_split (= paper split_outliers.yaml): 558 train cases used for gradient updates. 68 validation cases used only for the per-epoch validation loss and the best-checkpoint tracker, which the latest checkpoint does not use. 64 test cases never seen in training. store cell centres: surface face centres and volume cell centres of the prepared stores (not mesh nodes)",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "sum of MSE in normalised units: surface_pressure 1.0, surface_friction 1.0, volume_velocity 1.0, volume_pressure 1.0 (surface_weight 1.0, volume_weight 1.0)",
+              "weighting": "all four terms weight 1.0"
+            },
+            "optimizers": [
+              {
+                "name": "Lion",
+                "learning_rate": 5e-05,
+                "schedule": "linear warmup 5% of updates from 0, cosine decay to 1e-06, per update"
+              }
+            ],
+            "batch": {
+              "value": 2,
+              "unit": "cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 500,
+              "optimizer_steps": 139500
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "NVIDIA A100-SXM4-40GB",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 6.6575,
+            "aggregate_device_hours": 13.315,
+            "measurement_notes": "noether-train stage from 2026-12-10T09:40:07 to 16:19:34 (23967 s), including the per-epoch validation loss, on 2 GPUs. The full Slurm job 12369 (pipeline with statistics check, test prediction and evaluation) took 6:57:59.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-40GB"
+            },
+            "devices_per_job": 2
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "abupt-latest",
+        "component_ids": [
+          "backbone.encoder",
+          "backbone.geometry-blocks",
+          "backbone.physics-blocks",
+          "backbone.domain-biases",
+          "backbone.domain-decoder-blocks",
+          "backbone.domain-decoder-projections",
+          "backbone.pos-embed-rope"
+        ],
+        "sha256": "4c8f064fd2184a67933ebc3bf16aa6137bf43c3b721ab364662e42b628c35d36",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "The exact ab_upt_cp=latest_model.th file that inference loaded.",
+        "role": "inference_weights",
+        "selection_rule": "Final weights after the last epoch (500/500). Fixed in the experiment config (noether.eval_checkpoint: latest) before any evaluation, to match the paper's AB-UPT runs. Not chosen on validation or test metrics."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "NVIDIA A100-SXM4-40GB",
+      "max_concurrent_device_count": 1,
+      "case_count": 64,
+      "campaign_wall_time_seconds": 2151.5,
+      "aggregate_device_time_seconds": 2151.5,
+      "includes_preprocessing": true,
+      "includes_mapping": false,
+      "measurement_notes": "loading and normalising the native query .npy files, forward passes, de-normalisation and checks. Excludes dataloading of the prepared store, writing the .npy outputs, and model start-up. run_0156_3030 was produced by the check job 12455 with the same code and checkpoint; 12457 skipped it (done.json present). 64 cases total. Slurm job 12457 (63 cases): 0:37:45 (2026-12-14T15:28:57 to 16:06:42).",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "A100-SXM4-40GB"
+      },
+      "devices_per_job": 1
+    }
+  },
+  "submitter_name": "Andrea Cenzato",
+  "institution": "RWTH Aachen",
+  "paper_url": "",
+  "submitted_at": "2026-12-26",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "ground-wing",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 8.780392,
+  "dataset": "Ground-Wing",
+  "dataset_version": "ground-wing-native-v1-candidate",
+  "split": "Drag outlier",
+  "split_id": "drag_outlier",
+  "case_set_id": "drag_outlier",
+  "split_sha256": "f5415a72afdf3b74b492fe6834f41ddfc0cb44538e092bf1161bf84c5c688c69",
+  "evaluation": {
+    "reference_version": "ground-wing-evaluator-v0.1-candidate",
+    "command": "python scripts/ground-wing.py evaluate-entry ENTRY --dataset-root DATA --support-root SUPPORT --output OUT --offline --resume && python scripts/ground-wing.py package --evaluation-root OUT/evaluation --config package-config.json --discretization-cases discretization-cases.jsonl --checkpoint abupt-latest=latest_model.th --output submissions/ground-wing/abupt-ground-wing-drag-outlier-baseline-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "8ca50c200d7813a85dde2be141d52aae4d8d796fe64bc8d07dddc1a955a1fe7e"
+  },
+  "scoring_support": {
+    "status": "candidate",
+    "release_id": "ground-wing-native-support-v1-candidate",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/ground-wing-native-support-v1/candidate-manifest.json",
+    "manifest_sha256": "04744842c84ee75b374e4fd042778a90ba6e1f7c739d1f2e4da965f869252bdd"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "713b2f129dc0bfbe24e1b32e55400a4f6fb9b3db928e17e6aa428ab58ecdcc3f"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "a7e4ea9cde3998f3416656235a85593042970ee3ef716d6a6aaba486937cdb15",
+    "case_count": 64
+  },
+  "metric_values": {
+    "overall_score": 86.47581696225578,
+    "field_score": 73.55238669102782,
+    "force_score": 99.3163487379721,
+    "diagnostic_score": 99.48214572899533,
+    "surface_pressure_rel_l2": 3.2868680888932893,
+    "surface_pressure_equal_entity_rel_l2": 4.242960242731831,
+    "surface_wall_shear_rel_l2": 3.1373149214210265,
+    "surface_wall_shear_equal_entity_rel_l2": 4.349533146748005,
+    "volume_velocity_rel_l2": 4.125050069639528,
+    "volume_pressure_rel_l2": 4.8179527767493155,
+    "cl_r2": 0.9971950950746027,
+    "cd_r2": 0.9778033630201368,
+    "c_pitch_r2": 0.9964287886546602,
+    "velocity_profile_r2": 0.9934284944753673,
+    "cp_cut_r2": 0.9969109015118324,
+    "c_drag_mae": 0.004893563628243516,
+    "c_lift_mae": 0.02858710352846159
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 64,
+    "case_set_id": "drag_outlier",
+    "profile_ground_truth_release_id": "fluidsbench-profile-ground-truth-ground-wing-v2",
+    "profile_ground_truth_manifest_sha256": "f0af3916f38d6b266a8937264ac0a08554531d8dadaadf52be1803690e5f60fa"
+  }
+}
