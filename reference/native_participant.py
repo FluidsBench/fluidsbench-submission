@@ -1,4 +1,4 @@
-"""Resumable submissions using the AhmedML and WindsorML evaluators.
+"""Resumable submissions using the AhmedML, WindsorML and Ground-Wing evaluators.
 
 This module owns orchestration only: native physics, profile sampling, split
 reduction and package validation remain with each dataset's existing modules.
@@ -27,13 +27,18 @@ ROOT = Path(__file__).resolve().parents[1]
 SCOPE = "surface_and_volume"
 RUNTIME = ("Linux", "3.12.13", "2.2.6", "9.5.2")
 SAFE_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,159}\Z")
+DATASETS = ("ahmedml", "windsorml", "ground-wing")
+# Ground-Wing also accepts surface-only predictions; the volume components then score 0.
+SCOPES = {"ground-wing": ("surface_and_volume", "surface_only")}
+# Domains whose native support is PointData. All other domains are CellData.
+POINT_DATA_DOMAINS = {("windsorml", "surface"), ("ground-wing", "volume")}
 
 
 class WorkflowError(ValueError):
     """The participant inputs cannot be evaluated or resumed reproducibly."""
 
 
-def validate_package_policy(config):
+def validate_package_policy(config, dataset=None):
     allowed = {
         "schema",
         "split_id",
@@ -50,8 +55,10 @@ def validate_package_policy(config):
         raise WorkflowError(
             "unknown package config keys; custom case lists and direct force values are forbidden"
         )
-    if config.get("prediction_scope", SCOPE) != SCOPE:
-        raise WorkflowError("this dataset requires surface_and_volume predictions")
+    if config.get("prediction_scope", SCOPE) not in SCOPES.get(dataset, (SCOPE,)):
+        raise WorkflowError(
+            f"this dataset requires a prediction scope in {list(SCOPES.get(dataset, (SCOPE,)))}; the default is surface_and_volume"
+        )
     if config.get("force_prediction_source", "field_integrated") != "field_integrated":
         raise WorkflowError("only field_integrated forces are accepted")
 
@@ -123,14 +130,17 @@ def campaign_lock(output):
 
 class ParticipantWorkflow:
     def __init__(self, dataset):
-        if dataset not in ("ahmedml", "windsorml"):
+        if dataset not in DATASETS:
             raise WorkflowError("unsupported participant dataset")
         self.dataset = dataset
+        # Python module and script names use the slug: ground-wing -> ground_wing.
+        self.module = dataset.replace("-", "_")
+        self.scopes = SCOPES.get(dataset, (SCOPE,))
         self.spec_root = ROOT / "benchmark-specs" / dataset
         self.spec_path = self.spec_root / "submission-spec.json"
-        self.contract = importlib.import_module(f"reference.{dataset}.contract")
+        self.contract = importlib.import_module(f"reference.{self.module}.contract")
         self.predictions = importlib.import_module(
-            f"reference.{dataset}.prediction_chunks"
+            f"reference.{self.module}.prediction_chunks"
         )
 
     def official_split(self, split_id):
@@ -160,10 +170,10 @@ class ParticipantWorkflow:
             )
         if (
             entry["schema"] != f"fluidsbench-{self.dataset}-entry-v1"
-            or entry["prediction_scope"] != SCOPE
+            or entry["prediction_scope"] not in self.scopes
         ):
             raise WorkflowError(
-                "this dataset requires the matching entry schema and surface_and_volume predictions"
+                f"this dataset requires the matching entry schema and a prediction scope in {list(self.scopes)}"
             )
         if not isinstance(entry["submission_id"], str) or not SAFE_ID.fullmatch(
             entry["submission_id"]
@@ -178,6 +188,8 @@ class ParticipantWorkflow:
         return entry
 
     def source_identity(self):
+        if self.dataset == "ground-wing":
+            return self.contract.load_source_identity()
         path = (
             self.spec_root
             / "public-source-identity"
@@ -188,6 +200,8 @@ class ParticipantWorkflow:
         )
 
     def native_files(self, case):
+        if self.dataset == "ground-wing":
+            return [case.boundary, case.volume]
         area = (
             case.surface_cell_area
             if self.dataset == "ahmedml"
@@ -242,7 +256,7 @@ class ParticipantWorkflow:
             return cache_root(Path(destination) if destination is not None else None)
         base = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
         return (
-            Path(destination or base / "fluidsbench/windsorml").expanduser().resolve()
+            Path(destination or base / f"fluidsbench/{self.dataset}").expanduser().resolve()
         )
 
     def profile_manifest(self, destination=None, *, offline=False):
@@ -282,6 +296,11 @@ class ParticipantWorkflow:
             index = None if offline else load_distribution()
             for cid in cases:
                 ensure_case_support(cid, destination=root, offline=offline, index=index)
+        elif self.dataset == "ground-wing":
+            from reference.ground_wing.distribution import ensure_case_support
+
+            for cid in cases:
+                ensure_case_support(cid, destination=root, offline=offline)
         else:
             from reference.windsorml.profiles import load_profile_support
 
@@ -293,35 +312,37 @@ class ParticipantWorkflow:
             "root": str(root),
             "profile_ground_truth_manifest": str(manifest),
             "native_support": (
-                "verified_download_cache"
-                if self.dataset == "ahmedml"
-                else "verified_bundled_files"
+                "verified_bundled_files"
+                if self.dataset == "windsorml"
+                else "verified_download_cache"
             ),
         }
 
-    def prediction_manifests(self, entry_root, case):
+    @staticmethod
+    def domains(scope):
+        return ("surface",) if scope == "surface_only" else ("surface", "volume")
+
+    def prediction_manifests(self, entry_root, case, scope=SCOPE):
         root = Path(entry_root) / "cases" / case.case_id
-        if not root.is_dir() or {p.name for p in root.iterdir()} != {
-            "surface",
-            "volume",
-        }:
+        domains = self.domains(scope)
+        if not root.is_dir() or {p.name for p in root.iterdir()} != set(domains):
             raise WorkflowError(
-                f"{case.case_id}: expected only surface and volume prediction directories; direct force files are forbidden"
+                f"{case.case_id}: expected only the {' and '.join(domains)} prediction directories; direct force files are forbidden"
             )
         result = {}
-        for domain in ("surface", "volume"):
+        for domain in domains:
             manifest = self.predictions.load_prediction_chunk_manifest(
                 root / domain / "manifest.json"
             )
             association = (
                 "PointData"
-                if domain == "surface" and self.dataset == "windsorml"
+                if (self.dataset, domain) in POINT_DATA_DOMAINS
                 else "CellData"
             )
             suffix = "points" if association == "PointData" else "cells"
             if (
                 manifest.case_id != case.case_id
-                or manifest.support_id != f"{self.dataset}_{domain}_native_{suffix}"
+                or manifest.support_id != f"{self.module}_{domain}_native_{suffix}"
                 or manifest.association != association
                 or manifest.total_row_count != getattr(case, f"{domain}_entity_count")
             ):
@@ -351,7 +372,7 @@ class ParticipantWorkflow:
         identity = self.source_identity()
         for cid in cases:
             case = identity.case(cid)
-            self.prediction_manifests(entry_root, case)
+            self.prediction_manifests(entry_root, case, entry["prediction_scope"])
             for item in self.native_files(case):
                 path = dataset_root / item.path
                 if not path.is_file() or path.stat().st_size != item.size_bytes:
@@ -393,9 +414,10 @@ class ParticipantWorkflow:
         }
 
     def run_case(self, cid, manifests, dataset_root, support_root, output):
+        scope = getattr(self, "_scope", SCOPE)
         args = [
             sys.executable,
-            str(ROOT / f"scripts/evaluate_{self.dataset}_candidate_case.py"),
+            str(ROOT / f"scripts/evaluate_{self.module}_candidate_case.py"),
             "--case-id",
             cid,
             "--dataset-root",
@@ -405,7 +427,9 @@ class ParticipantWorkflow:
         ]
         if self.dataset == "ahmedml":
             args += ["--support-root", str(support_root), "--offline"]
-        for domain in ("surface", "volume"):
+        if self.dataset == "ground-wing":
+            args += ["--support-root", str(support_root), "--scope", scope]
+        for domain in self.domains(scope):
             flag = (
                 f"--{domain}-prediction-manifest"
                 if self.dataset == "ahmedml"
@@ -415,19 +439,19 @@ class ParticipantWorkflow:
         subprocess.run(args, check=True)
 
     def reduce_cases(self, entry, evidence_root, output):
-        subprocess.run(
-            [
-                sys.executable,
-                str(ROOT / f"scripts/score_{self.dataset}_candidate_dataset.py"),
-                "--split-id",
-                entry["split_id"],
-                "--case-evidence-directory",
-                str(evidence_root),
-                "--output",
-                str(output),
-            ],
-            check=True,
-        )
+        args = [
+            sys.executable,
+            str(ROOT / f"scripts/score_{self.module}_candidate_dataset.py"),
+            "--split-id",
+            entry["split_id"],
+            "--case-evidence-directory",
+            str(evidence_root),
+            "--output",
+            str(output),
+        ]
+        if self.dataset == "ground-wing":
+            args += ["--scope", entry["prediction_scope"]]
+        subprocess.run(args, check=True)
 
     def evaluate_entry(
         self,
@@ -452,6 +476,7 @@ class ParticipantWorkflow:
                 entry_root, dataset_root, support_root, offline=offline
             )
             entry, support = checked["entry"], checked["support"]
+            self._scope = entry["prediction_scope"]
             cases = self.official_split(entry["split_id"])["case_ids"]
             identity = self.source_identity()
             implementation = self.implementation_identity()
@@ -488,7 +513,9 @@ class ParticipantWorkflow:
                 )
             bindings, reused = {}, 0
             for index, cid in enumerate(cases, 1):
-                manifests = self.prediction_manifests(entry_root, identity.case(cid))
+                manifests = self.prediction_manifests(
+                    entry_root, identity.case(cid), entry["prediction_scope"]
+                )
                 inputs = {
                     "campaign": digest(campaign),
                     "predictions": self.prediction_binding(manifests),
@@ -647,7 +674,7 @@ class ParticipantWorkflow:
             if errors:
                 raise WorkflowError("; ".join(errors))
             return {"status": "valid_official_package", "output": str(directory)}
-        pre_release = importlib.import_module(f"reference.{self.dataset}.pre_release")
+        pre_release = importlib.import_module(f"reference.{self.module}.pre_release")
         pre_release.package_tree_binding(directory)
         submission = load_json(directory / "submission.json")
         sid = submission.get("submission_id")
@@ -688,7 +715,7 @@ class ParticipantWorkflow:
             value.get("split_id") != entry["split_id"]
             or value.get("participant", {}).get("submission_id")
             != entry["submission_id"]
-            or value.get("prediction_scope", SCOPE) != SCOPE
+            or value.get("prediction_scope", SCOPE) != entry["prediction_scope"]
         ):
             raise WorkflowError(
                 "package config must match the evaluated submission_id, split and scope"
@@ -696,7 +723,7 @@ class ParticipantWorkflow:
         if output.exists():
             raise WorkflowError("package output already exists")
         assembler = importlib.import_module(
-            f"scripts.assemble_{self.dataset}_schema_v3_candidate"
+            f"scripts.assemble_{self.module}_schema_v3_candidate"
         )
         output.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(

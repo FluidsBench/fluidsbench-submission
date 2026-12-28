@@ -1,0 +1,158 @@
+{
+ "schema_version": "1.0",
+ "id": "ground-wing-profile-definition-v1",
+ "dataset_id": "ground-wing",
+ "status": "draft_owner_review_required",
+ "implementation": "reference/ground_wing/profile_locations.py",
+ "frame": {
+  "x": "streamwise, flow to +x",
+  "y": "span, model symmetric about y = 0",
+  "z": "up, ground at z = 0",
+  "unit": "m",
+  "ride_height_definition": "lowest point of the endplate above the ground, equal to the case-ID ride height"
+ },
+ "per_case_location": {
+  "why": "Chord, sweep, angle of attack and twist change from case to case, so each station is located on the case's own published surface.",
+  "stations": {
+   "plane": "xz, y = const",
+   "y_m": [
+    -0.95,
+    -0.9,
+    -0.85,
+    -0.8,
+    -0.75,
+    -0.7,
+    -0.65,
+    -0.6,
+    -0.55,
+    -0.5,
+    -0.45,
+    -0.4,
+    -0.35,
+    -0.3,
+    -0.25,
+    -0.2,
+    -0.15,
+    -0.1,
+    -0.05,
+    0.0,
+    0.05,
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95
+   ],
+   "station_id_format": "y<p|m><abs(y) in mm, 4 digits>",
+   "both_sides_scored_separately": true,
+   "owner_decision": "accepted_checkpoint_1_including_y_0"
+  },
+  "section": {
+   "cut": "exact intersection of every native polygon edge with the plane; points keyed by edge raw point IDs; a vertex on the plane counts as above it; vtkCutter is not used because it drops some non-planar native polygons",
+   "topology_requirement": "exactly one closed curve; otherwise the case fails",
+   "endplate_exclusion": "fail if any cut cell has |y_centre| >= 0.99 m or |n_y| > 0.9"
+  },
+  "landmarks": {
+   "le": "section point with minimum x, refined by a least-squares parabola x(z)",
+   "te": "midpoint of the vertical blunt TE base at maximum x (points within 5 micrometres of max x)",
+   "sp": "horizontal tangent on the lower branch: least-squares parabola z(x) within 5 mm in x of the lowest lower-branch vertex; truth Cp is not used",
+   "chord": "distance LE to TE in the xz plane",
+   "local_aoa_deg": "-atan2(z_TE - z_LE, x_TE - x_LE); TE above LE is negative, as in the paper"
+  },
+  "checks": {
+   "le_before_sp_before_te": "required",
+   "no_endplate_cells": "required",
+   "sp_height": {
+    "target": "z_SP = RH + 0.057 m, a design rule of the centreline section only",
+    "centreline_max_abs_offset_m": 0.0001,
+    "symmetry_max_abs_difference_m": 0.0001,
+    "other_stations_max_abs_offset_m": 0.005,
+    "ride_height_consistency_max_abs_difference_m": 0.0001,
+    "ride_height_consistency_rule": "cross-case: for each geometry and station, z_SP - RH must agree over all ride heights of the geometry",
+    "measured_on_104_test_cases": {
+     "centreline_offset_mm": [
+      -0.001,
+      0.003
+     ],
+     "other_station_offset_mm": [
+      -2.8,
+      3.4
+     ],
+     "symmetry_mm": 0.002,
+     "ride_height_spread_mm": 0.0007
+    },
+    "owner_decision": "accepted_checkpoint_1_revised"
+   }
+  },
+  "pitching_moment_reference": {
+   "reference_length": "centreline (y = 0) chord of the case",
+   "reference_point": "quarter-chord point of the centreline section of the case"
+  }
+ },
+ "families": [
+  {
+   "family_id": "cp_cut",
+   "native_association": "CellData",
+   "native_field": "MeanPressureCoefficient",
+   "quantity_id": "pressure_coefficient",
+   "series_per_case": 39,
+   "sample": "one sample per cut segment, value of its raw VTP cell",
+   "coordinate": "arc length of the segment midpoint from the TE, over the upper (pressure) side, around the LE and back along the lower (suction) side",
+   "display_coordinate": "x/c, display only"
+  },
+  {
+   "family_id": "ground_gap_velocity",
+   "native_association": "PointData",
+   "native_field": "DimensionlessMeanVelocity",
+   "quantity_id": "velocity_magnitude_ratio",
+   "series_per_case": 117,
+   "line": "vertical, at x_LE, x_SP and x_TE of each station, from z = 0 to 0.5 mm below the lowest wing surface at that x",
+   "grid_step_m": 0.001,
+   "coordinate": "height above ground, m"
+  },
+  {
+   "family_id": "endplate_wake",
+   "native_association": "PointData",
+   "native_field": "DimensionlessMeanVelocity",
+   "quantity_id": "velocity_magnitude_ratio",
+   "series_per_case": 2,
+   "line": "along x at y = +/-1.0075 m, from the endplate TE to 6 m behind it",
+   "grid_step_m": 0.01,
+   "height": {
+    "rule": "tip_te",
+    "definition": "mean TE height of the |y| = 0.95 sections of the case",
+    "owner_decision": "accepted_checkpoint_1"
+   },
+   "coordinate": "distance behind the endplate TE, m"
+  }
+ ],
+ "volume_resolution": {
+  "broad_phase": "exact axis-aligned cell bounds along each axis-aligned line",
+  "fixed_cell_types": "vtkGenericCell.EvaluatePosition; status 1, or status 0 within the closure tolerance, is containment",
+  "polyhedra": "solid-angle winding number over a fan triangulation of each face; |w| >= 0.5, or a distance to the face triangles within the closure tolerance, is containment; vtkPolyhedron::IsInside is not called",
+  "tie_rule": "smallest raw cell ID",
+  "native_point": "nearest vertex of the containing cell; ties take the smallest raw point ID",
+  "duplicates": "consecutive grid samples with the same native point merge into one scored sample at their mean grid coordinate",
+  "unsupported": "a grid sample without a containing cell is listed in unsupported_samples with a reason",
+  "fallback": "none",
+  "unsupported_gaps_bridged": false,
+  "closure_tolerance_m": 1e-05,
+  "closure_tolerance_reason": "neighbouring cells can interpolate a shared non-planar quad face differently, which leaves a crack of a few micrometres that belongs to neither cell",
+  "training_box_membership": "every native point of a velocity profile must be inside the training box of the volume prediction; the support builder fails otherwise",
+  "ground_floor_note": "the native ground-floor points are up to 1.1e-4 m below z = 0; the training box starts at z = -0.001 m, so the first sample of each ground-gap line is a scored floor point"
+ },
+ "scoring_weights": "segment trapezoid weights, reference/drivaerml/dev_profiles.py weights()"
+}

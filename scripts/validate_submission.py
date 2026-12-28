@@ -136,6 +136,29 @@ HILIFT_PROFILE_IMPLEMENTATION_BINDING = {
 }
 
 
+# Datasets that accept prediction_scope=surface_only, and the native volume
+# supports that a surface-only package does not score.
+SURFACE_ONLY_UNAVAILABLE_SUPPORT_IDS = {
+    "drivaerml": frozenset({"volume_native_cells"}),
+    "ground-wing": frozenset(
+        {"ground_wing_volume_native_points", "ground-wing-velocity-profiles-v1"}
+    ),
+}
+
+
+def is_surface_only(submission: dict[str, Any]) -> bool:
+    return (
+        submission.get("dataset_id") in SURFACE_ONLY_UNAVAILABLE_SUPPORT_IDS
+        and submission.get("prediction_scope") == "surface_only"
+    )
+
+
+def surface_only_unavailable_supports(submission: dict[str, Any]) -> frozenset[str]:
+    if not is_surface_only(submission):
+        return frozenset()
+    return SURFACE_ONLY_UNAVAILABLE_SUPPORT_IDS[submission["dataset_id"]]
+
+
 AHMEDML_DEVELOPMENT_FIXTURE_ID = (
     "ahmedml-geotransolver-calibrated-dev-fixture-v1"
 )
@@ -3355,10 +3378,7 @@ def validate_metrics(add: Any, submission: dict[str, Any], dataset: dict[str, An
     values = submission.get("metric_values", {})
     expected_ids = set(dataset.get("metric_ids", []))
     fixed_zero_components: set[str] = set()
-    surface_only = (
-        submission.get("dataset_id") == "drivaerml"
-        and submission.get("prediction_scope") == "surface_only"
-    )
+    surface_only = is_surface_only(submission)
     if surface_only:
         policy = dataset.get("overall_score_composite", {}).get("surface_only_policy", {})
         unavailable = policy.get("unavailable_component_metric_ids")
@@ -3374,7 +3394,7 @@ def validate_metrics(add: Any, submission: dict[str, Any], dataset: dict[str, An
             or policy.get("component_weight_renormalization") is not False
             or policy.get("maximum_overall_score") != 60.0
         ):
-            add("DrivAerML surface-only scoring policy is malformed")
+            add(f"{submission.get('dataset_id')} surface-only scoring policy is malformed")
         else:
             fixed_zero_components = set(unavailable)
     actual_ids = set(values)
@@ -4270,10 +4290,8 @@ def validate_v3_case_metrics(
 ) -> dict[str, Any] | None:
     """Validate the per-case metric evidence and its aggregate scalar binding."""
 
-    surface_only = (
-        submission.get("dataset_id") == "drivaerml"
-        and submission.get("prediction_scope") == "surface_only"
-    )
+    surface_only = is_surface_only(submission)
+    unavailable_supports = surface_only_unavailable_supports(submission)
     unavailable_metric_ids = (
         {"volume_velocity_rel_l2", "volume_pressure_rel_l2", "velocity_profile_r2"}
         if surface_only
@@ -4389,7 +4407,7 @@ def validate_v3_case_metrics(
             expected_for_case = {
                 support_id: count
                 for support_id, count in expected_for_case.items()
-                if support_id != "volume_native_cells"
+                if support_id not in unavailable_supports
             }
         observed_support_ids: set[str] = set()
         for support in case.get("supports", []):
@@ -4635,10 +4653,8 @@ def validate_v3_discretization(
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     """Validate the spatial summary and ordered per-evaluation-case JSONL records."""
 
-    surface_only = (
-        submission.get("dataset_id") == "drivaerml"
-        and submission.get("prediction_scope") == "surface_only"
-    )
+    surface_only = is_surface_only(submission)
+    unavailable_supports = surface_only_unavailable_supports(submission)
 
     declaration = submission["spatial_discretization"]
     path = safe_submission_path(
@@ -4828,7 +4844,8 @@ def validate_v3_discretization(
         if isinstance(support, dict) and isinstance(support.get("id"), str)
     }
     if surface_only:
-        official_supports.pop("volume_native_cells", None)
+        for support_id in unavailable_supports:
+            official_supports.pop(support_id, None)
     for mapping in summary_mappings:
         if not isinstance(mapping, dict):
             continue
@@ -4885,7 +4902,7 @@ def validate_v3_discretization(
         if isinstance(support, dict) and isinstance(support.get("id"), str)
     }
     if surface_only:
-        official_support_ids.discard("volume_native_cells")
+        official_support_ids -= unavailable_supports
     extrapolation_policies = {
         support.get("id"): support.get("extrapolation_policy")
         for support in (support_manifest or {}).get("supports", [])
@@ -4905,7 +4922,7 @@ def validate_v3_discretization(
             case_id: {
                 support_id: count
                 for support_id, count in counts.items()
-                if support_id != "volume_native_cells"
+                if support_id not in unavailable_supports
             }
             for case_id, counts in expected_support_counts.items()
         }
@@ -6679,6 +6696,11 @@ def validate_profiles(
     loaded_case_ids: list[str] = []
     series_count = 0
     windsorml_profile_cases = []
+    ground_wing_profile = (
+        submission.get("dataset_id") == "ground-wing"
+        and submission.get("schema_version") == "3.0"
+    )
+    ground_wing_profile_cases: list[dict[str, Any]] = []
     referenced_files: set[str] = set()
     referenced_profile_artifacts: set[str] = set()
     for chunk_entry in index.get("chunks", []):
@@ -6800,6 +6822,19 @@ def validate_profiles(
 
         if submission.get("dataset_id") == "windsorml" and submission.get("schema_version") == "3.0":
             windsorml_profile_cases.extend(chunk.get("cases", []))
+
+        if ground_wing_profile:
+            # Ground-Wing stations and sample counts are per case; the dataset
+            # module checks them after all chunks are read.
+            ground_wing_profile_cases.extend(
+                case for case in chunk.get("cases", []) if isinstance(case, dict)
+            )
+            series_count += sum(
+                len(case.get("series", []))
+                for case in chunk.get("cases", [])
+                if isinstance(case, dict)
+            )
+            continue
 
         for case in chunk.get("cases", []):
             if not isinstance(case, dict):
@@ -6997,6 +7032,17 @@ def validate_profiles(
             validate_packaged_profiles(windsorml_profile_cases, submission.get("metric_values", {}))
         except (KeyError, TypeError, ValueError) as error:
             add(f"invalid WindsorML native profiles: {error}")
+    if ground_wing_profile:
+        from reference.ground_wing.package import validate_packaged_profiles as validate_ground_wing_profiles
+
+        try:
+            validate_ground_wing_profiles(
+                ground_wing_profile_cases,
+                submission.get("metric_values", {}),
+                scope=submission.get("prediction_scope", "surface_and_volume"),
+            )
+        except (KeyError, TypeError, ValueError) as error:
+            add(f"invalid Ground-Wing native profiles: {error}")
     return {"cases": len(loaded_case_ids), "series": series_count}
 
 

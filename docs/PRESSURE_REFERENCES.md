@@ -36,6 +36,7 @@ This document records scientific definitions and supporting evidence. For curren
 | [WindsorML](#windsorml) | Surface confirmed; volume reference unresolved |
 | [Rotor37](#rotor37) | Absolute SI pressure supported by a release sample |
 | [VKI-LS59](#vki-ls59) | No directly scored pressure field |
+| [Ground-Wing](#ground-wing) | Confirmed by recorded dataset-owner statement |
 
 <a id="ahmedml"></a>
 
@@ -338,6 +339,45 @@ The release also contains conservative flow variables. Defining a future derived
 - [benchmark-specs/vki-ls59/submission-spec.json](../benchmark-specs/vki-ls59/submission-spec.json): The benchmark specification defines the scored fields and reductions.
 - [benchmark-specs/vki-ls59/methodology-contract.json](../benchmark-specs/vki-ls59/methodology-contract.json): Current scored fields contain no direct pressure field.
 - [reference/evaluate_predictions.py](../reference/evaluate_predictions.py): No pressure reconstruction or pressure-gauge fitting is performed.
+
+SHA-256 identities for these files and downloaded sources are recorded in the JSON inventory.
+
+</details>
+
+<a id="ground-wing"></a>
+
+## Ground-Wing
+
+**Confirmed by recorded dataset-owner statement.** The native surface and volume files contain MeanPressureCoefficient. It is the static gauge pressure divided by q∞, with the freestream static pressure at 0 Pa gauge. The evaluator scores it directly.
+
+### Surface
+
+- **Native field / association:** `MeanPressureCoefficient`; CellData.
+- **Units:** Dimensionless.
+- **Reference:** Freestream static pressure, p∞ = 0 Pa gauge. The dataset card gives ρ = 1.18858 kg/m³ and U∞ = 50 m/s.
+- **Current evaluation:** Score the released MeanPressureCoefficient directly. Do not subtract a reference pressure.
+- **Conversion:** p_gauge = Cp × q∞, with q∞ = 0.5 × 1.18858 × 50² Pa = 1485.725 Pa. The evaluator integrates the forces with this q∞ and A_ref = 1 m².
+
+### Volume
+
+- **Native field / association:** `MeanPressureCoefficient`; PointData.
+- **Units:** Dimensionless.
+- **Reference:** The same gauge as the surface field: p∞ = 0 Pa gauge.
+- **Current evaluation:** Score the released MeanPressureCoefficient directly on the native points inside the training box.
+- **Conversion:** p_gauge = Cp × q∞.
+
+The simulations use STAR-CCM+ with an incompressible RANS approach. The time-averaged field forces agree with the run_db.csv columns SCxav and SCzav to within 5e-4.
+
+**Sources checked**
+
+- [Pinned Ground-Wing dataset card](https://huggingface.co/datasets/andreacenzato/Ground-Wing/blob/d638fc510531cc1ae56c9adb99788b2dbbdbae01/README.md), Simulation setup and field table: Gives ρ = 1.18858 kg/m³ and U∞ = 50 m/s. Lists MeanPressureCoefficient as a dimensionless field.
+
+<details>
+<summary>Evaluator and specification trace</summary>
+
+- [benchmark-specs/ground-wing/OWNER_PRESSURE_REFERENCE.md](../benchmark-specs/ground-wing/OWNER_PRESSURE_REFERENCE.md): Records the dataset-owner statement: Cp = p_gauge / q∞, with the freestream static pressure at 0 Pa gauge, in the surface and volume fields.
+- [benchmark-specs/ground-wing/methodology-contract.json](../benchmark-specs/ground-wing/methodology-contract.json): Maps MeanPressureCoefficient to the surface and volume pressure metrics.
+- [reference/ground_wing/metrics.py](../reference/ground_wing/metrics.py): Integrates the forces from the predicted Cp and wall shear stress with q∞ = 0.5 ρ U∞².
 
 SHA-256 identities for these files and downloaded sources are recorded in the JSON inventory.
 

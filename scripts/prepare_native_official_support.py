@@ -25,6 +25,7 @@ RELEASES = {
     "drivaerml": "drivaerml-native-support-v3",
     "windsorml": "windsorml-native-support-v2",
     "drivaernetplusplus": "drivaernetplusplus-native-pressure-support-v1",
+    "ground-wing": "ground-wing-native-support-v1",
 }
 
 

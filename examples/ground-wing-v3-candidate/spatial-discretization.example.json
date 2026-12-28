@@ -1,0 +1,288 @@
+{
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "20000 sampled surface polygon centres",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 20000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random permutation"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "case_record_id": "surface-geometry-input"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "16384 sampled surface polygon centres in each training step",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random permutation"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "16384 sampled volume points in each training step",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 16384
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random permutation"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "surface_geometry",
+    "surface_input": {
+      "used": true,
+      "representation": "20000 sampled surface polygon centres",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 20000
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random permutation"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "case_record_id": "surface-geometry-input"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "Native surface polygons in raw cell order",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 867365,
+                "median": 1031643.0,
+                "maximum": 1394160
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 867365,
+                  "median": 1031643.0,
+                  "maximum": 1394160
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 100000
+        }
+      },
+      {
+        "id": "volume-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "Native volume points inside the training box, in raw point order",
+          "entity_counts": [
+            {
+              "entity": "points",
+              "count": {
+                "kind": "per_case",
+                "minimum": 27884162,
+                "median": 30914201.0,
+                "maximum": 35684293
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "points",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 27884162,
+                  "median": 30914201.0,
+                  "maximum": 35684293
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "points",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 100000
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "ground_wing_surface_native_cells",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "The predictions keep the raw entity order of the native file.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ground_wing_volume_native_points",
+        "source_output_id": "volume-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "The predictions keep the raw entity order of the native file.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ground-wing-force-coefficients-v1",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ground-wing-native-field-force-integration-v1",
+          "rule_version": "ground-wing-evaluator-v0.1-candidate"
+        },
+        "implementation": "The Ground-Wing evaluator calculates these values from the complete native prediction fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ground-wing-cp-cut-profiles-v1",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ground-wing-cp-cut-profiles-v1",
+          "rule_version": "ground-wing-evaluator-v0.1-candidate"
+        },
+        "implementation": "The Ground-Wing evaluator calculates these values from the complete native prediction fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ground-wing-velocity-profiles-v1",
+        "source_output_id": "volume-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ground-wing-velocity-profiles-v1",
+          "rule_version": "ground-wing-evaluator-v0.1-candidate"
+        },
+        "implementation": "The Ground-Wing evaluator calculates these values from the complete native prediction fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "notes": "Example for a surface_and_volume model on drag_outlier. The model reads 20000 sampled surface points and predicts on the native polygons and box points. Replace each description and count with the values of your model."
+}

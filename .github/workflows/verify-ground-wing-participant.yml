@@ -1,0 +1,48 @@
+name: Verify the Ground-Wing participant workflow
+on:
+  pull_request:
+    paths:
+      - 'reference/native_participant*.py'
+      - 'reference/ground_wing/**'
+      - 'reference/drivaerml/prediction_chunks.py'
+      - 'reference/drivaerml/surface_forces.py'
+      - 'reference/scores.py'
+      - 'scripts/*ground_wing*'
+      - 'scripts/ground-wing.py'
+      - 'scripts/validate_submission.py'
+      - 'benchmark-specs/ground-wing/**'
+      - 'examples/ground-wing-v3-candidate/**'
+      - 'tests/test_ground_wing*'
+      - 'tests/ground_wing_package_fixtures.py'
+      - 'tests/fixtures/ground-wing/**'
+      - 'requirements-native-participant.txt'
+      - 'Dockerfile.native-participant*'
+      - '.github/workflows/verify-ground-wing-participant.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ground-wing-participant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Ground-Wing uses the shared participant image: NumPy, VTK and the hf downloader.
+      - run: docker build -f Dockerfile.native-participant -t fluidsbench-native .
+      - name: Verify the pinned Linux runtime
+        run: docker run --rm fluidsbench-native -c 'from reference.native_participant import check_runtime; check_runtime()'
+      - name: Verify the command line and the offline download plans
+        run: |
+          docker run --rm fluidsbench-native scripts/ground-wing.py --help
+          for split in stratified drag_outlier interpolated; do
+            docker run --rm fluidsbench-native scripts/ground-wing.py fetch-data --split-id "$split" --destination /data --dry-run
+          done
+      - name: Evaluator, scorer, profile-location and packaging tests
+        run: >-
+          docker run --rm -v "$PWD:/work" -w /work --entrypoint sh fluidsbench-native -c
+          'git config --global --add safe.directory /work && python -m pip install pytest==8.4.2 &&
+          python -m pytest -q tests/test_ground_wing_metrics.py tests/test_ground_wing_dataset_scorer.py
+          tests/test_ground_wing_geometry.py tests/test_ground_wing_profile_locations.py
+          tests/test_ground_wing_package.py tests/test_native_participant.py
+          tests/test_native_participant_packages.py tests/test_drivaerml_prediction_chunks.py'

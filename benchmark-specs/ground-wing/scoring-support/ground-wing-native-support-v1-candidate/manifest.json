@@ -1,0 +1,448 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/scoring-support/v1/manifest.schema.json",
+  "schema_version": "1.0",
+  "release_id": "ground-wing-native-support-v1-candidate",
+  "status": "candidate",
+  "published_at": "2026-12-11",
+  "dataset_id": "ground-wing",
+  "dataset_version": "ground-wing-native-v1-candidate",
+  "evaluation_reference_version": "ground-wing-evaluator-v0.1-candidate",
+  "coordinate_frame": {
+    "id": "ground-wing-native-frame-v1",
+    "axis_order": [
+      "x",
+      "y",
+      "z"
+    ],
+    "handedness": "right",
+    "length_unit": "m",
+    "normalization": "native SI coordinates; the ground floor is at z = 0 within 1.1e-4 m"
+  },
+  "supports": [
+    {
+      "id": "ground_wing_surface_native_cells",
+      "domain": "surface",
+      "location_definition": {
+        "mode": "native_entities",
+        "format": "vtk_xml_polydata",
+        "artifact_role": "public-boundary-vtp",
+        "entity": "cell",
+        "selection": {
+          "kind": "all_entities"
+        },
+        "coordinate_rule": "face_centres_v1",
+        "ordering": "source_entity_index",
+        "support_id_rule": {
+          "kind": "source_entity_index"
+        },
+        "weight_rule": {
+          "kind": "canonical_rule",
+          "rule_id": "ground-wing-openfoam-face-area",
+          "rule_version": "1"
+        }
+      },
+      "quantities": [
+        {
+          "id": "cp",
+          "unit": "",
+          "components": [
+            {
+              "id": "value",
+              "target_field": "MeanPressureCoefficient",
+              "target_association": "cell_data",
+              "prediction_field": "MeanPressureCoefficient"
+            }
+          ]
+        },
+        {
+          "id": "wss",
+          "unit": "",
+          "components": [
+            {
+              "id": "x",
+              "target_field": "MeanWallShearStress_x",
+              "target_association": "cell_data",
+              "prediction_field": "MeanWallShearStress_x"
+            },
+            {
+              "id": "y",
+              "target_field": "MeanWallShearStress_y",
+              "target_association": "cell_data",
+              "prediction_field": "MeanWallShearStress_y"
+            },
+            {
+              "id": "z",
+              "target_field": "MeanWallShearStress_z",
+              "target_association": "cell_data",
+              "prediction_field": "MeanWallShearStress_z"
+            }
+          ]
+        }
+      ],
+      "metric_bindings": [
+        {
+          "metric_id": "surface_pressure_rel_l2",
+          "quantity_id": "cp",
+          "reduction": "relative_l2_percent",
+          "weighting": "support_weights",
+          "dataset_weighting": "surface_face_area",
+          "aggregation": "per_geometry_then_macro_average",
+          "case_evidence": "metric_value"
+        },
+        {
+          "metric_id": "surface_pressure_equal_entity_rel_l2",
+          "quantity_id": "cp",
+          "reduction": "relative_l2_percent",
+          "weighting": "uniform",
+          "dataset_weighting": "surface_entities_equal",
+          "aggregation": "per_geometry_then_macro_average",
+          "case_evidence": "metric_value"
+        },
+        {
+          "metric_id": "surface_wall_shear_rel_l2",
+          "quantity_id": "wss",
+          "reduction": "relative_l2_percent",
+          "weighting": "support_weights",
+          "dataset_weighting": "surface_face_area",
+          "aggregation": "per_geometry_then_macro_average",
+          "case_evidence": "metric_value"
+        },
+        {
+          "metric_id": "surface_wall_shear_equal_entity_rel_l2",
+          "quantity_id": "wss",
+          "reduction": "relative_l2_percent",
+          "weighting": "uniform",
+          "dataset_weighting": "surface_entities_equal",
+          "aggregation": "per_geometry_then_macro_average",
+          "case_evidence": "metric_value"
+        }
+      ],
+      "required_coverage": {
+        "count_fraction": 1.0,
+        "weight_fraction": 1.0,
+        "unmapped_count": 0
+      },
+      "extrapolation_policy": "forbidden"
+    },
+    {
+      "id": "ground_wing_volume_native_points",
+      "domain": "volume",
+      "location_definition": {
+        "mode": "native_entities",
+        "format": "vtk_xml_unstructured_grid",
+        "artifact_role": "public-volume-vtu",
+        "entity": "point",
+        "selection": {
+          "kind": "explicit_entity_ids",
+          "artifact_role": "case-support"
+        },
+        "coordinate_rule": "source_point",
+        "ordering": "source_entity_index",
+        "support_id_rule": {
+          "kind": "source_entity_index"
+        },
+        "weight_rule": {
+          "kind": "uniform"
+        }
+      },
+      "quantities": [
+        {
+          "id": "cp",
+          "unit": "",
+          "components": [
+            {
+              "id": "value",
+              "target_field": "MeanPressureCoefficient",
+              "target_association": "point_data",
+              "prediction_field": "MeanPressureCoefficient"
+            }
+          ]
+        },
+        {
+          "id": "velocity",
+          "unit": "",
+          "components": [
+            {
+              "id": "x",
+              "target_field": "DimensionlessMeanVelocity_x",
+              "target_association": "point_data",
+              "prediction_field": "DimensionlessMeanVelocity_x"
+            },
+            {
+              "id": "y",
+              "target_field": "DimensionlessMeanVelocity_y",
+              "target_association": "point_data",
+              "prediction_field": "DimensionlessMeanVelocity_y"
+            },
+            {
+              "id": "z",
+              "target_field": "DimensionlessMeanVelocity_z",
+              "target_association": "point_data",
+              "prediction_field": "DimensionlessMeanVelocity_z"
+            }
+          ]
+        }
+      ],
+      "metric_bindings": [
+        {
+          "metric_id": "volume_velocity_rel_l2",
+          "quantity_id": "velocity",
+          "reduction": "relative_l2_percent",
+          "weighting": "uniform",
+          "dataset_weighting": "volume_points_equal",
+          "aggregation": "per_geometry_then_macro_average",
+          "case_evidence": "metric_value"
+        },
+        {
+          "metric_id": "volume_pressure_rel_l2",
+          "quantity_id": "cp",
+          "reduction": "relative_l2_percent",
+          "weighting": "uniform",
+          "dataset_weighting": "volume_points_equal",
+          "aggregation": "per_geometry_then_macro_average",
+          "case_evidence": "metric_value"
+        }
+      ],
+      "required_coverage": {
+        "count_fraction": 1.0,
+        "weight_fraction": 1.0,
+        "unmapped_count": 0
+      },
+      "extrapolation_policy": "forbidden"
+    },
+    {
+      "id": "ground-wing-force-coefficients-v1",
+      "domain": "scalar_case",
+      "location_definition": {
+        "mode": "reference_generator",
+        "generator_id": "ground-wing-native-field-force-integration-v1",
+        "generator_version": "ground-wing-evaluator-v0.1-candidate",
+        "parameters": {
+          "profile_definition_id": "ground-wing-profile-definition-v1",
+          "profile_definition_sha256": "b17ce50726c679f6f600b6f756fa760aa96291850f43e367e9bdcddc13403dcb",
+          "case_support_index_sha256": "a70c1cc6fb75d6a6f99ccf342ae8c3e1945afe92692df5bca43a38817d73321d"
+        },
+        "support_id_rule": {
+          "kind": "source_entity_index"
+        },
+        "weight_rule": {
+          "kind": "uniform"
+        }
+      },
+      "quantities": [
+        {
+          "id": "cd",
+          "unit": "",
+          "components": [
+            {
+              "id": "value",
+              "target_field": "cd",
+              "target_association": "generated",
+              "prediction_field": "cd"
+            }
+          ]
+        },
+        {
+          "id": "cl",
+          "unit": "",
+          "components": [
+            {
+              "id": "value",
+              "target_field": "cl",
+              "target_association": "generated",
+              "prediction_field": "cl"
+            }
+          ]
+        },
+        {
+          "id": "c_pitch",
+          "unit": "",
+          "components": [
+            {
+              "id": "value",
+              "target_field": "c_pitch",
+              "target_association": "generated",
+              "prediction_field": "c_pitch"
+            }
+          ]
+        }
+      ],
+      "metric_bindings": [
+        {
+          "metric_id": "cd_r2",
+          "quantity_id": "cd",
+          "reduction": "r2",
+          "weighting": "uniform",
+          "dataset_weighting": "cases_equal",
+          "aggregation": "all_test_cases",
+          "case_evidence": "aggregate_only"
+        },
+        {
+          "metric_id": "cl_r2",
+          "quantity_id": "cl",
+          "reduction": "r2",
+          "weighting": "uniform",
+          "dataset_weighting": "cases_equal",
+          "aggregation": "all_test_cases",
+          "case_evidence": "aggregate_only"
+        },
+        {
+          "metric_id": "c_pitch_r2",
+          "quantity_id": "c_pitch",
+          "reduction": "r2",
+          "weighting": "uniform",
+          "dataset_weighting": "cases_equal",
+          "aggregation": "all_test_cases",
+          "case_evidence": "aggregate_only"
+        },
+        {
+          "metric_id": "c_drag_mae",
+          "quantity_id": "cd",
+          "reduction": "mae",
+          "weighting": "uniform",
+          "dataset_weighting": "cases_equal",
+          "aggregation": "all_test_cases",
+          "case_evidence": "metric_value"
+        },
+        {
+          "metric_id": "c_lift_mae",
+          "quantity_id": "cl",
+          "reduction": "mae",
+          "weighting": "uniform",
+          "dataset_weighting": "cases_equal",
+          "aggregation": "all_test_cases",
+          "case_evidence": "metric_value"
+        }
+      ],
+      "required_coverage": {
+        "count_fraction": 1.0,
+        "weight_fraction": 1.0,
+        "unmapped_count": 0
+      },
+      "extrapolation_policy": "forbidden"
+    },
+    {
+      "id": "ground-wing-cp-cut-profiles-v1",
+      "domain": "line",
+      "location_definition": {
+        "mode": "reference_generator",
+        "generator_id": "ground-wing-cp-cut-profiles-v1",
+        "generator_version": "ground-wing-evaluator-v0.1-candidate",
+        "parameters": {
+          "profile_definition_id": "ground-wing-profile-definition-v1",
+          "profile_definition_sha256": "b17ce50726c679f6f600b6f756fa760aa96291850f43e367e9bdcddc13403dcb",
+          "case_support_index_sha256": "a70c1cc6fb75d6a6f99ccf342ae8c3e1945afe92692df5bca43a38817d73321d"
+        },
+        "support_id_rule": {
+          "kind": "source_entity_index"
+        },
+        "weight_rule": {
+          "kind": "uniform"
+        }
+      },
+      "quantities": [
+        {
+          "id": "pressure_coefficient",
+          "unit": "",
+          "components": [
+            {
+              "id": "value",
+              "target_field": "pressure_coefficient",
+              "target_association": "generated",
+              "prediction_field": "pressure_coefficient"
+            }
+          ]
+        }
+      ],
+      "metric_bindings": [
+        {
+          "metric_id": "cp_cut_r2",
+          "quantity_id": "pressure_coefficient",
+          "reduction": "r2",
+          "weighting": "uniform",
+          "dataset_weighting": "segment_trapezoid_weights_normalised_per_series",
+          "aggregation": "flatten_all_required_profile_samples",
+          "case_evidence": "aggregate_only"
+        }
+      ],
+      "required_coverage": {
+        "count_fraction": 1.0,
+        "weight_fraction": 1.0,
+        "unmapped_count": 0
+      },
+      "extrapolation_policy": "forbidden"
+    },
+    {
+      "id": "ground-wing-velocity-profiles-v1",
+      "domain": "line",
+      "location_definition": {
+        "mode": "reference_generator",
+        "generator_id": "ground-wing-velocity-profiles-v1",
+        "generator_version": "ground-wing-evaluator-v0.1-candidate",
+        "parameters": {
+          "profile_definition_id": "ground-wing-profile-definition-v1",
+          "profile_definition_sha256": "b17ce50726c679f6f600b6f756fa760aa96291850f43e367e9bdcddc13403dcb",
+          "case_support_index_sha256": "a70c1cc6fb75d6a6f99ccf342ae8c3e1945afe92692df5bca43a38817d73321d"
+        },
+        "support_id_rule": {
+          "kind": "source_entity_index"
+        },
+        "weight_rule": {
+          "kind": "uniform"
+        }
+      },
+      "quantities": [
+        {
+          "id": "velocity_magnitude_ratio",
+          "unit": "",
+          "components": [
+            {
+              "id": "value",
+              "target_field": "velocity_magnitude_ratio",
+              "target_association": "generated",
+              "prediction_field": "velocity_magnitude_ratio"
+            }
+          ]
+        }
+      ],
+      "metric_bindings": [
+        {
+          "metric_id": "velocity_profile_r2",
+          "quantity_id": "velocity_magnitude_ratio",
+          "reduction": "r2",
+          "weighting": "uniform",
+          "dataset_weighting": "segment_trapezoid_weights_normalised_per_series",
+          "aggregation": "flatten_all_required_profile_samples",
+          "case_evidence": "aggregate_only"
+        }
+      ],
+      "required_coverage": {
+        "count_fraction": 1.0,
+        "weight_fraction": 1.0,
+        "unmapped_count": 0
+      },
+      "extrapolation_policy": "forbidden"
+    }
+  ],
+  "case_sets": [
+    {
+      "id": "stratified",
+      "case_count": 71,
+      "index_file": "case-sets/stratified/index.json",
+      "index_sha256": "af6a51d67ab7dd990ab74a66b507be0652c4a0add265143df98fcdbd1d85b788"
+    },
+    {
+      "id": "drag_outlier",
+      "case_count": 64,
+      "index_file": "case-sets/drag_outlier/index.json",
+      "index_sha256": "863e090bd44d162be0d543023ea90c6dca4bbaffc6bbe0e8bb30e18e269b6ff0"
+    },
+    {
+      "id": "interpolated",
+      "case_count": 80,
+      "index_file": "case-sets/interpolated/index.json",
+      "index_sha256": "30ecdb2c4ecb520ec5e2487f113f2e1a6ad638a96f5e8bfb467c1a51a84ecc94"
+    }
+  ],
+  "notes": "Support files uploaded at Hugging Face revision f47db91ed778f223d2095ac262fb7b094d3441d4. Owner review is required before submissions open."
+}
