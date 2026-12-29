@@ -1,0 +1,483 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "foilprint-scarce-v1",
+  "result_revision": {
+    "series_id": "foilprint-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "First submission."
+  },
+  "model": "foilprint (shape encoder + panel prior + FiLM MLP)",
+  "model_type": "Coordinate network",
+  "model_types": [
+    "Coordinate network",
+    "MLP",
+    "Physics-guided",
+    "Autoencoder",
+    "Gaussian process"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "Scarce",
+  "split_id": "scarce",
+  "case_set_id": "standard",
+  "split_sha256": "c63cb0e1ccc480623ab2fb953335e37086b5203350a7ab4b9563ea4872cf9ebb",
+  "parameter_count_millions": 1.080129,
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "The submitter led the project, chose the methods and experiments, ran the training and the official evaluation, and is responsible for the result. AI assistance: Anthropic's Claude (Claude Code) wrote the code and drafted the documentation, with input on the method and analysis. Test cases were not used for training, normalisation, model selection or early stopping. Every weight and statistic of this model comes from the 200 official training cases of the scarce split. The network is the same as in our full split entry, with an improved drag correction. In cross validation, one airfoil with separated flow and very high drag distorted the drag model for the other airfoils, so the drag model now uses the logarithm of drag and the panel method's suction peak. That airfoil itself is still predicted poorly when held out. The training length and the drag model were chosen on validation folds of the 200 scarce training cases.",
+    "architecture": {
+      "description": "A physics prior corrected by a small network. A Hess-Smith panel method with a law of the wall boundary layer gives velocity and pressure at every mesh point. A shape encoder compresses the airfoil outline to 16 numbers, which with angle of attack and Reynolds number condition, through FiLM scales and shifts, a network that predicts, at each point, the correction to the prior. A Gaussian process predicts each case's pressure drag, and the wall pressure is moved by the smallest amount that matches it at unchanged lift. 935,081 of the 1,080,129 parameters are used for prediction; the other shape autoencoder parts are used in training only.",
+      "total_parameter_count": 1080129,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 1080129,
+      "components": [
+        {
+          "id": "flow-network",
+          "family": "FiLM conditioned residual MLP",
+          "role": "Predicts the correction to the physics prior.",
+          "description": "6 residual layers of width 256, h + GELU((1 + gamma) W h + beta), applied to each mesh point separately. A generator MLP with 128 hidden units maps the case's condition to gamma and beta for every layer. Velocity corrections are multiplied by d / (d + 5e-05), d being wall distance in chords, so velocity is exactly zero on the wall. A fourth output, turbulent viscosity, only helps training.",
+          "parameter_count": 799364
+        },
+        {
+          "id": "shape-encoder",
+          "family": "MLP encoder",
+          "role": "Compresses the airfoil outline into the shape latent.",
+          "description": "MLP from 128 outline points (x, y) to 16 numbers, 256 hidden units in two layers. Frozen while the flow network trains.",
+          "parameter_count": 135696
+        },
+        {
+          "id": "shape-training-heads",
+          "family": "MLP decoder and prediction heads",
+          "role": "Training only: stored in the encoder checkpoint, not run for prediction.",
+          "description": "Reconstruct the outline and predict NACA parameters, the panel method's lift curve and CFD lift and drag from the latent, so that it carries aerodynamic information. The NACA head's 5 digit reflex output had loss weight 0.",
+          "parameter_count": 145048
+        },
+        {
+          "id": "drag-gp",
+          "family": "Exact Gaussian process",
+          "role": "Predicts pressure drag for the drag projection.",
+          "description": "Squared exponential kernel with one length scale per input. It models the logarithm of pressure drag. The panel method's suction peak is one of its inputs. Modelling the logarithm of drag was adopted from published scarce entries: Stochos DIM-GP, Simullus-AeroPhys, Potential-flow Transolver ensemble + GP drag correction, and Panel-prior FiLM MLP ensemble (5 members) with drag correction. The first and last of these also use the panel method's lowest Cp as an input. The count is its fitted hyperparameters (length scales, amplitude, noise). It also stores its training inputs and one weight for each of the 200 training cases, which are not counted.",
+          "parameter_count": 21
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "flow-width",
+          "component_ids": [
+            "flow-network"
+          ],
+          "name": "flow_width",
+          "value": 256,
+          "description": "Hidden width of the flow network."
+        },
+        {
+          "id": "flow-depth",
+          "component_ids": [
+            "flow-network"
+          ],
+          "name": "flow_depth",
+          "value": 6,
+          "description": "Number of FiLM conditioned residual layers."
+        },
+        {
+          "id": "latent-size",
+          "component_ids": [
+            "shape-encoder",
+            "shape-training-heads"
+          ],
+          "name": "latent_size",
+          "value": 16,
+          "description": "Size of the shape latent."
+        },
+        {
+          "id": "prior-panels-per-side",
+          "component_ids": [
+            "flow-network"
+          ],
+          "name": "prior_panels_per_side",
+          "value": 300,
+          "description": "Panels per airfoil side in the panel method."
+        },
+        {
+          "id": "wall-fraction",
+          "component_ids": [
+            "flow-network"
+          ],
+          "name": "wall_fraction",
+          "value": 0.1,
+          "description": "Share of each training sample drawn from wall and near wall points; chosen by 5 fold cross validation on the full split's training cases."
+        },
+        {
+          "id": "wall-weight",
+          "component_ids": [
+            "flow-network"
+          ],
+          "name": "wall_weight",
+          "value": 5.0,
+          "description": "Loss weight on wall and near wall points."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "airfoil-outline",
+          "component_ids": [
+            "shape-encoder"
+          ],
+          "name": "airfoil_outline",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "x, y of 128 outline points generated from the NACA parameters in the case name."
+        },
+        {
+          "id": "shape-latent",
+          "component_ids": [
+            "flow-network",
+            "drag-gp"
+          ],
+          "name": "shape_latent",
+          "domain": "case",
+          "component_count": 16,
+          "description": "The shape encoder's output."
+        },
+        {
+          "id": "flow-condition",
+          "component_ids": [
+            "flow-network",
+            "drag-gp"
+          ],
+          "name": "flow_condition",
+          "domain": "case",
+          "component_count": 2,
+          "description": "Angle of attack (degrees) and log10 Reynolds number."
+        },
+        {
+          "id": "panel-suction-peak",
+          "component_ids": [
+            "drag-gp"
+          ],
+          "name": "panel_suction_peak",
+          "domain": "case",
+          "component_count": 1,
+          "description": "log(1 - Cp) at the panel method's lowest wall Cp."
+        },
+        {
+          "id": "mesh-and-prior",
+          "component_ids": [
+            "flow-network"
+          ],
+          "name": "mesh_and_prior",
+          "domain": "domain",
+          "component_count": 12,
+          "description": "Position, wall distance and its log, wall normal and on wall flag (wall points only), prior velocity and Cp, estimated log10 y+, and boundary layer fraction."
+        },
+        {
+          "id": "nearest-wall",
+          "component_ids": [
+            "flow-network"
+          ],
+          "name": "nearest_wall",
+          "domain": "domain",
+          "component_count": 6,
+          "description": "At the nearest wall point: outward normal, log10 curvature, signed surface position, and the panel method's Cp and tangential speed."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "shape-encoder",
+            "flow-network"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity on every native 2D flow domain point: prior plus network correction."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "shape-encoder",
+            "flow-network",
+            "drag-gp"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow domain point: prior plus network correction, with the drag projection applied on wall points."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "shape-encoder",
+            "flow-network",
+            "drag-gp"
+          ],
+          "production": "derived_from_model_output",
+          "description": "The domain pressure at the native surface points, reordered onto the airfoil curve by the official evaluator."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Inputs, targets and each case's condition are standardised with means and standard deviations of the official training cases only. Velocity is divided by the free stream speed and pressure by the free stream dynamic pressure.",
+      "preprocessing": "For each case: panel method with 300 panels per side, law of the wall boundary layer, and the nearest wall point of every mesh point. These use only the geometry, angle of attack and Reynolds number.",
+      "sampling": "Training keeps 131072 points per case, always including every wall and near wall point, and draws 8192 of them per case at each step, 10% from the wall and near wall points. Prediction uses every native mesh point."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "shape-autoencoder",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "shape-encoder",
+            "shape-training-heads"
+          ],
+          "description": "Multitask training of the shape autoencoder on all 200 official training cases.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error on the outline, NACA parameters, panel method lift curve and CFD lift and drag; cross entropy on the NACA series.",
+              "weighting": "recon 1, naca 0.1, series 0.05, reflex 0, panel 0.1, loads 0.1"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "One cycle; the rate given is its maximum. Weight decay 0.01."
+              }
+            ],
+            "batch": {
+              "value": 64,
+              "unit": "cases",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 400,
+              "optimizer_steps": 1600
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA Tesla T4, Intel(R) Xeon(R) CPU @ 2.00GHz (4 logical CPUs); Linux-6.18.67+-x86_64-with-glibc2.39. Python 3.13.16, PyTorch 2.11.0+cu130.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.0025,
+            "aggregate_device_hours": 0.0025,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "Wall time of the training process's own timer, on one GPU. Includes reading its data."
+          }
+        },
+        {
+          "id": "flow-network",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "flow-network",
+            "drag-gp"
+          ],
+          "description": "The flow network trained once on all 200 official training cases, with the setting chosen by cross validation. The drag Gaussian process is then fitted on the same cases by maximum marginal likelihood (L-BFGS), on the CPU.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error on normalised corrections to velocity and Cp and on turbulent viscosity.",
+              "weighting": "Wall and near wall points x5; channels u, v, Cp, viscosity: 1, 1, 1, 0.1. Velocity is not learned on the wall."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "One cycle; the rate given is its maximum. Weight decay 0.0001."
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "cases, 8192 points each",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 1250,
+              "optimizer_steps": 31250
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            0
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA Tesla T4, Intel(R) Xeon(R) CPU @ 2.00GHz (4 logical CPUs); Linux-6.18.67+-x86_64-with-glibc2.39. Python 3.13.16, PyTorch 2.11.0+cu130.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "devices_per_job": 1,
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.8546,
+            "aggregate_device_hours": 0.8546,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "Wall time of the training process's own timer, on one GPU. The network's training loop took 0.85 h of it; the rest is reading the data and the drag GP fit, with the GPU idle. That drag GP was then replaced by the one used here, fitted in 69 s on a laptop CPU (11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz), which is not counted. Done separately and not included: 5 fold cross validation of 2 training lengths (10 runs, 10.3 GPU hours of network training on Tesla T4), which chose the length used here; and data preparation on a laptop, not timed, whose cached physics priors and point features this training reads. The drag model's options were then compared on the same folds: the mean FluidsBench validation score was 88.99 with the drag model of our full split entry and 90.17 with the one used here. The development of the design for the full split is described in that entry and not included either."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "flow-model",
+        "component_ids": [
+          "flow-network"
+        ],
+        "sha256": "a1059cf9cd9263e0cb97cd0ff987015b5fc87f4faf55bb5ea811f5c972840421",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the file loaded for prediction.",
+        "role": "Flow network weights and normalisation statistics.",
+        "selection_rule": "Last epoch of the fixed training budget; settings chosen by 5 fold cross validation on the official training cases of the full split (network) and the scarce split (training length)."
+      },
+      {
+        "id": "shape-encoder",
+        "component_ids": [
+          "shape-encoder",
+          "shape-training-heads"
+        ],
+        "sha256": "294e00c3bb7fec85dc8f412679faa2ce591d9e6ad60697875de02738e324a524",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the file loaded for prediction.",
+        "role": "Shape autoencoder; only its encoder is run.",
+        "selection_rule": "Last epoch of the fixed training budget; settings chosen by 5 fold cross validation on the official training cases of the full split (network) and the scarce split (training length)."
+      },
+      {
+        "id": "drag-gp",
+        "component_ids": [
+          "drag-gp"
+        ],
+        "sha256": "6259d332fa74bce0e64a6ccdbbc95bf0b66982472e1c15b6d139ba1cc0860139",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of the file loaded for prediction.",
+        "role": "Drag Gaussian process: hyperparameters and stored training inputs.",
+        "selection_rule": "Maximum marginal likelihood fit on the official training cases."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "hardware": "Laptop: 1 x NVIDIA T500, 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz; Windows-11-10.0.26300-SP0.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "T500"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "devices_per_job": 1,
+      "max_concurrent_device_count": 1,
+      "max_concurrent_jobs": 1,
+      "case_count": 200,
+      "campaign_wall_time_seconds": 361.1869084998907,
+      "aggregate_device_time_seconds": 361.1869084998907,
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 361.1869084998907,
+          "aggregate_device_time_seconds": 361.1869084998907
+        }
+      ],
+      "setup_wall_time_seconds": 2.7862109999987297,
+      "peak_device_memory_bytes": null,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "execution": {
+        "precision": "fp32",
+        "batch_size": 65536,
+        "batch_unit": "mesh points of one case per pass",
+        "warmup_cases": 1,
+        "software": "Python 3.12.4, PyTorch 2.14.1+cu126, NumPy 2.5.2",
+        "notes": "The networks run in fp32 on the GPU, and the panel method's velocities at the mesh points in fp64 on the GPU. The panel solve, nearest wall search and drag projection run on the CPU. Nothing is cached between cases."
+      },
+      "measurement_notes": "Wall time is the sum of the timers of each case, cases run one after another. Timed region: per case, from meshes in host memory to predictions in host memory: panel prior, nearest wall fields, shape encoding, flow network, drag projection, denormalising. Mesh reads and prediction writes are outside it; cases run one after another. Device time counts the one GPU for the whole timed region, although it is idle during the CPU parts."
+    }
+  },
+  "submitter_name": "Freddie Ellis",
+  "institution": "pinnit",
+  "paper_url": "https://freddie-ellis.github.io/pinnit-site/projects/foilprint.html",
+  "submitted_at": "2026-12-24",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/foilprint-scarce-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "4b99c3846c21149fa9b05df575eeba034060d1155f10520197e113a637266b67"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "25db60c8f3b0164ca2eab93036fb2f0fd3f33e706ffe8b0bf96f31e209d433b0"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "a1d06a325a2874c7831a852c4ed120ae79558d036bcc8f66c77e291fba080e71",
+    "case_count": 200
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.6980474919483551,
+    "flow_domain_velocity_physical_rel_l2": 0.44886647686352665,
+    "flow_domain_velocity_rel_l1": 0.5349760304799017,
+    "flow_domain_pressure_rel_l2": 1.1921948122543986,
+    "flow_domain_pressure_physical_rel_l2": 6.7971119147459085,
+    "flow_domain_pressure_rel_l1": 1.25820387454693,
+    "surface_pressure_rel_l2": 1.1146187915382653,
+    "surface_pressure_equal_entity_rel_l2": 1.2258851953813437,
+    "surface_pressure_rel_l1": 1.1067351151799094,
+    "surface_wall_shear_rel_l2": 2.10807716893453,
+    "surface_wall_shear_equal_entity_rel_l2": 2.7070538579199144,
+    "surface_wall_shear_rel_l1": 1.6683757312020469,
+    "cd_r2": 0.9924514335760887,
+    "cl_r2": 0.9997490784283587,
+    "c_drag_mae": 0.00013141336922508324,
+    "c_lift_mae": 0.0046265275573963436,
+    "velocity_profile_r2": 0.9980651323315254,
+    "overall_score": 95.99987731376915,
+    "field_score": 92.32797343511218,
+    "force_score": 99.53704915169968,
+    "diagnostic_score": 99.80651323315254
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 200,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
