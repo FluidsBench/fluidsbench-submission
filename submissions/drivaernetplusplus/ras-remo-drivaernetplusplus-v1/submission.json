@@ -1,0 +1,682 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "ras-remo-drivaernetplusplus-v1",
+  "result_revision": {
+    "series_id": "ras-remo-drivaernetplusplus",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial FluidsBench result for RAS-ReMO. Replaces the unpublished package of 24 December 2026 in the same pull request."
+  },
+  "model": "RAS-ReMO",
+  "model_type": "Ensemble",
+  "model_types": [
+    "Ensemble",
+    "Transformer",
+    "Retrieval-augmented correction",
+    "Gradient-boosted trees"
+  ],
+  "training_regime": "other",
+  "target_data_used": "other",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "The retrieval index uses geometry only. The method accesses pressure from retrieved training designs at inference. The official split contains near relatives across vehicle configurations. No design identifier is a retrieval or regression feature. One training design (E_S_WWC_WM_078) is outside both the networks' training set and the archive because their mesh preprocessing cannot identify its wheels. A query design refused in the same way would receive the kernel-weighted nearest-vertex transfer of its neighbours' pressure instead of the model output; this rule was fixed before confirmation and test inference and applied to 0 of the 1,154 test designs. The three networks are three initialisations of one recipe. They were designed and trained without any test result. Their recipe was adopted on 27 December 2026 under a rule registered beforehand on the 256 development designs, so the development error is optimistic. Of the finished networks we considered submitting, these three had the lowest development error, and none of them had been run on official_test before. When we chose them on 28 December, we knew the scores of our earlier entries, including this pull request's earlier package (12.2173%), and had projected the candidates' test errors from those scores. The confirmation rule uses no test score. The gate was adopted by a registered development comparison. The frozen entry was evaluated once on the 446 confirmation designs (11.884%), which earlier RAS entries and the earlier package had also used, and then once on official_test with sealed predictions. Earlier project-level contact with official_test: the entries listed for the RAS series (three pre-RAS entries and two RAS configurations evaluated in November 2026), RAS-Lite (evaluated on 21 December 2026) and the earlier package of this pull request (evaluated on 24 December 2026). No test label or test metric was used for fitting. The declaration evaluation_only refers to the test labels, which this package used only for its single final evaluation.",
+    "architecture": {
+      "description": "RAS-ReMO predicts kinematic surface pressure on all native vertices. Base: the equal-weight mean of three ReMO networks, transformers over the native polygon faces with a readout at the native vertices, trained from scratch; each network is evaluated once per design. Correction (RAS, unchanged from the published method): a coarse voxel-area descriptor keeps 50 archive candidates, symmetric point-to-plane distance ranks them and keeps up to 40 with a 1.6 mm exponential kernel. Each retained training residual (CFD pressure minus the base prediction on that training design) is mapped to the query by nearest vertices under a 5 mm distance and 0.9 normal-agreement threshold; the admissible residuals are averaged and seven spatial bands are shrunk with fitted coefficients. A gradient-boosted tree ensemble predicts a trust multiplier in [0, 2] on normal-split 0.1 m surface blocks. The output is the base prediction plus the shrunk correction times the trust multiplier.",
+      "total_parameter_count": 14140521,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 14140521,
+      "components": [
+        {
+          "id": "remo-1",
+          "family": "Transformer on native surface polygons",
+          "role": "Base surface-pressure network (weight 1/3)",
+          "description": "ReMO: transformer over the native polygon faces with a readout at the native vertices. Trained from scratch by the submitter.",
+          "parameter_count": 4705371
+        },
+        {
+          "id": "remo-2",
+          "family": "Transformer on native surface polygons",
+          "role": "Base surface-pressure network (weight 1/3)",
+          "description": "ReMO: transformer over the native polygon faces with a readout at the native vertices. Trained from scratch by the submitter.",
+          "parameter_count": 4705371
+        },
+        {
+          "id": "remo-3",
+          "family": "Transformer on native surface polygons",
+          "role": "Base surface-pressure network (weight 1/3)",
+          "description": "ReMO: transformer over the native polygon faces with a readout at the native vertices. Trained from scratch by the submitter.",
+          "parameter_count": 4705371
+        },
+        {
+          "id": "retrieval",
+          "family": "Geometry-only nearest-design retrieval",
+          "role": "Neighbour search and residual transfer from the official-training designs",
+          "description": "Stores voxel-area descriptors and area-weighted point samples of the training designs and reads the native pressure fields and base predictions of 5,816 of them at inference. Distances and the transfer gate are fixed rules; no learned parameters.",
+          "parameter_count": 0
+        },
+        {
+          "id": "ssr-coefficients",
+          "family": "Linear band coefficients",
+          "role": "Scale-selective recombination of the transferred residual",
+          "description": "Seven coefficients, one per spatial band, from a closed-form least-squares fit.",
+          "parameter_count": 7
+        },
+        {
+          "id": "gate",
+          "family": "Gradient-boosted regression trees",
+          "role": "Per-block multiplier of the retrieval correction",
+          "description": "scikit-learn 1.7.2 HistGradientBoostingRegressor with 400 trees, up to 31 leaves per tree and 23 input features. The fitted model has 12000 split thresholds, 12400 leaf values and 1 baseline value.",
+          "parameter_count": 24401
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "network-forwards",
+          "component_ids": [
+            "remo-1",
+            "remo-2",
+            "remo-3"
+          ],
+          "name": "Inference forwards",
+          "value": "one forward of each of the three networks, averaged with equal weights",
+          "description": "All native faces and vertices in each forward; bf16 autocast with TF32 matmul."
+        },
+        {
+          "id": "retrieval-neighbours",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Shortlist and neighbours",
+          "value": "coarse shortlist 50, up to 40 neighbours",
+          "description": "Coarse voxel-area descriptor (0.1 m voxels), then symmetric point-to-plane fine distance."
+        },
+        {
+          "id": "retrieval-samples",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Point samples",
+          "value": "4,096 query points, 32,768 library points",
+          "description": "Fixed area-weighted samples per design (seed 20261120)."
+        },
+        {
+          "id": "neighbour-weights",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Neighbour weights",
+          "value": "exp(-(D - D_min) / 0.0016 m)",
+          "description": "Normalize over the ranked neighbours, drop normalized weights below 0.0001 and renormalize."
+        },
+        {
+          "id": "transfer-gate",
+          "component_ids": [
+            "retrieval"
+          ],
+          "name": "Residual transfer gate",
+          "value": "distance < 0.005 m and normal dot > 0.9",
+          "description": "Per query vertex and neighbour, on the nearest neighbour vertex."
+        },
+        {
+          "id": "bands",
+          "component_ids": [
+            "ssr-coefficients"
+          ],
+          "name": "Band scales",
+          "value": "car mean, 0.4, 0.2, 0.1, 0.05, 0.025 m, remainder",
+          "description": "Normal-split voxel partitions on a fixed grid with origin (-1.25, -1.25, 0) m."
+        },
+        {
+          "id": "ssr-beta",
+          "component_ids": [
+            "ssr-coefficients"
+          ],
+          "name": "Band coefficients",
+          "value": "0.4009995200920659, 0.14925163973812108, 0.099650134877489, 0.128144485258765, 0.11814303098798307, 0.1885968369258189, 0.1687769522216751",
+          "description": "Coarse to fine. Closed-form fit on the 446-design fitting subset."
+        },
+        {
+          "id": "gate-block",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "Gate block and clip",
+          "value": "0.1 m blocks, multiplier in [0, 2]",
+          "description": "Normal-split blocks on the band grid."
+        },
+        {
+          "id": "gate-trees",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "Boosting settings",
+          "value": "learning rate 0.05, 400 iterations, 31 leaves, 1000 samples per leaf, L2 1.0, 255 bins",
+          "description": "Squared-error loss; random_state 20261121."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "native-mesh",
+          "component_ids": [
+            "remo-1",
+            "remo-2",
+            "remo-3",
+            "retrieval"
+          ],
+          "name": "Native vertex coordinates and polygon connectivity",
+          "domain": "surface",
+          "component_count": 3,
+          "description": "x, y, z of every native surface vertex and the native polygon connectivity. Geometric descriptors and wall-motion flags are computed from this geometry and the dataset's fixed boundary conditions. No simulated field is an input."
+        },
+        {
+          "id": "gate-features",
+          "component_ids": [
+            "gate"
+          ],
+          "name": "Block features",
+          "domain": "surface",
+          "component_count": 23,
+          "description": "Per 0.1 m block: transfer-gate distance and normal agreement, passing-neighbour count and weight, neighbour agreement, masked fraction, three distances to retrieval mismatches, block centroid x, |y|, z, normal class, log block area, log point density, base mean and spread, member spread, correction RMS and fine-band share, and three per-design retrieval constants (top-1 distance, gated area fraction, top-1 weight)."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "remo-1",
+            "remo-2",
+            "remo-3",
+            "retrieval",
+            "ssr-coefficients",
+            "gate"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge pressure (m^2/s^2) at every native surface point of every official_test design."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "The networks standardise pressure and positions with statistics of their 5,816 training designs and output kinematic pressure after inverting this. Retrieval residuals and the gate work in kinematic pressure. Fitting objectives normalise each design by its area-weighted squared pressure norm, so every design counts equally, as in the metric.",
+      "preprocessing": "The native VTK surface is read with every point and cell data array dropped at read. For the networks: polygon areas, normals, face-vertex incidence and geometric descriptors from the native mesh. For retrieval and the correction: oriented point normals from PyVista (auto-oriented, consistent) and vertex areas that split each polygon's area equally over its vertices, the FluidsBench polygon convention. No other preprocessing statistics are fitted.",
+      "sampling": "Network training: subsets of a design's faces early in the schedule, with extreme pressure values left out of the loss, and all native faces and vertices at its end. Inference: every native face and vertex in each forward. Retrieval: fixed area-weighted samples of 4,096 (query) and 32,768 (library) points per design. Gate fitting: 3,000,000 blocks drawn with replacement in proportion to their weights."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-remo-1",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "remo-1"
+          ],
+          "description": "From random initialisation (seed 2843) on 5,816 official-training designs; the final exponential-moving-average weights of the fixed schedule are used (no early stopping).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 of kinematic pressure, with scale-dependent weights and weak auxiliary pressure terms. After an initial phase, variation of a design's field that its geometry does not determine is discounted, with statistics estimated from the training designs (training only).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (weight matrices) and AdamW (other parameters)",
+                "learning_rate": 0.00215,
+                "schedule": "Linear warm-up, then cosine decay; gradient-norm clip 1.0"
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update (accumulation steps: final stage)",
+              "gradient_accumulation_steps": 12
+            },
+            "duration": {
+              "optimizer_steps": 7800
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            2843
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA GeForce RTX 4090 D",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 10.28,
+            "aggregate_device_hours": 10.28,
+            "measurement_notes": "Recorded training time of this checkpoint, including interrupted, failed and resumed runs; evaluations excluded.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA GeForce RTX 4090 D"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "train-remo-2",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "remo-2"
+          ],
+          "description": "From random initialisation (seed 5179) on 5,816 official-training designs; the final exponential-moving-average weights of the fixed schedule are used (no early stopping).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 of kinematic pressure, with scale-dependent weights and weak auxiliary pressure terms. After an initial phase, variation of a design's field that its geometry does not determine is discounted, with statistics estimated from the training designs (training only).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (weight matrices) and AdamW (other parameters)",
+                "learning_rate": 0.00215,
+                "schedule": "Linear warm-up, then cosine decay; gradient-norm clip 1.0"
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update (accumulation steps: final stage)",
+              "gradient_accumulation_steps": 12
+            },
+            "duration": {
+              "optimizer_steps": 7800
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            5179
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA A100-SXM4-80GB",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 8.732,
+            "aggregate_device_hours": 8.732,
+            "measurement_notes": "Recorded training time of this checkpoint, including interrupted, failed and resumed runs; evaluations excluded.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA A100-SXM4-80GB"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "train-remo-3",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "remo-3"
+          ],
+          "description": "From random initialisation (seed 9311) on 5,816 official-training designs; the final exponential-moving-average weights of the fixed schedule are used (no early stopping).",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Per-design area-weighted relative L2 of kinematic pressure, with scale-dependent weights and weak auxiliary pressure terms. After an initial phase, variation of a design's field that its geometry does not determine is discounted, with statistics estimated from the training designs (training only).",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "Muon (weight matrices) and AdamW (other parameters)",
+                "learning_rate": 0.00215,
+                "schedule": "Linear warm-up, then cosine decay; gradient-norm clip 1.0"
+              }
+            ],
+            "batch": {
+              "value": 12,
+              "unit": "designs per optimizer update (accumulation steps: final stage)",
+              "gradient_accumulation_steps": 12
+            },
+            "duration": {
+              "optimizer_steps": 7800
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            9311
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA GeForce RTX 4090 D",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 10.299,
+            "aggregate_device_hours": 10.299,
+            "measurement_notes": "Recorded training time of this checkpoint, including interrupted, failed and resumed runs; evaluations excluded.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA GeForce RTX 4090 D"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "initialise-readout",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "remo-1",
+            "remo-2",
+            "remo-3"
+          ],
+          "description": "Initial fits of part of the networks' readout on the same training designs, used to initialise it before the end of the main schedules. No other model's prediction is used.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Regression and classification terms on kinematic pressure at selected native vertices.",
+              "weighting": "Equal weight per selected vertex."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0012,
+                "schedule": "Linear warm-up, then cosine decay; gradient-norm clip 0.5"
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 16000
+            }
+          },
+          "run_count": 3,
+          "stochastic": true,
+          "random_seeds": [
+            527,
+            5179,
+            9311
+          ],
+          "compute": {
+            "hardware": "1 x Tesla T4",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 0.667,
+            "aggregate_device_hours": 0.667,
+            "measurement_notes": "Recorded time of the three runs, one after another.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "Tesla T4"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "refit-readout",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "remo-1",
+            "remo-2",
+            "remo-3"
+          ],
+          "description": "Part of the readout of each network is fitted again on the same training designs with the rest of the network frozen. The weights are an average over the second half of a fixed schedule. Three calibration numbers, from a five-fold cross-validation of this step within the training designs, are written into its last layer.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Area-weighted relative L2 of the complete design. Regression and classification terms on kinematic pressure at selected native vertices.",
+              "weighting": "Equal weight per design."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Linear warm-up, then cosine decay; gradient-norm clip 0.5"
+              }
+            ],
+            "batch": {
+              "value": 8,
+              "unit": "designs per optimizer update",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 16000
+            }
+          },
+          "run_count": 3,
+          "stochastic": true,
+          "random_seeds": [
+            527,
+            527,
+            527
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA GeForce RTX 4090 D and 1 x NVIDIA A100-SXM4-80GB and 1 x Tesla T4",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 4.096,
+            "aggregate_device_hours": 4.096,
+            "measurement_notes": "Three runs including the forward pass that stores their inputs, and the cross-validation run; summed device time: 1.441 h on NVIDIA GeForce RTX 4090 D, 0.741 h on NVIDIA A100-SXM4-80GB, 1.914 h on Tesla T4. Campaign time is the same sum.",
+            "accelerator": {
+              "type": "mixed",
+              "vendor": "NVIDIA",
+              "model": null
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "build-retrieval-library",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "retrieval"
+          ],
+          "description": "The three networks' mean prediction on the training designs (and on the validation designs used for fitting and development), from which the residual fields are formed at inference. Geometry descriptors and neighbour lists are those of the published RAS (geometry only).",
+          "procedure": {
+            "kind": "other",
+            "description": "Whole-design inference, one forward of each network per design.",
+            "duration": {
+              "description": "One pass over 6,518 training and validation designs."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "1 x NVIDIA GeForce RTX 4090 D",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 1.847,
+            "aggregate_device_hours": 1.847,
+            "measurement_notes": "Two inference processes took turns on one GPU (6648 s from the first start to the last end, one restart included). Not counted: a discarded first start of about three minutes.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA GeForce RTX 4090 D"
+            },
+            "devices_per_job": 1
+          }
+        },
+        {
+          "id": "fit-ras-correction",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "ssr-coefficients",
+            "gate"
+          ],
+          "description": "Seven shrinkage coefficients fitted on the 446-design fitting subset for the 40-neighbour field of the published RAS. Trust field fitted on the official training designs with leave-self-out retrieval; importance weights match geometry-only retrieval distributions on the development and fitting designs. No retrieval setting or hyperparameter was changed for these networks. On the 256 development designs: 11.796% for the mean of the networks, 11.772% with the correction and 11.757% with the trust field. A held-out confirmation precedes test inference.",
+          "procedure": {
+            "kind": "other",
+            "description": "Closed-form least squares for the coefficients (7 x 7 normal equations on the full native surfaces, each design divided by its squared pressure norm). Per 0.1 m block the gate target is the least-squares multiplier of the correction for the base residual, clipped to [-5, 5]; 3,000,000 blocks are drawn in proportion to their weights and fitted with gradient boosting; the iteration count was chosen on 10% internal-validation training designs (400) and the model refitted on all training designs.",
+            "duration": {
+              "description": "One seven-coefficient solve and 400 boosting iterations."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            20261121
+          ],
+          "compute": {
+            "hardware": "Five CPU containers, 178 processes in total (48 on AMD EPYC 7542 32-Core Processor; 44 on Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz; 30 on AMD EPYC 7H12 64-Core Processor; 30 on AMD EPYC 7H12 64-Core Processor; 26 on AMD EPYC 7H12 64-Core Processor)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 5,
+            "campaign_wall_time_hours": 3.2,
+            "aggregate_device_hours": 14.939,
+            "measurement_notes": "A device is one container. Block statistics of the training, fitting and development designs on the five containers (elapsed 10519, 10519, 10609, 10646, 10611 s, including waits for base predictions that were still being computed), then the coefficient and gate fits with their development evaluations (875 s on one container). Device time: 3.165 h on AMD EPYC 7542 32-Core Processor, 2.922 h on Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz, 8.852 h on AMD EPYC 7H12 64-Core Processor. Not counted: rehearsals of the pipeline on a few development designs, and the training of other networks that were compared on the development designs but are not part of this entry.",
+            "accelerator": {
+              "type": "mixed",
+              "vendor": null,
+              "model": null
+            },
+            "devices_per_job": 1
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "remo-1",
+        "component_ids": [
+          "remo-1"
+        ],
+        "sha256": "6565e2e2ad466396980aa441d804081776bc3952dbce65af1fedc832ab32be79",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "remo-1.pt (network state dict and configuration)",
+        "role": "Network weights",
+        "selection_rule": "Final weights of a fixed schedule. The recipe was fixed on the 256 development designs; the record note states the test scores known when this base was chosen."
+      },
+      {
+        "id": "remo-2",
+        "component_ids": [
+          "remo-2"
+        ],
+        "sha256": "04051af176772df68a5ed8199bd5b5423c55f47e401f5766d9fc45e3fd392995",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "remo-2.pt (network state dict and configuration)",
+        "role": "Network weights",
+        "selection_rule": "Final weights of a fixed schedule. The recipe was fixed on the 256 development designs; the record note states the test scores known when this base was chosen."
+      },
+      {
+        "id": "remo-3",
+        "component_ids": [
+          "remo-3"
+        ],
+        "sha256": "97efeb63e1c780a7d6f536558b754abb5bb0bb1bde7fba6ab1b9f46e1fdb415b",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "remo-3.pt (network state dict and configuration)",
+        "role": "Network weights",
+        "selection_rule": "Final weights of a fixed schedule. The recipe was fixed on the 256 development designs; the record note states the test scores known when this base was chosen."
+      },
+      {
+        "id": "ssr-coefficients",
+        "component_ids": [
+          "ssr-coefficients"
+        ],
+        "sha256": "fb8a9010fed9b3faaaa081d9d680e2cf9fd4534d6a27cb2bbe7c71fc9c4e56ae",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "ras-remo-frozen.json (the frozen-entry record read at inference: full-precision coefficients, field specification, gate feature list)",
+        "role": "Frozen correction coefficients",
+        "selection_rule": "Closed-form fit on the 446-design fitting subset; fixed before confirmation and test inference."
+      },
+      {
+        "id": "gate",
+        "component_ids": [
+          "gate"
+        ],
+        "sha256": "f1b5236807c367965690f7a1101deff5a4024d02ff2e7bde02f73d12ee11ad04",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "gate.pkl (pickled scikit-learn 1.7.2 HistGradientBoostingRegressor)",
+        "role": "Frozen gate model",
+        "selection_rule": "Fitted on archive designs after training-only validation selected the iteration count; adopted by the registered development comparison; frozen before confirmation and test inference."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 x NVIDIA GeForce RTX 4090 D with 10 CPU processes on AMD EPYC 7H12 64-Core Processor; 134 further CPU processes in 4 containers for the correction (48 on AMD EPYC 7542 32-Core Processor; 30 on AMD EPYC 7H12 64-Core Processor; 26 on AMD EPYC 7H12 64-Core Processor; 30 on AMD EPYC 7H12 64-Core Processor)",
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 1,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 2495.9,
+      "aggregate_device_time_seconds": 2495.9,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "One campaign with 2 network processes on one GPU; the correction ran on the CPU containers over a shared file system. Timing is from the first VTK read through the last prediction write, including geometry preparation, retrieval, one forward of each network, residual transfer, trust field, host transfers and disk I/O. Input-file reads and output-file writes are inside this window, so it is wider than the fluidsbench-complete-case-v1 boundary; that protocol is not declared. Aggregate device time counts the GPU during the window, including idle time; the networks finished their last design 2266 s after the start, and the correction took 212372 CPU process-seconds in total. Untimed setup took 226.6 s, including loading, checksums and two warm-up designs per process. The host went offline after all predictions had been written and sealed, before the run saved its summary record. The campaign and setup times are therefore taken from the run's log and file times. For the confirmation campaign, whose clock was recorded (1108.8 s), the same method agrees within 0.1 s.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "NVIDIA GeForce RTX 4090 D"
+      },
+      "devices_per_job": 1
+    }
+  },
+  "submitter_name": "Xinwei Cai",
+  "institution": "Yuansuan Technology",
+  "paper_url": "",
+  "submitted_at": "2026-12-29",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "RAS-ReMO applies the published RAS retrieval correction to the mean of three compact surface networks trained from scratch. Candidate package from genuine model inference.",
+  "training_regime_explanation": "Three surface networks are trained from random initialisation on 5,816 official-training designs; no pretrained weights and no external data. The 446-design fitting subset of the official validation split is used for the seven band coefficients of the retrieval correction. An independent 256-design development subset is used for model selection and a 446-design held-out subset for one confirmation before test inference. The trust field is fitted on official-training designs. The inference archive contains only official-training geometries, base predictions and CFD surface pressure.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 14.140521,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry entry --output result --support-root support/drivaernetplusplus --workers 12 && python scripts/drivaernetplusplus.py package --evaluation-root result/evaluation --config package-config.json --discretization-cases discretization-cases.jsonl --checkpoint remo-1=checkpoints/remo-1.pt --checkpoint remo-2=checkpoints/remo-2.pt --checkpoint remo-3=checkpoints/remo-3.pt --checkpoint ssr-coefficients=checkpoints/ras-remo-frozen.json --checkpoint gate=checkpoints/gate.pkl --output submissions/drivaernetplusplus/ras-remo-drivaernetplusplus-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "2603200c3cf6998147129649ea8cb709446d73dd9f558fcb12dd30143621b1bd"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "2d0ac5f32c74a21ddfd830d8e48cf7ddab9ae457c8554ca5fde6efa9e5420713"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "802b7289bb0dd61f3de04f0f19652eda5368b2d57510a6d633f238c657388ddb",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 87.96256630502445,
+    "surface_pressure_rel_l2": 12.03743369497555,
+    "surface_pressure_equal_entity_rel_l2": 12.396383470617518,
+    "surface_pressure_rel_l1": 8.122078200227833,
+    "surface_pressure_r2": 0.974377468319727
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
