@@ -1,0 +1,326 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "gmfmr-drivaernetplusplus-v1",
+  "result_revision": {
+    "series_id": "gmfmr-drivaernetplusplus",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result for gMFMR."
+  },
+  "model": "gMFMR",
+  "model_type": "Graph neural network",
+  "model_types": [
+    "Graph neural network",
+    "Physics-informed",
+    "Cross-resolution attention"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Submitter-reported record for gMFMR (Graph Multi-Fidelity Multi-Resolution), a single physics-informed cross-resolution graph neural network trained from scratch on 5,817 official_train designs without external pretraining, ensembling, or test-time training-set CFD retrieval. Parameter counts are exact sums of numel() over model.parameters(). Prior project-level evaluation contact: an earlier model generation (five fixed-anchor models and their ensembles) was evaluated on official_test on 16 December 2026, and those scores were known before developing gMFMR. For gMFMR, all feature/architecture refinements, training runs, and checkpoint selection (epoch 30 of 36) were performed strictly on official_train and official_val; official_test was never used for fitting, tuning, normalization, or model/checkpoint selection.",
+    "architecture": {
+      "description": "gMFMR (Graph Multi-Fidelity Multi-Resolution) is a single cross-resolution physics-informed encoder-decoder graph neural network adapted from Hubbard and Foeth (AIFLUIDS 2026, 'Fidelity Scaling via Physics-Informed Graph Learning for Marine Propeller Blades') to unstructured 3D automotive surfaces with architectural refinements. A 12-layer message-passing graph encoder with edge conditioning and global-context coupling operates on an area-adaptive coarse surface anchor graph (~16,384 anchors per design) carrying surface geometry and analytical low-fidelity aerodynamic pressure/flow priors. Global geometric descriptors are encoded through a conditioning MLP. A sparse geometric cross-resolution attention decoder attends from each native surface query vertex to its K=16 nearest coarse anchors and maps the aggregated latent context plus native query geometry through a residual MLP to predict kinematic gauge pressure p directly at every native surface vertex in memory-safe chunks. Test-time augmentation averages predictions over 16 views per design (8 independent coarse anchor samplings x lateral symmetry mirror y -> -y).",
+      "total_parameter_count": 12093861,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 12093861,
+      "components": [
+        {
+          "id": "coarse-gnn-encoder",
+          "family": "Graph neural network (message-passing surface encoder)",
+          "role": "Encodes the coarse surface anchor graph and analytical low-fidelity priors into latent anchor embeddings",
+          "description": "12-layer edge-conditioned coarse-surface graph encoder (widths 256, 384, 448 x 10) with edge embedding network and output layer normalization.",
+          "parameter_count": 10259268
+        },
+        {
+          "id": "global-conditioning",
+          "family": "Multi-layer perceptron",
+          "role": "Encodes global vehicle geometric descriptors for conditioning",
+          "description": "Scalar MLP mapping 12 global geometric descriptors derived solely from the surface mesh into a latent conditioning vector.",
+          "parameter_count": 206976
+        },
+        {
+          "id": "cross-res-decoder",
+          "family": "Geometric cross-attention and residual MLP decoder",
+          "role": "Maps coarse anchor latent embeddings to kinematic gauge pressure at every native surface point",
+          "description": "2-head sparse geometric cross-resolution attention (K=16 nearest coarse anchors) with relative geometric conditioning followed by a width-448 residual LayerNorm MLP readout.",
+          "parameter_count": 1627617
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "encoder-depth-width",
+          "component_ids": [
+            "coarse-gnn-encoder"
+          ],
+          "name": "Encoder depth and latent width",
+          "value": "12 layers; dims [256, 384, 448 x 10], edge_emb=112",
+          "description": "Coarse-surface message-passing encoder depth, channel progression, and edge embedding dimension."
+        },
+        {
+          "id": "coarse-anchors",
+          "component_ids": [
+            "coarse-gnn-encoder"
+          ],
+          "name": "Coarse anchor graph size",
+          "value": "area-adaptive coarse anchor graph (~16,384 target anchors)",
+          "description": "Coarse anchor count scaled adaptively with vehicle surface area."
+        },
+        {
+          "id": "cross-attn-topk",
+          "component_ids": [
+            "cross-res-decoder"
+          ],
+          "name": "Cross-resolution attention neighborhood",
+          "value": "2 heads, top_k=16 nearest coarse anchors",
+          "description": "Sparse manifold-aware K-nearest coarse anchors queried per native surface point."
+        },
+        {
+          "id": "decoder-width",
+          "component_ids": [
+            "cross-res-decoder"
+          ],
+          "name": "Decoder MLP width",
+          "value": 448,
+          "description": "Hidden width of the pointwise residual LayerNorm decoder MLP."
+        },
+        {
+          "id": "ema-decay",
+          "component_ids": [
+            "coarse-gnn-encoder",
+            "global-conditioning",
+            "cross-res-decoder"
+          ],
+          "name": "Exponential moving average decay",
+          "value": 0.995,
+          "description": "EMA of model weights evaluated for validation selection and official_test inference."
+        },
+        {
+          "id": "tta-views",
+          "component_ids": [
+            "coarse-gnn-encoder",
+            "global-conditioning",
+            "cross-res-decoder"
+          ],
+          "name": "Test-time augmentation views",
+          "value": "16 views (8 anchor-sampling seeds x lateral mirror y -> -y)",
+          "description": "Full native-surface predictions averaged across 8 independent coarse anchor samplings and their lateral mirror reflections."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "coarse-anchor-features",
+          "component_ids": [
+            "coarse-gnn-encoder"
+          ],
+          "name": "Coarse anchor geometry and analytical low-fidelity flow priors",
+          "domain": "surface",
+          "component_count": 41,
+          "description": "Per coarse anchor: 3D coordinates, unit surface normals, local surface geometry descriptors, and analytical low-fidelity aerodynamic pressure/flow priors computed purely from the surface mesh geometry."
+        },
+        {
+          "id": "coarse-edge-features",
+          "component_ids": [
+            "coarse-gnn-encoder"
+          ],
+          "name": "Coarse graph directional edge attributes",
+          "domain": "surface",
+          "component_count": 7,
+          "description": "Relative displacement vector, Euclidean distance, and normal-alignment geometric descriptors along coarse graph edges."
+        },
+        {
+          "id": "native-query-features",
+          "component_ids": [
+            "cross-res-decoder"
+          ],
+          "name": "Native surface query geometry",
+          "domain": "surface",
+          "component_count": 12,
+          "description": "Per native surface vertex: 3D coordinates, unit surface normal, and local geometric descriptors derived solely from the native surface mesh."
+        },
+        {
+          "id": "global-geometry-descriptors",
+          "component_ids": [
+            "global-conditioning"
+          ],
+          "name": "Global vehicle geometric descriptors",
+          "domain": "surface",
+          "component_count": 12,
+          "description": "Design-level bounding, area, and bulk aerodynamic shape descriptors computed purely from the native surface mesh."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface-pressure-native.p",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "coarse-gnn-encoder",
+            "global-conditioning",
+            "cross-res-decoder"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic gauge pressure (m^2/s^2) at every native surface point of every official_test design."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "All input features and target kinematic pressure p (mean -95.4973 m^2/s^2, std 115.6265 m^2/s^2) are standardized using per-channel mean and standard deviation fitted strictly on the 5,817 official_train designs (excluding extreme localized CFD outlier vertices during training only). Model outputs are de-standardized back to physical kinematic pressure p (m^2/s^2); official_val and official_test targets are never touched for normalization or masking.",
+      "preprocessing": "Native VTK PolyData surface meshes are read for geometry (coordinates and polygons) only; point/cell pressure fields are never read at inference. Oriented vertex normals, dual areas, area-adaptive coarse anchor graphs (8 independent sampling seeds), analytical low-fidelity surface priors, and global geometric descriptors are derived deterministically from the native surface mesh.",
+      "sampling": "Training: 16,384 native query vertices per design per epoch cycled without replacement, balanced rotation over 8 precomputed coarse anchor seeds per design, and 50% random lateral mirror augmentation (y -> -y). Inference: every native surface vertex of every official_test design is decoded directly in chunks of 65,536 points across all 16 TTA views (8 seeds x lateral mirror)."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "train-gmfmr-12m",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "coarse-gnn-encoder",
+            "global-conditioning",
+            "cross-res-decoder"
+          ],
+          "description": "End-to-end training from scratch on 5,817 official_train designs for 36 epochs with BF16 mixed precision, torch.compile, dropout 0.06, edge dropout 0.06, weight decay 6e-4, and EMA decay 0.995. Validation on the 1,148 official_val designs was run every 6 epochs; epoch 30 achieved the best 1x validation Rel L2 (13.34%, 13.214% with 8-seed 16x TTA) and was locked before official_test evaluation.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Area-weighted relative L2 loss in physical kinematic pressure units over sampled native surface points per design (excluding extreme localized CFD outlier vertices during training only).",
+              "weighting": "Equal weight per design; single loss term."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.0006,
+                "schedule": "3-epoch linear warmup to 6e-4 followed by cosine decay to 1.2e-5 (min_lr_ratio=0.02) over 36 epochs; weight decay 6e-4; gradient norm clipped to 1.0."
+              }
+            ],
+            "batch": {
+              "value": 4,
+              "unit": "designs per optimizer update (length-bucketed variable-Nc super-graphs)",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 36,
+              "optimizer_steps": 52380
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            2031
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA H100 PCIe (80GB), 26 vCPUs, 221 GiB RAM (Lambda Cloud)",
+            "hardware_identity_basis": "machine_recorded",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 4.544,
+            "aggregate_device_hours": 4.544,
+            "measurement_notes": "Measured wall-clock elapsed time from training script start to completion (16,358 s = 4.544 h: 148.4 s streaming train-split normalizer fit + 3.9 s length-bucket scan + 14,407.0 s = 4.002 h pure training over 36 epochs + 1,782.6 s across 6 periodic official_val checks + checkpoint I/O; 13,380 s = 3.717 h through selected best epoch 30). Excludes one-time 72.2-min CPU preprocessing of the train+val cache and prior architecture development runs.",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "NVIDIA H100 PCIe 80GB"
+            },
+            "devices_per_job": 1
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "gmfmr-12m",
+        "component_ids": [
+          "coarse-gnn-encoder",
+          "global-conditioning",
+          "cross-res-decoder"
+        ],
+        "sha256": "0c670252f2b08859c2946df531d56910e89f2bd42ca0b1ba6fcf988e39d3dc55",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "Raw bytes of gmfmr-12m-best.pt (193,934,889 bytes), PyTorch checkpoint saved at epoch 30 containing EMA model_state_dict, train-split FeatureNormalizer state, and model configuration.",
+        "role": "EMA model weights and train-split feature normalizer for gMFMR",
+        "selection_rule": "Selected strictly as the validation-best epoch (epoch 30 of 36, 13.34% 1x Rel L2 on official_val) and locked before official_test inference."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 x NVIDIA A100-SXM4-40GB, 30 vCPUs, 216 GiB RAM (Lambda Cloud)",
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 1,
+      "case_count": 1154,
+      "campaign_wall_time_seconds": 4250.826,
+      "aggregate_device_time_seconds": 4250.826,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Measured end-to-end official_test campaign across all 1,154 designs on 1 x NVIDIA A100-SXM4-40GB + 30 vCPUs (4,250.8 s total = 3.684 s/case): 954.5 s overlapped Hugging Face .vtk download (12 threads) and CPU geometry preprocessing / 8-seed adaptive coarse-graph & prior extraction (24 workers, conservative upper bound since network I/O is included) + 3,296.3 s compiled BF16 8-seed 16x mirror TTA GPU inference and prediction export (chunk_size=65,536, 16 prefetch workers, 2.856 s/case GPU inference including one-time torch.compile warmup). Official FluidsBench scoring and packaging ran afterward and are excluded.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "NVIDIA A100-SXM4-40GB"
+      },
+      "devices_per_job": 1
+    }
+  },
+  "submitter_name": "Ian Hubbard",
+  "institution": "Independent",
+  "paper_url": "",
+  "submitted_at": "2026-12-23",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "note": "gMFMR (Graph Multi-Fidelity Multi-Resolution) single-model submission trained from scratch on official_train without external pretraining, ensembling, or test-time CFD retrieval.",
+  "dataset_id": "drivaernetplusplus",
+  "prediction_scope": "surface_only",
+  "parameter_count_millions": 12.093861,
+  "dataset": "DrivAerNet++",
+  "dataset_version": "drivaernetplusplus-native-pressure-v1-candidate",
+  "split": "Official test",
+  "split_id": "official_test",
+  "case_set_id": "official_test",
+  "split_sha256": "2a85162e323815fdc5e6d36e81eed8b981ba5dfbadfe4aad8dcf24cbe222b662",
+  "evaluation": {
+    "reference_version": "drivaernetplusplus-evaluator-v0.1-candidate",
+    "command": "python scripts/drivaernetplusplus.py evaluate-entry work/gmfmr-entry --output work/gmfmr-result --support-root support/drivaernetplusplus --workers 24 && python scripts/drivaernetplusplus.py package --evaluation-root work/gmfmr-result/evaluation --config work/gmfmr-entry/package-config.json --discretization-cases work/gmfmr-entry/discretization-cases.jsonl --checkpoint gmfmr-12m=checkpoints/gmfmr-12m-best.pt --output submissions/drivaernetplusplus/gmfmr-drivaernetplusplus-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "a080da8ae9268c6fdd18386f817f75473d372d4f328f7711f92ae2d307d5fa0f"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaernetplusplus-native-pressure-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaernetplusplus-native-pressure-support-v1/manifest.json",
+    "manifest_sha256": "924e171a3ec016cd246a81e4db58c190b112502f3f1e4f27965c1555a1f37ee3"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "cc6211c75f1e0893a00df41102948cb79eda2d15c6bae1b7174697af82f9990c"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "f8aecc909325117aaad440fec8ca63b4afdcc74745783aa7f7b5c4aff8d88d02",
+    "case_count": 1154
+  },
+  "metric_values": {
+    "overall_score": 86.84659561375638,
+    "surface_pressure_rel_l2": 13.153404386243619,
+    "surface_pressure_equal_entity_rel_l2": 13.628091436546233,
+    "surface_pressure_rel_l1": 8.980952130175929,
+    "surface_pressure_r2": 0.9670693607650662
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 1154,
+    "case_set_id": "official_test",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  }
+}
