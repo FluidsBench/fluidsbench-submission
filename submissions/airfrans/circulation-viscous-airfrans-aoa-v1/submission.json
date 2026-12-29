@@ -1,0 +1,1150 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "circulation-viscous-airfrans-aoa-v1",
+  "result_revision": {
+    "series_id": "circulation-viscous-airfrans-aoa",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial native two-dimensional prediction campaign."
+  },
+  "model": "Circulation-conditioned viscous operator ensemble",
+  "model_type": "Physics-guided",
+  "model_types": [
+    "Coordinate network",
+    "Physics-guided",
+    "Gaussian process",
+    "Deep ensemble"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "AoA extrapolation",
+  "split_id": "aoa_extrapolation",
+  "case_set_id": "aoa_extrapolation",
+  "split_sha256": "58621bbd012d3d14f45f49783696ddb4f03766bd2db144624c2d77711b17961b",
+  "parameter_count_millions": 2.045429,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "All learned components use 804 cases from this track only. Deterministic features use native mesh structure and inflow. Integrated force estimates condition the reconstructed fields. No external pretraining, CFD solve at inference, or direct force submission. Compute records cover the selected final fit and its own preprocessing, excluding research pilots.",
+    "architecture": {
+      "description": "The vortex sheet supplies an inviscid reference on each input mesh. Spatial MLPs learn the viscous correction and near-wall velocities. Reflected foil descriptors condition estimates of integrated drag and lift. After averaging the fields, the model adjusts the surface pressure by a weighted minimum-norm correction with a short, smooth normal extension. Official wall shear and both coefficients are derived from final native velocity and pressure.",
+      "total_parameter_count": 2045429,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 2037231,
+      "components": [
+        {
+          "id": "loads",
+          "family": "Exact Gaussian process regression",
+          "role": "Case-level force conditioning and surface pressure constraint",
+          "parameter_count": 8282,
+          "description": "Three log-drag regressors and two corrections to inviscid lift on original and reflected descriptors. RBF kernels with separate length scales plus affine covariance. Count includes posterior coefficients, kernel and noise parameters and fitted location and scale statistics. Stored input features are support data. Only kernel and noise parameters are directly optimized."
+        },
+        {
+          "id": "basis",
+          "family": "Linear vortex sheet",
+          "role": "Geometry-only velocity and incidence response",
+          "parameter_count": 0,
+          "description": "Piecewise linear vorticity on the native closed polyline. Midpoint impermeability and trailing-edge Kutta constraint, two orthogonal incident flows and analytical segment integration. Near-panel probes have a small geometry-based normal offset."
+        },
+        {
+          "id": "wall-1",
+          "family": "SiLU coordinate MLP",
+          "role": "Near-wall reconstruction",
+          "parameter_count": 134402,
+          "description": "wall-strip tangential velocity and auxiliary pressure. 6 hidden layers of width 160. The tangential prediction uses the estimated first-layer height and Reynolds number. The wall itself is no slip."
+        },
+        {
+          "id": "wall-2",
+          "family": "SiLU coordinate MLP",
+          "role": "Near-wall reconstruction",
+          "parameter_count": 134402,
+          "description": "wall-strip tangential velocity and auxiliary pressure. 6 hidden layers of width 160. The tangential prediction uses the estimated first-layer height and Reynolds number. The wall itself is no slip."
+        },
+        {
+          "id": "wall-3",
+          "family": "SiLU coordinate MLP",
+          "role": "Near-wall reconstruction",
+          "parameter_count": 134402,
+          "description": "wall-strip tangential velocity and auxiliary pressure. 6 hidden layers of width 160. The tangential prediction uses the estimated first-layer height and Reynolds number. The wall itself is no slip."
+        },
+        {
+          "id": "field-4",
+          "family": "SiLU coordinate MLP",
+          "role": "Velocity and pressure at native points",
+          "parameter_count": 230787,
+          "description": "circulation-adjusted tangent and normal residual. 7 hidden layers of width 192. The velocity update vanishes on the wall. The pressure reference is the dimensionless potential-flow pressure."
+        },
+        {
+          "id": "field-5",
+          "family": "SiLU coordinate MLP",
+          "role": "Velocity and pressure at native points",
+          "parameter_count": 230787,
+          "description": "circulation-adjusted Cartesian residual. 7 hidden layers of width 192. The velocity update vanishes on the wall. The pressure reference is the dimensionless potential-flow pressure."
+        },
+        {
+          "id": "field-6",
+          "family": "SiLU coordinate MLP",
+          "role": "Velocity and pressure at native points",
+          "parameter_count": 235395,
+          "description": "streamline-history velocity scaling. 7 hidden layers of width 192. The velocity update vanishes on the wall. The pressure reference is the dimensionless potential-flow pressure."
+        },
+        {
+          "id": "field-7",
+          "family": "SiLU coordinate MLP",
+          "role": "Velocity and pressure at native points",
+          "parameter_count": 230787,
+          "description": "Cartesian potential residual. 7 hidden layers of width 192. The velocity update vanishes on the wall. The pressure reference is the dimensionless potential-flow pressure."
+        },
+        {
+          "id": "field-8",
+          "family": "SiLU coordinate MLP",
+          "role": "Velocity and pressure at native points",
+          "parameter_count": 235395,
+          "description": "wall shear and pressure trace transport with a composite wall law. 7 hidden layers of width 192. The velocity update vanishes on the wall. The pressure reference is the dimensionless potential-flow pressure."
+        },
+        {
+          "id": "field-9",
+          "family": "SiLU coordinate MLP",
+          "role": "Velocity and pressure at native points",
+          "parameter_count": 235395,
+          "description": "edge-coordinate residual conditioned by the wall traces. 7 hidden layers of width 192. The velocity update vanishes on the wall. The pressure reference is the dimensionless potential-flow pressure."
+        },
+        {
+          "id": "field-10",
+          "family": "SiLU coordinate MLP",
+          "role": "Velocity and pressure at native points",
+          "parameter_count": 235395,
+          "description": "streamline-history velocity and pressure scaling. 7 hidden layers of width 192. The velocity update vanishes on the wall. The pressure reference is the dimensionless potential-flow pressure."
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "variant-wall-1",
+          "component_ids": [
+            "wall-1"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "strip-0",
+          "description": "Wall-layer scale variant 0."
+        },
+        {
+          "id": "variant-wall-2",
+          "component_ids": [
+            "wall-2"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "strip-1",
+          "description": "Wall-layer scale variant 1."
+        },
+        {
+          "id": "variant-wall-3",
+          "component_ids": [
+            "wall-3"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "strip-2",
+          "description": "Wall-layer scale variant 2."
+        },
+        {
+          "id": "variant-field-4",
+          "component_ids": [
+            "field-4"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "v3-field",
+          "description": "Randomly select 58000 native queries once per case and add all wall and first-layer points. A trailing r flag removes the explicit angle channel."
+        },
+        {
+          "id": "variant-field-5",
+          "component_ids": [
+            "field-5"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "v2-field",
+          "description": "Randomly select 58000 native queries once per case and add all wall and first-layer points. A trailing r flag removes the explicit angle channel."
+        },
+        {
+          "id": "variant-field-6",
+          "component_ids": [
+            "field-6"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "v4-field",
+          "description": "Randomly select 58000 native queries once per case and add all wall and first-layer points. A trailing r flag removes the explicit angle channel."
+        },
+        {
+          "id": "variant-field-7",
+          "component_ids": [
+            "field-7"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "v1-field",
+          "description": "Randomly select 58000 native queries once per case and add all wall and first-layer points. A trailing r flag removes the explicit angle channel."
+        },
+        {
+          "id": "variant-field-8",
+          "component_ids": [
+            "field-8"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "v6-field",
+          "description": "Randomly select 58000 native queries once per case and add all wall and first-layer points. A trailing r flag removes the explicit angle channel."
+        },
+        {
+          "id": "variant-field-9",
+          "component_ids": [
+            "field-9"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "v7r-field",
+          "description": "Randomly select 58000 native queries once per case and add all wall and first-layer points. A trailing r flag removes the explicit angle channel."
+        },
+        {
+          "id": "variant-field-10",
+          "component_ids": [
+            "field-10"
+          ],
+          "name": "Parameterization and training pool",
+          "value": "v5r-field",
+          "description": "Randomly select 58000 native queries once per case and add all wall and first-layer points. A trailing r flag removes the explicit angle channel."
+        },
+        {
+          "id": "reconstruction",
+          "name": "Field mixing and moment constraint",
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "value": "{\"chunk\": 65536, \"gp\": \"gp\", \"near_depth\": 8, \"near_gain\": 0.8, \"pressure_from_strip\": 0.35, \"pressure_weights\": [0.17416519086213506, 0.1840021698643629, 0.15618007767889222, 0.11918990669222457, 0.0883189415584974, 0.1435394659662225, 0.13460424737766544], \"projection\": {\"factor\": 0.0}, \"velocity_weights\": [0.17557021229363953, 0.11754437432522875, 0.265676377708231, 0.04185579253988529, 0.16441585706265355, 0.11046076755098576, 0.12447661851937603]}",
+          "description": "Weights follow field component order. The auxiliary layer model sets a blended tangential velocity in a short strip. The two pressure moments then match the case load estimates."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "coordinates",
+          "name": "Native domain points",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "description": "Original x and y. Derived distances, coordinate charts, wake and leading-edge coordinates and wall-scale functions."
+        },
+        {
+          "id": "topology",
+          "name": "Native cell incidence",
+          "domain": "mesh",
+          "component_count": 4,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "description": "Quadrilateral vertex connectivity and native cell numbering for chordwise and normal stations."
+        },
+        {
+          "id": "foil",
+          "name": "Boundary vertices and normals",
+          "domain": "curve",
+          "component_count": 4,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "description": "Native curve coordinates, inward normals and line connectivity. Derive tangent, curvature, surface speed, shear geometry and pressure weights."
+        },
+        {
+          "id": "shape",
+          "name": "Airfoil parameters",
+          "domain": "case",
+          "component_count": 4,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "description": "NACA four- or five-digit parameters from input metadata, three or four real descriptors, for mesh grading and thickness."
+        },
+        {
+          "id": "inflow",
+          "name": "Speed and incidence",
+          "domain": "global",
+          "component_count": 2,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "description": "Inlet speed and signed angle. Reynolds number uses chord one and kinematic viscosity 1.56e-5."
+        },
+        {
+          "id": "potential",
+          "name": "Two inviscid basis velocities",
+          "domain": "domain",
+          "component_count": 4,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "description": "Construct the operating velocity, incidence derivative, pressure and tangential response. Include distance and velocity integrals along surface streamlines for the wall model and history variants."
+        },
+        {
+          "id": "condition",
+          "name": "Estimated force coefficients",
+          "domain": "global",
+          "component_count": 2,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "description": "Predicted drag and lift from geometric and inviscid summaries. Computed inside the model."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "loads",
+            "basis",
+            "wall-1",
+            "wall-2",
+            "wall-3",
+            "field-4",
+            "field-5",
+            "field-6",
+            "field-7",
+            "field-8",
+            "field-9",
+            "field-10"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Airfoil-curve pressure, selected from the domain pressure prediction at the native surface points and reorganized onto the airfoil's native point order (methodology-contract.json explicitly allows this: 'may be derived by selecting the corresponding output')."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Unit chord. Velocity divided by inlet speed and kinematic pressure divided by half its square. Local charts reflect one side of the foil. GP inputs standardized on each training fold. Outputs are converted back to dimensional units.",
+      "preprocessing": "Use the native curve and cells, physical boundary layer distance and two vortex solutions. Project the lift and drag residual into pressure using the geometry and the first-layer velocity gradient. No fitted test statistics.",
+      "sampling": "Training pool sizes and seeds are specified per member. Field batches are three quarters random pool samples, one eighth wall samples and one eighth first-layer samples, with replacement. Strip models sample off-wall tangential targets. Inference covers each original node with no query subsampling."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "preparation",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "basis"
+          ],
+          "description": "Read native geometry and construct the two inviscid responses.",
+          "procedure": {
+            "kind": "other",
+            "description": "Deterministic preparation with one boundary solve per airfoil and batched velocity queries. No optimized weights.",
+            "duration": {
+              "description": "804 training cases, one pass."
+            }
+          },
+          "run_count": 1,
+          "stochastic": false,
+          "random_seeds": [],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.07386626926583834,
+            "aggregate_device_hours": 0.07386626926583834,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "Elapsed time for one GPU allocation including host geometry operations, native field reading, training target formation and feature writes."
+          }
+        },
+        {
+          "id": "global-regression",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "loads"
+          ],
+          "description": "Fit the pressure and shear integral regressors before training the point networks.",
+          "procedure": {
+            "kind": "other",
+            "description": "Standardize using only fitting data. Optimize regularized exact marginal likelihood with L-BFGS-B, at most 70 iterations per fit. Average log drag and antisymmetrize the lift increment. Neural inputs use only out-of-fold estimates.",
+            "duration": {
+              "description": "6 out-of-fold fits and one complete fit for each of five regressors."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            2926
+          ],
+          "compute": {
+            "hardware": "One AMD EPYC 7542 CPU host",
+            "accelerator": {
+              "type": "cpu",
+              "vendor": "AMD",
+              "model": "EPYC 7542"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.051930979882502774,
+            "aggregate_device_hours": 0.051930979882502774,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One CPU host allocation with 6 local workers for fold fits. Full-fit prediction parameters stored separately from fold estimates."
+          }
+        },
+        {
+          "id": "fit-wall-1",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-1"
+          ],
+          "description": "Fixed final step. Training pool of 811703 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smoothed absolute error on normalized tangential velocity and pressure.",
+              "weighting": "Square-root arc-length weights and per-case field norms."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 8192,
+              "unit": "wall-strip points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 65000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            125
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.016353099460005373,
+            "aggregate_device_hours": 0.016353099460005373,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-wall-2",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-2"
+          ],
+          "description": "Fixed final step. Training pool of 811703 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smoothed absolute error on normalized tangential velocity and pressure.",
+              "weighting": "Square-root arc-length weights and per-case field norms."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 8192,
+              "unit": "wall-strip points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 65000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            126
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.016674016717491517,
+            "aggregate_device_hours": 0.016674016717491517,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-wall-3",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-3"
+          ],
+          "description": "Fixed final step. Training pool of 811703 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smoothed absolute error on normalized tangential velocity and pressure.",
+              "weighting": "Square-root arc-length weights and per-case field norms."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 8192,
+              "unit": "wall-strip points",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 65000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            127
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.015883540091939114,
+            "aggregate_device_hours": 0.015883540091939114,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-field-4",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-4"
+          ],
+          "description": "Fixed final step. Training pool of 47864237 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Robust norm of dimensionless velocity errors and smooth absolute pressure coefficient error.",
+              "weighting": "Velocity error divided by a near-wall function with a positive floor. Pressure term scaled by 0.65 and inverse regularized case RMS pressure coefficient."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "native point queries",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 170000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            130
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.07384962853999848,
+            "aggregate_device_hours": 0.07384962853999848,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-field-5",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-5"
+          ],
+          "description": "Fixed final step. Training pool of 47864611 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Robust norm of dimensionless velocity errors and smooth absolute pressure coefficient error.",
+              "weighting": "Velocity error divided by a near-wall function with a positive floor. Pressure term scaled by 0.65 and inverse regularized case RMS pressure coefficient."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "native point queries",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 85000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            129
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.045164580568881424,
+            "aggregate_device_hours": 0.045164580568881424,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-field-6",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-6"
+          ],
+          "description": "Fixed final step. Training pool of 47865008 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Robust norm of dimensionless velocity errors and smooth absolute pressure coefficient error.",
+              "weighting": "Velocity error divided by a near-wall function with a positive floor. Pressure term scaled by 0.65 and inverse regularized case RMS pressure coefficient."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "native point queries",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 170000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            131
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.08764682833055203,
+            "aggregate_device_hours": 0.08764682833055203,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-field-7",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-7"
+          ],
+          "description": "Fixed final step. Training pool of 47864205 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Robust norm of dimensionless velocity errors and smooth absolute pressure coefficient error.",
+              "weighting": "Velocity error divided by a near-wall function with a positive floor. Pressure term scaled by 0.65 and inverse regularized case RMS pressure coefficient."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "native point queries",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 85000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            132
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.036665644835561076,
+            "aggregate_device_hours": 0.036665644835561076,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-field-8",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-8"
+          ],
+          "description": "Fixed final step. Training pool of 47864344 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Robust norm of dimensionless velocity errors and smooth absolute pressure coefficient error.",
+              "weighting": "Velocity error divided by a near-wall function with a positive floor. Pressure term scaled by 0.65 and inverse regularized case RMS pressure coefficient."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "native point queries",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 85000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            133
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.06685084921361219,
+            "aggregate_device_hours": 0.06685084921361219,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-field-9",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-9"
+          ],
+          "description": "Fixed final step. Training pool of 47863587 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Robust norm of dimensionless velocity errors and smooth absolute pressure coefficient error.",
+              "weighting": "Velocity error divided by a near-wall function with a positive floor. Pressure term scaled by 0.65 and inverse regularized case RMS pressure coefficient."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "native point queries",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 85000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            134
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.06593403383221205,
+            "aggregate_device_hours": 0.06593403383221205,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        },
+        {
+          "id": "fit-field-10",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "field-10"
+          ],
+          "description": "Fixed final step. Training pool of 47864708 point records.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Robust norm of dimensionless velocity errors and smooth absolute pressure coefficient error.",
+              "weighting": "Velocity error divided by a near-wall function with a positive floor. Pressure term scaled by 0.65 and inverse regularized case RMS pressure coefficient."
+            },
+            "optimizers": [
+              {
+                "name": "AdamW",
+                "learning_rate": 0.001,
+                "schedule": "Cosine to 0.003 of initial rate, updated at 20-step intervals. Weight decay 1e-5, betas (0.9, 0.98)."
+              }
+            ],
+            "batch": {
+              "value": 16384,
+              "unit": "native point queries",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 85000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            135
+          ],
+          "compute": {
+            "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 4090 D (24 GB)"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "campaign_wall_time_hours": 0.05904937956055316,
+            "aggregate_device_hours": 0.05904937956055316,
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "measurement_notes": "One GPU for feature assembly, optimization and checkpointing. Resume step 0. Shared preparation and global estimators are recorded separately."
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "ensemble",
+        "component_ids": [
+          "loads",
+          "wall-1",
+          "wall-2",
+          "wall-3",
+          "field-4",
+          "field-5",
+          "field-6",
+          "field-7",
+          "field-8",
+          "field-9",
+          "field-10"
+        ],
+        "sha256": "9dc7649e23b8e9ecd1cd1ff6791baa2770a8ab6fab0d9f0645973f006e3bbb89",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "One PyTorch file with neural state dictionaries, fitted GP support arrays, configuration and reconstruction constants.",
+        "role": "Complete inference state",
+        "selection_rule": "All member recipes and final optimizer steps fixed before evaluation using only the permitted training cases. No test-dependent selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "One NVIDIA GeForce RTX 4090 D (24564 MiB), AMD EPYC 7542 host",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 4090 D (24 GB)"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 1,
+      "devices_per_job": 1,
+      "case_count": 196,
+      "campaign_wall_time_seconds": 378.2002802147181,
+      "aggregate_device_time_seconds": 378.2002802147181,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "timing_protocol": "legacy_reported",
+      "measurement_notes": "Single GPU, serial cases. Sum of synchronized per-case wall times including native reads, feature computation, estimation, model inference, mapping back to the native points, transfer to host and NPZ writes. Excludes model load, hash checks, server interruptions and official scoring. FP32 neural network and float64 potential integration and load projection."
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Xinwei Cai",
+  "institution": "Yuansuan Technology",
+  "paper_url": "",
+  "submitted_at": "2026-12-29",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/circulation-viscous-airfrans-aoa-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "28ceb483ea3fe49a9c3b11671ed9a358cd05cbc27e3791bbd179121e87fb74ae"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "87b47cb6c0524e6f1e0f1079996ca007f2aa12924ef312af2d1d982df2558204"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "b1f59b761f22dcd44cfbe5d628e42c0c8b0e11f1f164afa03980908783595285",
+    "case_count": 196
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 0.8678304854867918,
+    "flow_domain_velocity_physical_rel_l2": 0.10613967449011172,
+    "flow_domain_velocity_rel_l1": 0.5536299941607487,
+    "flow_domain_pressure_rel_l2": 3.696782516686701,
+    "flow_domain_pressure_physical_rel_l2": 0.7778138193034981,
+    "flow_domain_pressure_rel_l1": 2.2666406603261615,
+    "surface_pressure_rel_l2": 1.6085222008353717,
+    "surface_pressure_equal_entity_rel_l2": 4.86449748679209,
+    "surface_pressure_rel_l1": 0.9054696601727122,
+    "surface_wall_shear_rel_l2": 1.74093703972642,
+    "surface_wall_shear_equal_entity_rel_l2": 2.8568471466501113,
+    "surface_wall_shear_rel_l1": 1.0565211145315125,
+    "cd_r2": 0.8391877270272903,
+    "cl_r2": 0.999962136663211,
+    "c_drag_mae": 0.0004818234502052036,
+    "c_lift_mae": 0.002362941320351086,
+    "velocity_profile_r2": 0.998969103887223,
+    "overall_score": 91.53336436387383,
+    "field_score": 87.94339898930359,
+    "force_score": 90.34974908816585,
+    "diagnostic_score": 99.8969103887223
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 196,
+    "case_set_id": "aoa_extrapolation",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
