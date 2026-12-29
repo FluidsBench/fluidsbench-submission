@@ -1,0 +1,840 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "local-rotated-v1",
+  "result_revision": {
+    "series_id": "local-rotated",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial frozen three-member field ensemble on the AoA extrapolation split."
+  },
+  "model": "Contour-history operator with rotated inflows (3 seeds)",
+  "model_type": "neural_operator",
+  "model_types": [
+    "neural_operator"
+  ],
+  "training_regime": "from_scratch",
+  "target_data_used": "official_train",
+  "external_pretraining": false,
+  "pretraining_data": [],
+  "dataset": "AirfRANS",
+  "dataset_id": "airfrans",
+  "dataset_version": "airfrans-native-v1",
+  "split": "AoA extrapolation",
+  "split_id": "aoa_extrapolation",
+  "case_set_id": "aoa_extrapolation",
+  "split_sha256": "58621bbd012d3d14f45f49783696ddb4f03766bd2db144624c2d77711b17961b",
+  "parameter_count_millions": 0.6975,
+  "methodology": {
+    "record_kind": "submitter_reported",
+    "record_note": "The rotated recipe was the primary candidate before official scoring. A locked measured-only control was scored alongside it. Only 804 aoa_train CFD cases were used for fitting, including both kernel teachers. Additional inflow conditions are synthetic scalar supervision on the same geometries. The new angles overlap part of the evaluation range. No external weights, CFD, test-derived fit statistics, force projection or test-time optimization. Separate earlier AirfRANS work used overlapping Full splits. No model or fitted state was transferred. This result contains information from AirfRANS (Bonnet et al., NeurIPS 2022, https://airfrans.readthedocs.io/en/latest/notes/dataset.html), available under the Open Database License v1.0 (https://opendatacommons.org/licenses/odbl/1-0/).",
+    "architecture": {
+      "description": "Three independent coupled wall and native-query operators. Each predicts a wall trace by integrating learned positive rates along two directed copies of a vortex-sheet contour. The frozen trace conditions a viscous residual decoder around the inviscid velocity, with a near-wall velocity limit and streamfunction-based wake coordinates. Take the equal-weight mean of three dimensionless native fields in CPU float64 before restoring units and applying the standard evaluator. No direct coefficient input or post-hoc adjustment.",
+      "total_parameter_count": 697500,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 697500,
+      "components": [
+        {
+          "id": "wall-216",
+          "family": "Contour integral neural operator",
+          "role": "Predict wall pressure and tangential shear for seed 216",
+          "description": "Two oriented passes with shared weights, 12 learned velocity-power rates, trapezoidal accumulation, global shape code and orientation blending. SiLU MLPs with a width-128 decoder.",
+          "parameter_count": 84794
+        },
+        {
+          "id": "query-216",
+          "family": "Conditional pointwise MLP",
+          "role": "Predict native velocity and pressure from the frozen wall trace and query features for seed 216",
+          "description": "A 26-component shape and inflow encoder emits 21 features. The decoder takes 43 local features and this context, with five width-160 SiLU hidden layers. Parallel, perpendicular and Cartesian velocity terms and a pressure residual are decoded on native nodes.",
+          "parameter_count": 147706
+        },
+        {
+          "id": "wall-781",
+          "family": "Contour integral neural operator",
+          "role": "Predict wall pressure and tangential shear for seed 781",
+          "description": "Two oriented passes with shared weights, 12 learned velocity-power rates, trapezoidal accumulation, global shape code and orientation blending. SiLU MLPs with a width-128 decoder.",
+          "parameter_count": 84794
+        },
+        {
+          "id": "query-781",
+          "family": "Conditional pointwise MLP",
+          "role": "Predict native velocity and pressure from the frozen wall trace and query features for seed 781",
+          "description": "A 26-component shape and inflow encoder emits 21 features. The decoder takes 43 local features and this context, with five width-160 SiLU hidden layers. Parallel, perpendicular and Cartesian velocity terms and a pressure residual are decoded on native nodes.",
+          "parameter_count": 147706
+        },
+        {
+          "id": "wall-5676",
+          "family": "Contour integral neural operator",
+          "role": "Predict wall pressure and tangential shear for seed 5676",
+          "description": "Two oriented passes with shared weights, 12 learned velocity-power rates, trapezoidal accumulation, global shape code and orientation blending. SiLU MLPs with a width-128 decoder.",
+          "parameter_count": 84794
+        },
+        {
+          "id": "query-5676",
+          "family": "Conditional pointwise MLP",
+          "role": "Predict native velocity and pressure from the frozen wall trace and query features for seed 5676",
+          "description": "A 26-component shape and inflow encoder emits 21 features. The decoder takes 43 local features and this context, with five width-160 SiLU hidden layers. Parallel, perpendicular and Cartesian velocity terms and a pressure residual are decoded on native nodes.",
+          "parameter_count": 147706
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "panels",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Contour panels",
+          "value": 384,
+          "description": "Cubic spline geometry with clustered points at both ends of each side. The trailing edge closes the 385 samples."
+        },
+        {
+          "id": "rates",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676"
+          ],
+          "name": "History rates",
+          "value": 12,
+          "description": "Learned positive rates per orientation."
+        },
+        {
+          "id": "wall-width",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676"
+          ],
+          "name": "Wall decoder width",
+          "value": 128,
+          "description": "Four hidden layers."
+        },
+        {
+          "id": "query-width",
+          "component_ids": [
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Query decoder width",
+          "value": 160,
+          "description": "Five hidden layers."
+        },
+        {
+          "id": "members",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Independent pairs",
+          "value": 3,
+          "description": "Seeds 216, 781, 5676. Each pair gets weight 1/3 at every node."
+        }
+      ],
+      "input_features": [
+        {
+          "id": "inflow",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Inlet speed and incidence",
+          "domain": "case",
+          "component_count": 2,
+          "description": "From the case identifier, in m/s and degrees. Convert angle to radians."
+        },
+        {
+          "id": "boundary",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Native curve geometry",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "Airfoil x,y coordinates and line connectivity determine cyclic order, tangents, spline and arclength."
+        },
+        {
+          "id": "potential",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Inviscid basis",
+          "domain": "curve",
+          "component_count": 2,
+          "description": "Linear vortex sheet with trailing-edge Kutta condition solved for horizontal and vertical unit inflows from geometry."
+        },
+        {
+          "id": "contour-state",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676"
+          ],
+          "name": "Contour coordinates and kinematics",
+          "domain": "curve",
+          "component_count": 12,
+          "description": "Seven orientation-dependent position, tangent and arc features plus five transformed inviscid speed features. The rate network also receives both inflow features."
+        },
+        {
+          "id": "shape",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Global shape and inflow code",
+          "domain": "case",
+          "component_count": 26,
+          "description": "Twelve ordinate samples per oriented side, normalized speed and signed incidence."
+        },
+        {
+          "id": "domain-xy",
+          "component_ids": [
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Native query position",
+          "domain": "domain",
+          "component_count": 2,
+          "description": "Native internal mesh x,y, in unchanged order. No flow fields."
+        },
+        {
+          "id": "distance",
+          "component_ids": [
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Geometric wall distance",
+          "domain": "domain",
+          "component_count": 1,
+          "description": "Negative of the supplied implicit_distance, in metres."
+        },
+        {
+          "id": "trace",
+          "component_ids": [
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Predicted wall state",
+          "domain": "curve",
+          "component_count": 3,
+          "description": "Pressure and the two components of shear from the seed-matched frozen wall model."
+        },
+        {
+          "id": "point-context",
+          "component_ids": [
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "name": "Derived local context",
+          "domain": "domain",
+          "component_count": 43,
+          "description": "Point, wall projection and potential-flow features including wall response, viscous scales and streamfunction relative to the trailing edge. Deterministic near-wall and potential-flow terms also enter the output transform."
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "two-dimensional-domain-native.U",
+          "domain": "domain",
+          "component_count": 2,
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "production": "direct_model_output",
+          "description": "Cartesian velocity (Ux, Uy) on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "two-dimensional-domain-native.p",
+          "domain": "domain",
+          "component_count": 1,
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "production": "direct_model_output",
+          "description": "Kinematic pressure on every native 2D flow-domain point."
+        },
+        {
+          "field_id": "airfoil-curve-native.p",
+          "domain": "curve",
+          "component_count": 1,
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Select predicted native domain pressure at wall points and reorder to the native airfoil curve in the reference evaluator."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Normalize velocity by inlet speed and kinematic pressure and integrated shear inputs by half its square. Encode speed as log(U/50) and signed incidence as eight times radians. Restore velocity in m/s and kinematic pressure in m^2/s^2 after ensemble averaging. Teacher descriptors standardized exclusively within aoa_train.",
+      "preprocessing": "Traverse native airfoil connectivity counterclockwise from the trailing edge, match wall coordinates to domain points, respline to 384 panels, solve a linear potential-flow basis. Interpolate measured wall targets and accumulate native integration weights on this grid during training. At inference use geometry, inlet and distance only. Derive potential flow and wake coordinates from geometry, and near-wall features from the predicted trace.",
+      "sampling": "All 804 measured training cases, sampled with replacement. Four weak angles per geometry from approximately -4.131 to 14.112 degrees, with no additional CFD fields. Volume batches draw 768 uniform samples and 256 from a fixed reweighted pool (weight 0.008 + 1[x>1]) per example. Every native domain point queried at inference in chunks of at most 65536. No random inference sampling."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "training-targets-and-query-bank",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-216",
+            "wall-781",
+            "wall-5676",
+            "query-216",
+            "query-781",
+            "query-5676"
+          ],
+          "description": "One shared auxiliary target and feature preparation for all six components. The two kernel fits only generate training labels. Neither is loaded at inference or counted in the deployed parameter total.",
+          "procedure": {
+            "kind": "other",
+            "description": "Fit standardized, centered cubic kernel ridge regressions on 804 measured cases for log drag (history descriptors, regularizer 1e-5) and lift minus inviscid lift (velocity descriptors, 0.001). Seed 501 generates four angles per geometry near the empirical training extrema, one near the lower edge and three near the upper. Targets are integral labels alone. Seed 617 selects a common 32768-node pool per case with replacement for volume training. Evaluate potential-flow features on this pool.",
+            "duration": {
+              "description": "One pass over 804 cases, two kernel solves and 3216 additional weak views."
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            501
+          ],
+          "compute": {
+            "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "measurement_notes": "One elapsed preparation interval including both CPU teacher fits and GPU query features. Count the allocated GPU throughout, including CPU work. Independent fixed query sampling seed 617. Excludes initial CFD extraction and canonical training-geometry cache construction shared with development.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 0.0008132816597222043,
+            "aggregate_device_hours": 0.0008132816597222043
+          }
+        },
+        {
+          "id": "train-wall-216",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-216"
+          ],
+          "description": "Seed 216. Random initialization on the 804 AoA training cases. 18 measured and 6 weak views drawn with replacement per update.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smoothed absolute wall Cp and shear errors plus absolute measured integrated drag and lift errors. Weak views contribute smoothed absolute integrated drag and lift errors only.",
+              "weighting": "Measured point errors scaled by 1+0.28|Cp|, shear weight 55. Force terms weight lift by 0.12 relative to drag. With b rising linearly from 0 to 2.5 by 40% of updates, measured force weight is 0.5+0.65b and weak weight is 0.35b. Weak smoothing scales are 0.00012 and 0.002."
+            },
+            "optimizers": [
+              {
+                "name": "Fused AdamW, weight decay 0.008",
+                "learning_rate": 0.0017,
+                "schedule": "Cosine decay to 1e-5 over the fixed optimizer steps."
+              }
+            ],
+            "batch": {
+              "value": 24,
+              "unit": "18 measured and 6 weak contour views",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 52000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            216
+          ],
+          "compute": {
+            "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "measurement_notes": "One GPU allocated for the timed synchronized training loop (125.923482253 s). Excludes checkpoint serialization, earlier exploration and the separately trained measured-only control.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 0.034978745070277706,
+            "aggregate_device_hours": 0.034978745070277706
+          }
+        },
+        {
+          "id": "train-query-216",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "query-216"
+          ],
+          "description": "Seed 216. Random initialization on the 804 AoA training cases. Freeze wall-216 and train the paired query network on measured fields only.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean sqrt((prediction-target)^2 + 4e-8) in normalized Ux, Uy and pressure.",
+              "weighting": "Mean over all components, examples and sampled points. One quarter of each point batch comes from a downstream-enriched pool."
+            },
+            "optimizers": [
+              {
+                "name": "Fused AdamW, weight decay 0.006",
+                "learning_rate": 0.0016,
+                "schedule": "Cosine decay to 1e-5 over the fixed optimizer steps."
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "measured cases with 1024 query points each",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 49000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            216
+          ],
+          "compute": {
+            "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "measurement_notes": "One GPU allocated for the timed synchronized training loop (47.435914965 s). Includes a further 0.314341459 s for loading and generating frozen wall features and query pools. Excludes checkpoint serialization, earlier exploration and the separately trained measured-only control.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 0.013263960117777869,
+            "aggregate_device_hours": 0.013263960117777869
+          }
+        },
+        {
+          "id": "train-wall-781",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-781"
+          ],
+          "description": "Seed 781. Random initialization on the 804 AoA training cases. 18 measured and 6 weak views drawn with replacement per update.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smoothed absolute wall Cp and shear errors plus absolute measured integrated drag and lift errors. Weak views contribute smoothed absolute integrated drag and lift errors only.",
+              "weighting": "Measured point errors scaled by 1+0.28|Cp|, shear weight 55. Force terms weight lift by 0.12 relative to drag. With b rising linearly from 0 to 2.5 by 40% of updates, measured force weight is 0.5+0.65b and weak weight is 0.35b. Weak smoothing scales are 0.00012 and 0.002."
+            },
+            "optimizers": [
+              {
+                "name": "Fused AdamW, weight decay 0.008",
+                "learning_rate": 0.0017,
+                "schedule": "Cosine decay to 1e-5 over the fixed optimizer steps."
+              }
+            ],
+            "batch": {
+              "value": 24,
+              "unit": "18 measured and 6 weak contour views",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 52000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            781
+          ],
+          "compute": {
+            "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "measurement_notes": "One GPU allocated for the timed synchronized training loop (125.158524085 s). Excludes checkpoint serialization, earlier exploration and the separately trained measured-only control.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 0.03476625669027777,
+            "aggregate_device_hours": 0.03476625669027777
+          }
+        },
+        {
+          "id": "train-query-781",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "query-781"
+          ],
+          "description": "Seed 781. Random initialization on the 804 AoA training cases. Freeze wall-781 and train the paired query network on measured fields only.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean sqrt((prediction-target)^2 + 4e-8) in normalized Ux, Uy and pressure.",
+              "weighting": "Mean over all components, examples and sampled points. One quarter of each point batch comes from a downstream-enriched pool."
+            },
+            "optimizers": [
+              {
+                "name": "Fused AdamW, weight decay 0.006",
+                "learning_rate": 0.0016,
+                "schedule": "Cosine decay to 1e-5 over the fixed optimizer steps."
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "measured cases with 1024 query points each",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 49000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            781
+          ],
+          "compute": {
+            "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "measurement_notes": "One GPU allocated for the timed synchronized training loop (47.090419276 s). Includes a further 0.286380944 s for loading and generating frozen wall features and query pools. Excludes checkpoint serialization, earlier exploration and the separately trained measured-only control.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 0.013160222283333446,
+            "aggregate_device_hours": 0.013160222283333446
+          }
+        },
+        {
+          "id": "train-wall-5676",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "wall-5676"
+          ],
+          "description": "Seed 5676. Random initialization on the 804 AoA training cases. 18 measured and 6 weak views drawn with replacement per update.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Smoothed absolute wall Cp and shear errors plus absolute measured integrated drag and lift errors. Weak views contribute smoothed absolute integrated drag and lift errors only.",
+              "weighting": "Measured point errors scaled by 1+0.28|Cp|, shear weight 55. Force terms weight lift by 0.12 relative to drag. With b rising linearly from 0 to 2.5 by 40% of updates, measured force weight is 0.5+0.65b and weak weight is 0.35b. Weak smoothing scales are 0.00012 and 0.002."
+            },
+            "optimizers": [
+              {
+                "name": "Fused AdamW, weight decay 0.008",
+                "learning_rate": 0.0017,
+                "schedule": "Cosine decay to 1e-5 over the fixed optimizer steps."
+              }
+            ],
+            "batch": {
+              "value": 24,
+              "unit": "18 measured and 6 weak contour views",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 52000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            5676
+          ],
+          "compute": {
+            "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "measurement_notes": "One GPU allocated for the timed synchronized training loop (124.957858853 s). Excludes checkpoint serialization, earlier exploration and the separately trained measured-only control.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 0.03471051634805564,
+            "aggregate_device_hours": 0.03471051634805564
+          }
+        },
+        {
+          "id": "train-query-5676",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "query-5676"
+          ],
+          "description": "Seed 5676. Random initialization on the 804 AoA training cases. Freeze wall-5676 and train the paired query network on measured fields only.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean sqrt((prediction-target)^2 + 4e-8) in normalized Ux, Uy and pressure.",
+              "weighting": "Mean over all components, examples and sampled points. One quarter of each point batch comes from a downstream-enriched pool."
+            },
+            "optimizers": [
+              {
+                "name": "Fused AdamW, weight decay 0.006",
+                "learning_rate": 0.0016,
+                "schedule": "Cosine decay to 1e-5 over the fixed optimizer steps."
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "measured cases with 1024 query points each",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "optimizer_steps": 49000
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            5676
+          ],
+          "compute": {
+            "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "GeForce RTX 5090"
+            },
+            "hardware_identity_basis": "machine_recorded",
+            "max_concurrent_device_count": 1,
+            "devices_per_job": 1,
+            "measurement_notes": "One GPU allocated for the timed synchronized training loop (47.049397057 s). Includes a further 0.287446035 s for loading and generating frozen wall features and query pools. Excludes checkpoint serialization, earlier exploration and the separately trained measured-only control.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "campaign_wall_time_hours": 0.013149123081111106,
+            "aggregate_device_hours": 0.013149123081111106
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "transallrotated216",
+        "component_ids": [
+          "wall-216"
+        ],
+        "sha256": "1a2e1a02a83e03aa2309cf6fa345f43d904bb11412b02d90bb1feba5a1925ea2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transallrotated216.pt, PyTorch state_dict, 348050 bytes",
+        "role": "Final averaged wall weights for seed 216",
+        "selection_rule": "Fixed final update 52000. Moving average updated every fifth optimizer step with interpolation weight max(0.03,5/step). No validation or test checkpoint selection."
+      },
+      {
+        "id": "fullrotated216",
+        "component_ids": [
+          "query-216"
+        ],
+        "sha256": "beaeea5b8903eded73d8df155611b457e8b621dd1d62de33e6f991917f954695",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "fullrotated216.pt, PyTorch state_dict, 597037 bytes",
+        "role": "Final averaged query weights for seed 216",
+        "selection_rule": "Fixed final update 49000. Moving average updated every fifth optimizer step with interpolation weight max(0.03,5/step). No validation or test checkpoint selection."
+      },
+      {
+        "id": "transallrotated781",
+        "component_ids": [
+          "wall-781"
+        ],
+        "sha256": "4aae778558f4ba93d64c9cfe47cb3a6d40be922ceb17575b625294ec67a6f1df",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transallrotated781.pt, PyTorch state_dict, 348050 bytes",
+        "role": "Final averaged wall weights for seed 781",
+        "selection_rule": "Fixed final update 52000. Moving average updated every fifth optimizer step with interpolation weight max(0.03,5/step). No validation or test checkpoint selection."
+      },
+      {
+        "id": "fullrotated781",
+        "component_ids": [
+          "query-781"
+        ],
+        "sha256": "e80b1a2bbff42018bf2a3fff4b9cd3ab0922105d11dd2707b60052c7f327e0a2",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "fullrotated781.pt, PyTorch state_dict, 597037 bytes",
+        "role": "Final averaged query weights for seed 781",
+        "selection_rule": "Fixed final update 49000. Moving average updated every fifth optimizer step with interpolation weight max(0.03,5/step). No validation or test checkpoint selection."
+      },
+      {
+        "id": "transallrotated5676",
+        "component_ids": [
+          "wall-5676"
+        ],
+        "sha256": "693e4ae7c14a1cfc4854c778cd8e26d36b97d1b30f153a1266718cb1595d9828",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "transallrotated5676.pt, PyTorch state_dict, 348050 bytes",
+        "role": "Final averaged wall weights for seed 5676",
+        "selection_rule": "Fixed final update 52000. Moving average updated every fifth optimizer step with interpolation weight max(0.03,5/step). No validation or test checkpoint selection."
+      },
+      {
+        "id": "fullrotated5676",
+        "component_ids": [
+          "query-5676"
+        ],
+        "sha256": "7369ec33b07e2bae55cffbdd4bad0f8bfc70bdc265c92f7be2458d84c8e48480",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "fullrotated5676.pt, PyTorch state_dict, 597037 bytes",
+        "role": "Final averaged query weights for seed 5676",
+        "selection_rule": "Fixed final update 49000. Moving average updated every fifth optimizer step with interpolation weight max(0.03,5/step). No validation or test checkpoint selection."
+      }
+    ],
+    "inference_compute": {
+      "hardware": "Single NVIDIA GeForce RTX 5090 (32 GiB)",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "GeForce RTX 5090"
+      },
+      "hardware_identity_basis": "machine_recorded",
+      "max_concurrent_device_count": 1,
+      "devices_per_job": 1,
+      "status": "measured",
+      "timing_protocol": "fluidsbench-complete-case-v1",
+      "case_count": 196,
+      "campaign_wall_time_seconds": 14.260024570998212,
+      "aggregate_device_time_seconds": 14.260024570998212,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "max_concurrent_jobs": 1,
+      "setup_wall_time_seconds": 1.912598908005748,
+      "peak_device_memory_bytes": 207203328,
+      "campaign_runs": [
+        {
+          "wall_time_seconds": 14.260024570998212,
+          "aggregate_device_time_seconds": 14.260024570998212
+        }
+      ],
+      "execution": {
+        "precision": "mixed",
+        "batch_size": 1,
+        "batch_unit": "one case per model, native query decoder chunks up to 65536",
+        "warmup_cases": 1,
+        "software": "Python 3.12.3, PyTorch 2.13.0+cu130, CUDA 13.0, Triton 3.7.1, NumPy 2.5.1, SciPy 1.18.0, PyVista 0.48.4",
+        "notes": "FP32 PyTorch matmul precision high (TF32 permitted), FP32 Triton, CPU double geometry calculations and averaging. Recompute the contour bank for the full split in memory. All three member forwards are serial on one GPU."
+      },
+      "measurement_notes": "One dedicated timing replay from the same six frozen files, with exact equality checked against all archived native arrays after timing. Start with raw geometry and distance arrays on host. Include geometric preprocessing, transfers, feature construction, all three models, all queries, CPU mean, unit restoration, native ordering and selection of curve pressure. Synchronize before start and stop. Exclude input reads, setup and one training-case warmup, file writes, evaluator-derived shear, forces, profiles and scoring. One GPU allocated throughout. Peak is PyTorch maximum allocated device memory."
+    },
+    "format": "fluidsbench-method-v1"
+  },
+  "submitter_name": "Jakob Schwarzmaier",
+  "institution": "Independent researcher",
+  "paper_url": "",
+  "submitted_at": "2026-12-29",
+  "evaluation": {
+    "reference_version": "airfrans-scoring-v2",
+    "command": "python scripts/airfrans.py evaluate-entry <entry> --dataset-root <Dataset> --support-root <support> --output <work/result> --resume; python scripts/airfrans.py package --evaluation-root <work/result>/evaluation --config <entry>/package-config.json --discretization-cases <entry>/discretization-cases.jsonl --output submissions/airfrans/local-rotated-v1",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "6608021fe15b98f15d3f7af9770bc23996c419d643b320a11f7eafda02c45177"
+  },
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "ODbL-1.0"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "airfrans-native-support-v1",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/airfrans-native-support-v1/manifest.json",
+    "manifest_sha256": "18231e558012d74c39ed4df4083ee2d5a60e7b9c6492ed3c10496a3ca70fd606"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "f401001d9609e1bec93ba57c59ed30dc1cda8cce4d9eb4fcaf816d7163f5f3b6"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "05aac4c733ac454e926afe19c67c1f8d014a6475f3c241937a4f648439817e33",
+    "case_count": 196
+  },
+  "metric_values": {
+    "flow_domain_velocity_rel_l2": 1.098807929404945,
+    "flow_domain_velocity_physical_rel_l2": 0.1342918882839455,
+    "flow_domain_velocity_rel_l1": 0.6403809429501742,
+    "flow_domain_pressure_rel_l2": 3.7610938222846397,
+    "flow_domain_pressure_physical_rel_l2": 0.9441825468047125,
+    "flow_domain_pressure_rel_l1": 2.3236050266630337,
+    "surface_pressure_rel_l2": 1.6628240246019723,
+    "surface_pressure_equal_entity_rel_l2": 4.820393901188861,
+    "surface_pressure_rel_l1": 0.9569821926079953,
+    "surface_wall_shear_rel_l2": 2.363645955716554,
+    "surface_wall_shear_equal_entity_rel_l2": 3.4661371681388857,
+    "surface_wall_shear_rel_l1": 1.2799124094823884,
+    "cd_r2": 0.8457666652605289,
+    "cl_r2": 0.9999536384385697,
+    "c_drag_mae": 0.00040150318341358455,
+    "c_lift_mae": 0.002574416669918043,
+    "velocity_profile_r2": 0.9993581583608445,
+    "overall_score": 90.94443752657521,
+    "field_score": 86.54889440852095,
+    "force_score": 90.74414545317453,
+    "diagnostic_score": 99.93581583608446
+  },
+  "profile_data": {
+    "format": "fluidsbench-profile-chunks-v1",
+    "index_file": "profiles/index.json",
+    "case_count": 196,
+    "case_set_id": "aoa_extrapolation",
+    "profile_ground_truth_release_id": "airfrans-native-profile-truth-v1",
+    "profile_ground_truth_manifest_sha256": "a0d752e9d92fc7ad78cbfcf065c939a817d64a068cc8e83cc2a91d02c2aba805"
+  },
+  "note": "AirfRANS submission; forces and profiles are derived from the predicted native fields."
+}
