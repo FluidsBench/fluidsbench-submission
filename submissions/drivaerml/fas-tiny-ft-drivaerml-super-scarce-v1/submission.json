@@ -1,0 +1,487 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/submission.schema.json",
+  "schema_version": "3.0",
+  "submission_id": "fas-tiny-ft-drivaerml-super-scarce-v1",
+  "result_revision": {
+    "series_id": "fas-tiny-ft-drivaerml-super-scarce",
+    "version": 1,
+    "supersedes": null,
+    "change_summary": "Initial submitted result."
+  },
+  "model": "fas-tiny",
+  "model_type": "Transformer",
+  "model_types": [
+    "Transformer",
+    "Point cloud",
+    "Pretrained"
+  ],
+  "training_regime": "pretrained_official_train",
+  "target_data_used": "official_train",
+  "external_pretraining": true,
+  "pretraining_data": [
+    "Submitter's own steady OpenFOAM simulations, 18,029 external-flow cases around arbitrary bodies (4,871 of them laminar, below Reynolds number 1e4); contains no DrivAerML, AhmedML or WindsorML case (80 cases are own parametric Ahmed-like bodies, 81 own parametric car-like bodies)"
+  ],
+  "methodology": {
+    "format": "fluidsbench-method-v1",
+    "record_kind": "submitter_reported",
+    "record_note": "Pretrained on 18,029 own steady OpenFOAM simulations, none of them from AhmedML, WindsorML or DrivAerML. Fine-tuned on the 11 official super_scarce training runs only; the setting was chosen on validation runs.",
+    "architecture": {
+      "description": "Ball-token transformer from geometry to fields. Per draw, 32,768 surface polygons and 98,304 generated volume points around the car are grouped into balls of 128 nearest points; each ball becomes one token; a transformer mixes the tokens; a small decoder reads the fields at any query point from the balls that contain it. No mesh connectivity is used.",
+      "total_parameter_count": 255609353,
+      "parameter_count_basis": "exact",
+      "submitter_trainable_parameter_count": 255609353,
+      "components": [
+        {
+          "id": "geo",
+          "family": "Point network",
+          "role": "Encodes the points of one ball",
+          "description": "Shared MLP with max pooling over the 64 encoded points of a ball (15 features per point: local position, wall distance, radius of the ball, surface flag, direction from the wall, wall normal, curvature, floor height).",
+          "parameter_count": 430336
+        },
+        {
+          "id": "tok",
+          "family": "MLP",
+          "role": "Ball token",
+          "description": "Two-layer MLP from the pooled ball feature and 4 ball scalars to the trunk width.",
+          "parameter_count": 1579008
+        },
+        {
+          "id": "pos",
+          "family": "Fourier features + linear",
+          "role": "Ball position",
+          "description": "Fourier embedding of the ball centre.",
+          "parameter_count": 65536
+        },
+        {
+          "id": "cond",
+          "family": "Fourier features + linear",
+          "role": "Case condition",
+          "description": "Embedding of the logarithm of the Reynolds number and a floor flag.",
+          "parameter_count": 270080
+        },
+        {
+          "id": "blocks",
+          "family": "Transformer",
+          "role": "Trunk",
+          "description": "20 pre-norm transformer blocks, width 1024, 16 heads, rotary position encoding of the ball centres.",
+          "parameter_count": 251924480
+        },
+        {
+          "id": "norm",
+          "family": "Layer norm",
+          "role": "Trunk output norm",
+          "description": "Final layer norm of the trunk.",
+          "parameter_count": 2048
+        },
+        {
+          "id": "decoder",
+          "family": "Point decoder",
+          "role": "Fields at query points",
+          "description": "Projects each ball token to a 512-wide latent; a 4-layer MLP conditioned on it maps a query point's local record to 9 channels (surface Cp, wall shear vector, volume Cp, velocity vector, vorticity magnitude). A query is decoded from up to 4 balls that contain it, smallest distance relative to the ball radius first, averaged with inverse relative distance.",
+          "parameter_count": 1337865
+        }
+      ],
+      "key_hyperparameters": [
+        {
+          "id": "trunk-width",
+          "component_ids": [
+            "blocks"
+          ],
+          "name": "width",
+          "value": 1024,
+          "description": "Hidden width of the trunk"
+        },
+        {
+          "id": "trunk-depth",
+          "component_ids": [
+            "blocks"
+          ],
+          "name": "depth",
+          "value": 20,
+          "description": "Transformer blocks"
+        },
+        {
+          "id": "trunk-heads",
+          "component_ids": [
+            "blocks"
+          ],
+          "name": "heads",
+          "value": 16,
+          "description": "Attention heads"
+        },
+        {
+          "id": "ball-size",
+          "component_ids": [
+            "geo"
+          ],
+          "name": "points per ball",
+          "value": 128,
+          "description": "Nearest points per ball; every second one (64) is encoded"
+        },
+        {
+          "id": "decoder-width",
+          "component_ids": [
+            "decoder"
+          ],
+          "name": "decoder width",
+          "value": 512,
+          "description": "Decoder latent width, 4 layers"
+        }
+      ],
+      "input_features": [
+        {
+          "id": "surface-points",
+          "component_ids": [
+            "geo",
+            "tok",
+            "pos",
+            "decoder"
+          ],
+          "name": "surface points",
+          "domain": "surface",
+          "component_count": 7,
+          "description": "Centre, outward normal and area (used for the draw) of 32,768 native polygons; local curvature derived from them"
+        },
+        {
+          "id": "volume-points",
+          "component_ids": [
+            "geo",
+            "tok",
+            "pos",
+            "decoder"
+          ],
+          "name": "volume points",
+          "domain": "volume",
+          "component_count": 3,
+          "description": "Positions; wall distance, direction from the wall and wall normal are derived from the nearest of the drawn surface polygons"
+        },
+        {
+          "id": "reynolds",
+          "component_ids": [
+            "cond"
+          ],
+          "name": "Reynolds number",
+          "domain": "case",
+          "component_count": 1,
+          "description": "log10 of the Reynolds number on the car's longest principal extent (U = 38.889 m/s, nu = 1.507e-5 m^2/s)"
+        },
+        {
+          "id": "floor",
+          "component_ids": [
+            "cond",
+            "geo",
+            "tok",
+            "decoder"
+          ],
+          "name": "floor",
+          "domain": "case",
+          "component_count": 1,
+          "description": "Flag and height of the ground plane (lowest point of the volume mesh)"
+        }
+      ],
+      "predicted_fields": [
+        {
+          "field_id": "surface_native_cells.pMeanTrim",
+          "domain": "surface",
+          "component_count": 1,
+          "component_ids": [
+            "decoder"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Decoded pressure coefficient at every native polygon centre, times 0.5 U^2 (kinematic pressure)."
+        },
+        {
+          "field_id": "surface_native_cells.wallShearStressMeanTrim",
+          "domain": "surface",
+          "component_count": 3,
+          "component_ids": [
+            "decoder"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Decoded skin-friction vector at every native polygon centre, times 0.5 U^2."
+        },
+        {
+          "field_id": "volume_native_cells.pMeanTrim",
+          "domain": "volume",
+          "component_count": 1,
+          "component_ids": [
+            "decoder"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Decoded pressure coefficient at every native cell centre, times 0.5 U^2; 0 outside the model's box."
+        },
+        {
+          "field_id": "volume_native_cells.UMeanTrim",
+          "domain": "volume",
+          "component_count": 3,
+          "component_ids": [
+            "decoder"
+          ],
+          "production": "derived_from_model_output",
+          "description": "Decoded velocity over free-stream speed at every native cell centre, times U; free stream outside the model's box."
+        }
+      ]
+    },
+    "data_handling": {
+      "normalization": "Per-channel mean and standard deviation of the pretrained model (from the pretraining cases); not refitted. No DrivAerML value enters them.",
+      "preprocessing": "Each case is moved to the area centroid of its surface and scaled by its longest principal extent; fields are non-dimensional (pressure coefficient, skin friction, velocity over free-stream speed). U = 38.889 m/s and nu = 1.507e-5 m^2/s convert to the official units. Cell centres are the mean of the cell's vertices. The vorticity magnitude, a training target that is not scored, comes from a least-squares gradient of the vertex velocities of the cell.",
+      "sampling": "Training: 1,000,000 random polygons and 1,500,000 random cells inside the model's box are kept per training run; each sample draws 8,192 to 32,768 polygons (area-weighted in three of four samples, else uniform) and up to 98,304 cells to a fixed wall-distance histogram; short histogram bins are not refilled, so a sample has 14,763 to 59,104 cells (660 draws measured). 2,176 balls per sample. These draws are not seeded. Inference: every native polygon and cell is a query; the input is 32,768 area-weighted polygons and generated volume points, drawn with seeds 0 to 3, and the 4 predictions are averaged (included in the compute record). 0.03 to 0.04 % of the cells of each case lie outside the model's box and get the free stream (U along x, zero pressure). bfloat16 autocast at inference."
+    },
+    "training": {
+      "stages": [
+        {
+          "id": "pretraining",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geo",
+            "tok",
+            "pos",
+            "cond",
+            "blocks",
+            "norm",
+            "decoder"
+          ],
+          "description": "Pretraining of all weights from random initialisation on the 18,029 own steady simulations (no DrivAerML data), with masked training: in three quarters of the batches part of the balls also show their fields and the rest is predicted; in one quarter nothing is shown.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error on normalised channels at the decoded points",
+              "weighting": "0.5 x mean of the 4 surface channels + 0.5 x mean of the 5 volume channels"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW; betas 0.9 / 0.95; weight decay 0.05; gradient clip 1.0; EMA of the weights",
+                "learning_rate": 0.0002,
+                "schedule": "linear warmup over 2,000 steps, then cosine decay to 2e-6"
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "cases per optimizer step",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 16.64,
+              "optimizer_steps": 18750
+            }
+          },
+          "run_count": 1,
+          "stochastic": true,
+          "random_seeds": [
+            1234
+          ],
+          "compute": {
+            "hardware": "1 x NVIDIA A40",
+            "max_concurrent_device_count": 1,
+            "campaign_wall_time_hours": 15.37,
+            "aggregate_device_hours": 15.37,
+            "measurement_notes": "Scheduler elapsed time of the one job that ran all 18,750 steps. The seed covers the network and order of the cases; the point draws are not seeded. Predecessor models and development runs are not included.",
+            "measurement_basis": "measured",
+            "cost_scope": "final_training",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A40"
+            },
+            "devices_per_job": 1,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        },
+        {
+          "id": "finetune-drivaerml-super-scarce",
+          "status": "performed_by_submitter",
+          "component_ids": [
+            "geo",
+            "tok",
+            "pos",
+            "cond",
+            "blocks",
+            "norm",
+            "decoder"
+          ],
+          "description": "Fine-tune of all weights on the 11 official super_scarce training runs, forward prediction only (nothing shown). Two settings were run (a: 64,000 samples at 5e-5; b: 128,000 samples at 1e-4); b is submitted and described here. The final weights (EMA, last step) are used; no step selection.",
+          "procedure": {
+            "kind": "gradient_based",
+            "loss": {
+              "description": "Mean squared error on normalised channels at the decoded points",
+              "weighting": "0.5 x mean of the 4 surface channels + 0.5 x mean of the 5 volume channels"
+            },
+            "optimizers": [
+              {
+                "name": "AdamW; betas 0.9 / 0.95; weight decay 0.05; gradient clip 1.0; EMA of the weights",
+                "learning_rate": 0.0001,
+                "schedule": "linear warmup over 200 steps, then cosine decay to 2e-6"
+              }
+            ],
+            "batch": {
+              "value": 16,
+              "unit": "cases per optimizer step",
+              "gradient_accumulation_steps": 1
+            },
+            "duration": {
+              "epochs": 11636.36,
+              "optimizer_steps": 8000
+            }
+          },
+          "run_count": 2,
+          "stochastic": true,
+          "random_seeds": [
+            1234,
+            1234
+          ],
+          "compute": {
+            "hardware": "NVIDIA A100-SXM4-80GB, 1 GPU per run",
+            "max_concurrent_device_count": 2,
+            "campaign_wall_time_hours": 7.27,
+            "aggregate_device_hours": 10.38,
+            "measurement_notes": "Scheduler elapsed time of the two jobs (a 3 h 13 min 14 s, b 7 h 9 min 40 s), including export of the weights and prediction of the 11 validation runs; wall time from the start of a to the end of b. Models for other splits are not included. The seed covers the network and order of the cases; the point draws are not seeded.",
+            "measurement_basis": "measured",
+            "cost_scope": "mixed",
+            "accelerator": {
+              "type": "gpu",
+              "vendor": "NVIDIA",
+              "model": "A100-SXM4-80GB"
+            },
+            "devices_per_job": 1,
+            "hardware_identity_basis": "machine_recorded"
+          }
+        }
+      ]
+    },
+    "checkpoints": [
+      {
+        "id": "fas-tiny-ft",
+        "component_ids": [
+          "geo",
+          "tok",
+          "pos",
+          "cond",
+          "blocks",
+          "norm",
+          "decoder"
+        ],
+        "sha256": "34783de6179a9204b7535e0ddcd6fc6e7bdaa2380c171ad83861d0363e38758a",
+        "digest_scope": "raw_loaded_file",
+        "bytes_description": "fas-fb_drivaer_super_scarce_b.safetensors, 1022463748 bytes, as loaded for inference",
+        "role": "All weights of the fine-tuned model (EMA)",
+        "selection_rule": "Of two fine-tune settings, the one with the higher score on 11 official validation runs, by a rule written before training; recorded before the test predictions started. Last training step, no step selection."
+      }
+    ],
+    "inference_compute": {
+      "status": "measured",
+      "hardware": "1 x NVIDIA A40",
+      "max_concurrent_device_count": 1,
+      "case_count": 50,
+      "campaign_wall_time_seconds": 28355.0,
+      "aggregate_device_time_seconds": 28355.0,
+      "includes_preprocessing": true,
+      "includes_mapping": true,
+      "measurement_notes": "Scheduler elapsed time of the one job (7 h 52 min 35 s) that predicted all 50 cases with 4 draws each. It includes loading the model and the prepared geometry, building the inputs, decoding every native polygon and cell in blocks of 65,536, averaging and writing the predictions (28,343 s are logged inside the cases). The preparation of the geometry from the native files (cell centres, polygon normals and areas) ran before on CPUs and is not included.",
+      "accelerator": {
+        "type": "gpu",
+        "vendor": "NVIDIA",
+        "model": "A40"
+      },
+      "devices_per_job": 1,
+      "hardware_identity_basis": "machine_recorded"
+    }
+  },
+  "submitter_name": "Jonas Weidner and Julian McGinnis",
+  "institution": "TUM - AI-IDT lab",
+  "paper_url": "https://flow-around-stuff.com",
+  "submitted_at": "2026-12-30",
+  "reproducibility": {
+    "contract_version": "open-reproducibility-3.0",
+    "access": "public",
+    "public_test_data_use": "evaluation_only",
+    "result_data_license_spdx": "CC-BY-4.0"
+  },
+  "dataset_id": "drivaerml",
+  "prediction_scope": "surface_and_volume",
+  "parameter_count_millions": 255.609353,
+  "dataset": "DrivAerML",
+  "dataset_version": "drivaerml-native-v3-candidate",
+  "split": "Super scarce",
+  "split_id": "super_scarce",
+  "case_set_id": "standard",
+  "split_sha256": "78085c8647a878fe47b077cabed54d0a931c2ebd9304029a650c594ab94a6016",
+  "evaluation": {
+    "reference_version": "drivaerml-evaluator-v3-candidate",
+    "command": "For every test case: python scripts/evaluate_drivaerml_candidate_case.py --case-id run_N --native-source-pin benchmark-specs/drivaerml/proposal/native-source-pin.json --dataset-root <data> --monolithic-vtu <data>/run_N/volume_N.vtu --surface-area-npy <areas>/run_N/boundary_cell_area_N.npy --prediction-scope surface_and_volume --surface-prediction-manifest <entry>/cases/run_N/surface/manifest.json --volume-prediction-manifest <entry>/cases/run_N/volume/manifest.json --output core/run_N.json --profile-output profiles/run_N.json; then python scripts/score_drivaerml_candidate_dataset.py --split-id super_scarce --submission-id fas-tiny-ft-drivaerml-super-scarce-v1 --core-evidence-dir core --diagnostic-evidence-dir profiles --output candidate-dataset-evidence.json --regional-diagnostics-output regional-diagnostics.json --schema-v3-case-metrics-output metrics/cases.json --schema-v3-profile-output-dir package-profiles",
+    "evidence_file": "evaluation-evidence.json",
+    "evidence_sha256": "e780a2c0105b01dff281adde7bae324b1b3e2acb19748bfac1d52d73196c655c"
+  },
+  "scoring_support": {
+    "status": "official",
+    "release_id": "drivaerml-native-support-v3",
+    "manifest_url": "https://github.com/FluidsBench/fluidsbench-submission/releases/download/drivaerml-native-support-v3/manifest.json",
+    "manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9"
+  },
+  "spatial_discretization": {
+    "format": "fluidsbench-discretization-v1",
+    "file": "discretization.json",
+    "sha256": "bbba9e85b5f4be1a4d16fc3af74e5ae9108d8c31f62c6e4a2a5aff3492934405"
+  },
+  "case_metrics": {
+    "format": "fluidsbench-case-metrics-v1",
+    "file": "metrics/cases.json",
+    "sha256": "4ab9ba7b67e546dabd652ffc4e0583bfeecd9dc4c8fb07cbfbe946f6e379d481",
+    "case_count": 50
+  },
+  "metric_values": {
+    "overall_score": 44.47661884302576,
+    "field_score": 0.0,
+    "force_score": 82.94096133371971,
+    "diagnostic_score": 94.96551403838335,
+    "cd_r2": 0.8933770141759259,
+    "cl_r2": 0.5972686104009812,
+    "c_pitch_r2": 0.8696484137572267,
+    "velocity_profile_r2": 0.9402876428411989,
+    "cp_cut_r2": 0.9637063866977854,
+    "surface_pressure_rel_l2": 20.071124793721204,
+    "surface_pressure_equal_entity_rel_l2": 26.66490871200259,
+    "surface_wall_shear_rel_l2": 22.677437922211436,
+    "surface_wall_shear_equal_entity_rel_l2": 41.89157937232425,
+    "volume_velocity_rel_l2": 30.874285819717144,
+    "volume_pressure_rel_l2": 22.641011091209425,
+    "drivaerml_surface_pressure_area_mae": 27.928648076719636,
+    "drivaerml_surface_pressure_area_rmse": 49.784058808780486,
+    "drivaerml_surface_pressure_equal_entity_mae": 53.1949368010322,
+    "drivaerml_surface_pressure_equal_entity_rmse": 94.11209587538511,
+    "drivaerml_surface_wall_shear_area_mae": 0.28759830940287073,
+    "drivaerml_surface_wall_shear_area_rmse": 0.48709818598322085,
+    "drivaerml_surface_wall_shear_equal_entity_mae": 0.714670996011574,
+    "drivaerml_surface_wall_shear_equal_entity_rmse": 1.2373186034565031,
+    "drivaerml_volume_velocity_equal_entity_mae": 5.661079913584878,
+    "drivaerml_volume_velocity_equal_entity_rmse": 7.94404042156586,
+    "drivaerml_volume_pressure_equal_entity_mae": 40.80691268710296,
+    "drivaerml_volume_pressure_equal_entity_rmse": 74.0037272796997,
+    "field_integrated_cd_rmse": 0.009792166911681352,
+    "field_integrated_cl_rmse": 0.03619555845222374,
+    "field_integrated_cmpitch_rmse": 0.014971567569373824,
+    "field_integrated_clf_rmse": 0.02407891487328392,
+    "field_integrated_clr_rmse": 0.02288145414626014,
+    "field_integrated_lift_closure_max_abs": 1.3877787807814457e-17,
+    "velocity_profile_uinf_rmse": 0.054851131036142184,
+    "velocity_profile_experimental_subset_uinf_rmse": 0.05670569774109531,
+    "cp_cut_rmse": 0.0543872192426112
+  },
+  "profile_data": {
+    "format": "fluidsbench-drivaerml-relative-profile-chunks-v3-official",
+    "index_file": "profiles/index.json",
+    "case_count": 50,
+    "case_set_id": "standard",
+    "profile_ground_truth_release_id": "prototype-profile-ground-truth-2026-09-04",
+    "profile_ground_truth_manifest_sha256": "3d3b0d7c8546925f6bace2113969eab62b0258edb5e4fdba99c0e65e29b02fdc"
+  },
+  "regional_diagnostics": {
+    "format": "drivaerml-regional-aggregate-v2",
+    "file": "regional-diagnostics.json",
+    "sha256": "a18a66dfb9d4e358737fc62b18ef112686d988b6ca232e5472d5d581ba39e657",
+    "contract_sha256": "2bfd372817989112642056e4c76cfb418dbdcee445c57ee20ca37ee9ca158583",
+    "case_count": 50,
+    "role": "report_only",
+    "weight": 0.0,
+    "official_score_changed": false
+  }
+}

@@ -1,0 +1,336 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "fas-tiny-ft-drivaerml-super-scarce-v1",
+  "dataset_id": "drivaerml",
+  "split_id": "super_scarce",
+  "scoring_support_release_id": "drivaerml-native-support-v3",
+  "scoring_support_manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native surface polygons: centre, normal",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 8192,
+            "median": 20480.0,
+            "maximum": 32768
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count changes from draw to draw and the native count from case to case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "field values at drawn surface polygons (half of the points of each ball)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 8192,
+            "median": 20480.0,
+            "maximum": 32768
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count changes from draw to draw and the native count from case to case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native volume cell centres, measured over 660 draws",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 14763,
+            "median": 31384.5,
+            "maximum": 59104
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count changes from draw to draw and the native count from case to case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "field values at drawn volume cells (half of the points of each ball)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 14763,
+            "median": 31384.5,
+            "maximum": 59104
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count changes from draw to draw and the native count from case to case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "The model input is the surface: centres, normals and areas of native polygons, and the height of the ground. The volume input points are generated around it, not taken from the CFD mesh. Queries are the centres of all native polygons and cells. No field value is an input.",
+    "surface_input": {
+      "case_record_id": "surface-input",
+      "used": true,
+      "representation": "native surface polygons: centre, normal",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 32768
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count is fixed; the native entity count differs per case, so the share of the native mesh differs per case."
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "random draws with seeds 0 to 3, one prediction each, averaged",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "case_record_id": "volume-input",
+      "used": true,
+      "representation": "points generated around the surface to a fixed wall-distance histogram",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 98304
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Generated points, not native cells."
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "random draws with seeds 0 to 3, one prediction each, averaged",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "participant_generated"
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "native surface cells",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 7515248,
+                "median": 8710610.0,
+                "maximum": 10081563
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 7515248,
+                  "median": 8710610.0,
+                  "maximum": 10081563
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 65536
+        }
+      },
+      {
+        "id": "volume-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "native volume cells",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 127867654,
+                "median": 143765175.5,
+                "maximum": 163659811
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 127867654,
+                  "median": 143765175.5,
+                  "maximum": 163659811
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 65536
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "surface_native_cells",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions keep the native order; every entity has one value (the mean of 4 draws).",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "volume_native_cells",
+        "source_output_id": "volume-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions keep the native order; every entity has one value (the mean of 4 draws).",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "drivaerml-force-coefficients-v1",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "drivaerml-force-coefficients-v1",
+          "rule_version": "drivaerml-evaluator-v3-candidate"
+        },
+        "implementation": "The official evaluator integrates the predicted native surface fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "6f597f73722212bb8508e455d407566685888f013478e0555bca16c57ce9e248",
+    "case_count": 50
+  },
+  "notes": "Every native polygon and cell has one value; cells outside the model's box (0.03 to 0.04 % per case) have the free stream, not a network output. Evaluation: the volume files were at hand as single files, so the per-case evaluator was called with --monolithic-vtu instead of --multipart; it checks the published SHA-256 of every part inside the single file."
+}
