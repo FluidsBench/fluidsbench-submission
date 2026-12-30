@@ -1,0 +1,173 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "surface-quadrature-drivaerml-super-scarce-v1",
+  "dataset_id": "drivaerml",
+  "split_id": "super_scarce",
+  "scoring_support_release_id": "drivaerml-native-support-v3",
+  "scoring_support_manifest_sha256": "7d17e28916f48f8391f817a32ef31c3050815af043e6c1b2d58da9becc7a45e9",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "Full native polygon geometry for surface integrals, reference frame and the geometric flow features. Connectivity is consumed once to compute polygon geometry.",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 7943464,
+            "median": 8222613.0,
+            "maximum": 9869492
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "Distinct native polygons in the fixed pressure and vector shear query bank. Counts are unique rows, before replacement draws in optimizer steps.",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 3573508,
+            "median": 3588961.0,
+            "maximum": 3646006
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "Union of fixed mixed-area and uniform native polygon draws. See the methodology for member counts, replacement and seeds.",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "volume_supervision": {
+      "used": false
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "surface_input": {
+      "used": true,
+      "representation": "Native boundary polygon centroids, oriented unit normals, areas and fields computed from geometry alone. No target arrays are read by the model.",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 7515248,
+            "median": 8710610.0,
+            "maximum": 10081563
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "not_applicable"
+      },
+      "sampling": {
+        "kind": "none"
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none",
+      "case_record_id": "surface-input"
+    },
+    "volume_input": {
+      "used": false
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "Each native polygon receives one scalar pressure and a three-component wall-shear prediction at its own raw ID.",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 7515248,
+                "median": 8710610.0,
+                "maximum": 10081563
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "not_applicable"
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "none"
+        },
+        "queries_per_forward_pass": {
+          "kind": "per_case",
+          "minimum": 2889,
+          "median": 196608.0,
+          "maximum": 196608
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "surface_native_cells",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Keep raw VTK polygon order through query batching and assembly.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "drivaerml-force-coefficients-v1",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "drivaerml-force-coefficients-v1",
+          "rule_version": "1.0"
+        },
+        "implementation": "FluidsBench native surface integration of pressure and wall shear.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "728d31a112742cd51f2cc98b92c226dc7c3aa570e4afe62c7213d96c3ab5cc07",
+    "case_count": 50
+  },
+  "notes": "Surface only. All raw polygons contribute to each geometry context and receive predictions. Training support counts refer to distinct sampled targets. Native polygon vertex lists are used to derive face geometry, with no mesh adjacency input to the MLP. Coarsening applies only to internal geometry integrations. Cp profiles and force coefficients use the official rules."
+}
