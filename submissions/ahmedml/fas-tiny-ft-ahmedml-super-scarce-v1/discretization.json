@@ -1,0 +1,360 @@
+{
+  "$schema": "https://fluidsbench.org/schemas/v3/discretization.schema.json",
+  "schema_version": "1.0",
+  "submission_id": "fas-tiny-ft-ahmedml-super-scarce-v1",
+  "dataset_id": "ahmedml",
+  "split_id": "super_scarce",
+  "scoring_support_release_id": "ahmedml-native-support-v1",
+  "scoring_support_manifest_sha256": "38d8af2cdbac16ca60ffaa22e54ae9db09e66dd3098ff847a888c59e94d26cdd",
+  "training": {
+    "surface_input": {
+      "used": true,
+      "representation": "native surface polygons: centre, normal, area",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 8192,
+            "median": 20480.0,
+            "maximum": 32768
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count is fixed; the native entity count differs per case, so the share of the native mesh differs per case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "surface_supervision": {
+      "used": true,
+      "representation": "field values at drawn surface polygons (half of the points of each ball)",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "per_case",
+            "minimum": 8192,
+            "median": 20480.0,
+            "maximum": 32768
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count is fixed; the native entity count differs per case, so the share of the native mesh differs per case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "used": true,
+      "representation": "native volume cell centres, at most this many per sample",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 98304
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count is fixed; the native entity count differs per case, so the share of the native mesh differs per case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_supervision": {
+      "used": true,
+      "representation": "field values at drawn volume cells (half of the points of each ball), at most this many per sample",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 98304
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count is fixed; the native entity count differs per case, so the share of the native mesh differs per case."
+      },
+      "sampling": {
+        "kind": "resampled_each_epoch",
+        "method": "random draw for every training sample, not seeded",
+        "seed": null
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    }
+  },
+  "inference": {
+    "geometry_dependency": "native_cfd_mesh",
+    "geometry_dependency_explanation": "The model input is the surface only: centres, normals and areas of native surface polygons. The volume input points are generated around that surface, not taken from the CFD mesh. Queries are the centres of all native polygons and cells. No field value is an input.",
+    "surface_input": {
+      "case_record_id": "surface-input",
+      "used": true,
+      "representation": "native surface polygons: centre, normal, area",
+      "entity_counts": [
+        {
+          "entity": "cells",
+          "count": {
+            "kind": "fixed",
+            "value": 32768
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "The count is fixed; the native entity count differs per case, so the share of the native mesh differs per case."
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random draws (seeds 0 to 3), predictions of the 4 draws averaged",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "none"
+    },
+    "volume_input": {
+      "case_record_id": "volume-input",
+      "used": true,
+      "representation": "points generated around the surface from a fixed wall-distance histogram",
+      "entity_counts": [
+        {
+          "entity": "points",
+          "count": {
+            "kind": "fixed",
+            "value": 98304
+          }
+        }
+      ],
+      "native_comparison": {
+        "status": "unknown_with_explanation",
+        "explanation": "Generated points, not native cells."
+      },
+      "sampling": {
+        "kind": "fixed",
+        "method": "seeded random draws (seeds 0 to 3), predictions of the 4 draws averaged",
+        "seed": 0
+      },
+      "domain": {
+        "kind": "full_dataset_domain"
+      },
+      "connectivity": "participant_generated"
+    },
+    "direct_outputs": [
+      {
+        "id": "surface-output",
+        "domain": "surface",
+        "representation": {
+          "used": true,
+          "representation": "native surface cells",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 721602,
+                "median": 1094776.0,
+                "maximum": 1404826
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 721602,
+                  "median": 1094776.0,
+                  "maximum": 1404826
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 65536
+        }
+      },
+      {
+        "id": "volume-output",
+        "domain": "volume",
+        "representation": {
+          "used": true,
+          "representation": "native volume cells",
+          "entity_counts": [
+            {
+              "entity": "cells",
+              "count": {
+                "kind": "per_case",
+                "minimum": 19461878,
+                "median": 21252206.5,
+                "maximum": 22773261
+              }
+            }
+          ],
+          "native_comparison": {
+            "status": "reported",
+            "native_entity_counts": [
+              {
+                "entity": "cells",
+                "count": {
+                  "kind": "per_case",
+                  "minimum": 19461878,
+                  "median": 21252206.5,
+                  "maximum": 22773261
+                }
+              }
+            ],
+            "fractions": [
+              {
+                "entity": "cells",
+                "fraction": {
+                  "kind": "fixed",
+                  "value": 1.0
+                }
+              }
+            ]
+          },
+          "sampling": {
+            "kind": "none"
+          },
+          "domain": {
+            "kind": "full_dataset_domain"
+          },
+          "connectivity": "native"
+        },
+        "queries_per_forward_pass": {
+          "kind": "fixed",
+          "value": 65536
+        }
+      }
+    ],
+    "mappings": [
+      {
+        "support_id": "ahmedml-surface-native-cells-v1",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions keep the native entity order; every entity has one prediction.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-volume-native-cells-v1",
+        "source_output_id": "volume-output",
+        "method": {
+          "kind": "identity"
+        },
+        "implementation": "Predictions keep the native entity order; every entity has one prediction.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-force-coefficients-v1",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "v1"
+        },
+        "implementation": "The dataset evaluator derives forces or profiles from the complete native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-surface-cp-profiles-v1",
+        "source_output_id": "surface-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "v1"
+        },
+        "implementation": "The dataset evaluator derives forces or profiles from the complete native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      },
+      {
+        "support_id": "ahmedml-volume-velocity-profiles-v1",
+        "source_output_id": "volume-output",
+        "method": {
+          "kind": "reference_rule",
+          "rule_id": "ahmedml-evaluator-derived-support-v1",
+          "rule_version": "v1"
+        },
+        "implementation": "The dataset evaluator derives forces or profiles from the complete native fields.",
+        "extrapolation_policy": "forbidden",
+        "unmapped_fraction": 0.0,
+        "extrapolated_fraction": 0.0,
+        "final_coverage_fraction": 1.0
+      }
+    ]
+  },
+  "case_manifest": {
+    "format": "jsonl",
+    "file": "discretization/cases.jsonl",
+    "sha256": "3fc33cd7457ed3936f587a34793fa1915eb53058635a3bdad84187aecbd16f26",
+    "case_count": 50
+  },
+  "notes": "Training counts follow the fine-tune configuration; inference counts follow the inference code. Every native polygon and cell of each case has one prediction (outside the model's box: the free stream)."
+}
